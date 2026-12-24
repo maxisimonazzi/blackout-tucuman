@@ -1,0 +1,94 @@
+.ops .tk-shortcut { gap: 6px }
+.tk-board .assignment { border: 0 }
+.tk-board .tk-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #101e2a;
+  gap: 5px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.tk-board .tk-head .eyebrow { letter-spacing: .08em; gap: 6px }
+.tk-board .tk-head .plain { width: 27px; min-height: 30px }
+.tk-margin { font: 500 11px var(--mono); color: var(--green); white-space: nowrap; padding: 6px 0 }
+.tk-board .tk-margin.bad,.tk-exhausted { color: var(--red) }
+.tk-item { padding: 10px 14px 7px; border-bottom: 1px solid var(--line) }
+.tk-team,.tk-measures,.tk-measures span,.tk-locate,.tk-status,.tk-route,.tk-pick span { display: flex; align-items: center; justify-content: space-between }
+.tk-team { gap: 8px; justify-content: flex-start }
+.tk-id { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; color: #86d2ff; background: #223b51; border-radius: 7px }
+.tk-id.tk-support { background: #403321; color: var(--gold) }
+.tk-team strong,.tk-team div span { display: block }
+.tk-team strong { font-size: 12.5px; line-height: 1.3 }
+.tk-team div span { color: #afbdca; font-size: 11px }
+.tk-time,.tk-rest { font: 500 11px var(--mono); white-space: nowrap; margin-left: auto }
+.tk-rest { color: var(--gold); background: #2f2b20; border: 1px solid #836c35; border-radius: 6px; min-height: 31px; padding: 2px 7px; gap: 4px }
+.tk-rest span { line-height: 1.2; font-size: 10px }
+.tk-rest:disabled { color: var(--muted); border-color: var(--line); background: transparent }
+.tk-rest:hover:not(:disabled) { background: #493820 }
+.tk-measures { font-size: 10px; gap: 15px; color: #bdcbd5; margin: 7px 0 3px }
+.tk-measures > div { flex: 1 }
+.tk-measures b { font: 500 10px var(--mono) }
+.tk-measures progress { width: 100%; height: 4px; border-radius: 2px; overflow: hidden; border: 0; display: block; margin-top: 3px; background: #2a3f50; color: #66b9ec; appearance: none }
+.tk-measures div + div progress { color: var(--gold) }
+.tk-measures .tk-exhausted progress { color: var(--red) }
+.tk-measures progress::-webkit-progress-bar { background: #2a3f50 }
+.tk-measures progress::-webkit-progress-value { background: currentColor }
+.tk-measures progress::-moz-progress-bar { background: currentColor }
+.tk-status,.tk-locate { min-height: 21px; font-size: 11px; font-weight: 550; color: var(--green); gap: 4px }
+.tk-locate { width: 100%; color: #96d6ff; text-align: left }
+.tk-locate:hover { color: white }
+.tk-status.tk-out,.tk-status span + span { color: #b6c8d5 }
+.tk-info { font-size: 11px; color: #c7d6df; border-bottom: 1px solid var(--line); padding: 0 14px }
+.tk-info summary { cursor: pointer; padding: 9px 0 }
+.tk-info p { margin: 0 0 8px; line-height: 1.5 }
+.tk-info b { color: var(--text) }
+.tk-send { margin-top: 9px }
+.ops .tk-send .tk-quick { font-size: 12px; min-height: 39px; justify-content: flex-start; gap: 7px; padding: 6px 11px }
+.tk-send .tk-quick b { font: 600 11px var(--mono); margin-left: auto }
+.tk-route { gap: 2px; align-items: flex-start; flex-direction: column; margin-top: 7px; font-size: 11px; color: #bacee1; line-height: 1.4 }
+.tk-route strong { color: var(--text); font-weight: 600 }
+.tk-route .tk-delay { color: #ffd394 }
+.tk-choose { margin-top: 4px; color: #98d7ff; width: 100%; justify-content: space-between; min-height: 32px; font-size: 12px; font-weight: 550; text-align: left }
+.tk-choose:hover { color: white }
+.tk-toggle { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; background: #0a141d; border-radius: 7px; margin: 4px 0 }
+.tk-toggle button { color: var(--muted); min-height: 29px; border-radius: 5px; font-weight: 600; font-size: 11.5px }
+.tk-toggle [aria-pressed=true] { color: var(--text); background: #304354 }
+.tk-toggle [data-extra][aria-pressed=true] { color: var(--gold); background: #493820 }
+.tk-cost { display: block; margin: 7px 0; font-size: 11px; color: #bfd0dd; line-height: 1.35 }
+.tk-pick { flex-direction: column; background: #172f40; border: 1px solid #40596c; border-radius: 7px; width: 100%; text-align: left; margin-top: 6px; align-items: stretch; padding: 9px; gap: 4px }
+.tk-pick:hover:not(:disabled) { border-color: var(--gold); background: #243a49 }
+.tk-pick span { color: #b8cdda; font-size: 10.5px; gap: 3px; line-height: 1.3 }
+.tk-pick strong { font-size: 12px; color: var(--text); font-weight: 600 }
+.tk-pick b { color: var(--gold); font: 600 11px var(--mono); white-space: nowrap }
+.tk-pick em { color: var(--green); font-style: normal }
+.tk-pick:disabled { background: #12212c; border-color: transparent }
+.tk-pick:disabled strong { color: var(--muted) }
+@media (max-width: 760px) {
+  .ops.assign.tk-board { max-height: min(70dvh, calc(100dvh - var(--top) - 32px)) }
+  .ops.detail.tk-dispatch { max-height: min(66dvh, calc(100dvh - var(--top) - 28px)) }
+  .ops.assign.tk-board .assignment { background: transparent; border: none }
+  .tk-board .tk-head { padding-block: 6px }
+  .tk-item { padding-top: 9px }
+  .tk-team strong { font-size: 13px }
+  .tk-rest { min-height: 36px }
+  .tk-choose,.tk-toggle button { min-height: 36px }
+  .tk-measures,.tk-measures b { font-size: 11px }
+  .tk-measures progress { height: 5px }
+  .tk-send .tk-pick strong { font-size: 12.5px }
+  .tk-pick span { font-size: 11px }
+  .tk-locate { min-height: 30px }
+}
+@media (max-height: 705px) {
+  .tk-board .tk-item { padding-block: 6px 4px }
+  .tk-measures { margin-top: 5px }
+  .tk-info summary { padding-block: 7px }
+  .tk-pick { padding: 6px 8px }
+}
+@media (max-width: 760px) and (max-height: 705px) {
+  .ops.detail.tk-dispatch,.ops.assign.tk-board { max-height: min(74dvh, calc(100dvh - var(--top) - 28px)) }
+  .ops.tk-dispatch .tk-send { display: flex; flex-direction: column }
+  .tk-send .tk-route { order: 2; margin-top: 0 }
+  .tk-send .tk-choose { margin-top: 2px }
+  .ops.tk-dispatch .fault-box { padding-block: 9px }
+}

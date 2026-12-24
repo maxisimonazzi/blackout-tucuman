@@ -1,3 +1,5 @@
+import type { CrisisState } from './crisis'
+import type { FamilyState } from '../family/engine'
 /** Contratos de datos del motor. Tiempos en minutos desde el inicio y potencias en MW. */
 export type Mode = 'full' | 'limited' | 'off'
 export type Weather = 'sun' | 'cloud' | 'storm' | 'rain' | 'clear'
@@ -35,6 +37,8 @@ export interface Message {
   mode?: Mode
   /** Hito de la promesa en la radio, independiente del texto mostrado. */
   pledge?: Pledge['status'] | 'reminder'
+  /** Hora de redacción de un mensaje que llegó con demora. */
+  sentAt?: number
 }
 
 export interface Choice {
@@ -86,10 +90,42 @@ export interface ZoneState {
   fault: { job: string; repair: number; since: number } | null
 }
 
+export interface TeamSpec {
+  name: string
+  skill: 'repair' | 'emergency' | 'shortcuts'
+  /** Salidas disponibles por guardia. Sin límite para los titulares. */
+  limit?: number
+  departure: string
+  arrival: string
+  complete: string
+}
+
+export interface Team extends TeamSpec {
+  fatigue: number
+  experience: number
+  jobs: number
+  extras: number
+  restUntil: number
+}
+
+export interface CrewPlan {
+  crewId: number
+  /** Viaje total, ya incluye el clima y las demoras del sector. */
+  travel: number
+  weather: number
+  delay: number
+  work: number
+  overtime: boolean
+  fatigue: number
+  legacy?: true
+}
+
 export interface Crew {
   id: number
   zone: string | null
   kind?: 'inspection'
+  team?: Team
+  plan?: CrewPlan
   start: number
   arrive: number
   end: number
@@ -124,6 +160,9 @@ export interface Pledge {
 }
 
 export interface EngineOptions {
+  teams?: readonly TeamSpec[]
+  urban?: boolean
+  family?: boolean
   advanced?: boolean
   claim?: ClaimSpec
   blackout?: boolean
@@ -151,6 +190,8 @@ export type GridCommand =
   | { type: 'resetGrid'; station: Bus }
 
 export interface Game {
+  crisis?: CrisisState
+  family?: FamilyState
   version: number
   cityId: string
   storyId: string
@@ -182,15 +223,22 @@ export interface Game {
   }
 }
 
+export type DispatchOrder =
+  | { type: 'dispatch'; zone: string; crewId?: number; overtime?: boolean }
+  | { type: 'inspect'; crewId?: number; overtime?: boolean }
+
 export type Command =
+  | { type: 'family'; id: string }
+  | { type: 'corridor'; zone: string }
   | { type: 'mode'; zone: string; mode: Mode }
-  | { type: 'dispatch'; zone: string }
+  | DispatchOrder
+  | { type: 'rest'; crewId: number }
   | { type: 'promise'; zone: string }
-  | { type: 'inspect' }
   | GridCommand
   | { type: 'choice'; id: string }
 
 export interface Preview {
+  plan?: CrewPlan
   ok: boolean
   reason: string
   /** Variación inmediata de potencia tomada y margen resultante. */

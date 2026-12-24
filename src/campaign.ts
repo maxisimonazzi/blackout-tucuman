@@ -1,6 +1,8 @@
 import {createEngine, type ClaimSpec, type Game, type Story, type City} from './core'
 import {episodes,prepareEpisode,type Difficulty} from './content'
 import {storageRead,storageWrite} from './ui'
+import {tucumanTeams} from './core/tucumanTeams'
+import {scripts as familyStories} from './family/scripts'
 
 export interface HandOff {
   episode:string
@@ -140,7 +142,12 @@ export function scenario(run:Run){
         run.handoff?.helped?'La vez pasada mandaron a revisar hasta la última cuadra. Gracias por escucharnos.':'La cuadra del turno anterior quedó en la lista. Esta vez avisen antes de dar todo por resuelto.'}]}
  }
  const claim=run.classic?undefined:claimFor(story.id,run.seed)
- const engine=createEngine(city,story,{advanced:run.advanced,claim,blackout:story.id==='blackout'})
+ const local=city.id==='tucuman'&&!run.classic
+ const engine=createEngine(city,story,{
+   advanced:run.advanced,claim,blackout:story.id==='blackout',
+   urban:local,family:local&&Object.hasOwn(familyStories,story.id),
+   teams:local?tucumanTeams:undefined,
+ })
  function fresh():Game{
    const g=engine.createGame()
    if(effect){

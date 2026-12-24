@@ -1,6 +1,8 @@
 import type { GeoData, Point } from '../geo/types'
 import { type Bounds, type Brush, free, generator, paintRelief, surface } from './relief'
 import { cityTextures, trace } from './streets'
+import { extent, inside } from '../geo/atlas'
+import { crossings, paintCrossings, type Detail } from './crossings'
 
 interface View extends Bounds { scale:number }
 interface Vehicle {
@@ -10,11 +12,15 @@ interface Vehicle {
   speed:number
   phase:number
   led:number
+  zone:string
+  delay:number
 }
 
 /** Con la distancia acumulada los autos mantienen la velocidad en las curvas. */
-function traffic(geo:GeoData, random:()=>number) {
+function traffic(geo:GeoData, random:()=>number, zones:Record<string,Point[]>) {
   const cars:Vehicle[]=[]
+  const polygons=Object.entries(zones)
+  let previous=0
   for (const {level,points} of geo.roads) {
     if (level<2 || points.length<2) continue
     const at=[0]
@@ -26,7 +32,8 @@ function traffic(geo:GeoData, random:()=>number) {
     for (let j=0;j<count;j++) {
       const speed=(random()>.5 ? 1:-1)*(3.2+random()*3.4)
       cars.push({
-        route:points, at, length, speed,
+        route:points, at, length, speed,delay:0,
+        zone:polygons.find(([,poly])=>inside(points[points.length>>1],poly))?.[0]??'',
         phase:length*(j+.64*random())/count, led:speed>0 ? 1:0,
       })
     }
@@ -43,10 +50,15 @@ function traffic(geo:GeoData, random:()=>number) {
     return b
   })
   return {
-    draw(c:Brush,v:View,seconds:number) {
+    draw(c:Brush,v:View,seconds:number,detail?:Detail) {
       const radius=3.7+1.19/v.scale
+      const elapsed=Math.max(0,Math.min(.28,seconds-previous))
+      previous=seconds
       for (const car of cars) {
-        const dist=((seconds*car.speed+car.phase)%car.length+car.length)%car.length
+        const status=detail?.crisis?.zones[car.zone]
+        if(status&&detail?.crisis?.corridor?.zone!==car.zone)
+          car.delay+=elapsed*(status.protest?.83:status.signals?.57:0)
+        const dist=(((seconds-car.delay)*car.speed+car.phase)%car.length+car.length)%car.length
         let i=1
         while (car.at[i]<dist || car.at[i]===car.at[i-1]) i++
         const from=car.route[i-1],to=car.route[i]
@@ -58,6 +70,23 @@ function traffic(geo:GeoData, random:()=>number) {
         const y=from[1]+dy*frac+ux*1.12
         if (x<v.x-radius || y<v.y-radius || x>v.x+v.w+radius || y>v.y+v.h+radius) continue
         const alpha=Math.min(1,dist/7,(car.length-dist)/7)
+        if(detail&&detail.zoom>2&&v.scale>.75) {
+          c.save()
+          c.translate(x,y)
+          c.rotate(Math.atan2(uy,ux))
+          c.globalAlpha=alpha*Math.min(1,(detail.zoom-2)*1.2)
+          const bus=car.phase%7<.9
+          c.fillStyle=bus?'#0795ae':'#a8bad1'
+          c.fillRect(bus?-4.6:-2.55,-1.05,bus?6.1:4.05,2.1)
+          c.fillStyle='#24354c'
+          c.fillRect(-.7,-.95,1.3,1.9)
+          c.fillStyle='#fe4d36'
+          c.fillRect(bus?-5:-3,-.9,.8,1.8)
+          c.fillStyle='#fff4aa30'
+          c.beginPath()
+          c.moveTo(1,0);c.lineTo(10,-2.4);c.lineTo(10,2.4);c.fill()
+          c.restore()
+        }
         c.globalAlpha=.32*alpha
         c.drawImage(bulbs[car.led].canvas,x-radius-ux*1.6,y-radius-uy*1.6,radius*2,radius*2)
         c.globalAlpha=.94*alpha
@@ -92,20 +121,21 @@ export function createTerrain(geo:GeoData & {bounds?:Bounds}, zones:Record<strin
     4000/Math.max(frame.w,frame.h), Math.sqrt((compact ? 5e6 : 12e6)/(frame.w*frame.h)))
   const relief=paintRelief(surround,seed,dem,compact)
   const {dark,lights}=cityTextures(frame,geo,random,resolution)
-  const cars=traffic(geo,random)
+  const cars=traffic(geo,random,zones)
+  const nodes=crossings(geo,zones)
   const clip=new Path2D()
   const sectorPaths=Object.entries(zones).map(([id,points])=>{
     const path=new Path2D()
     trace(path,points,true)
     clip.addPath(path)
-    return {id,path}
+    return {id,path,bounds:extent(points)}
   })
   const background=new Path2D()
   background.rect(frame.x,frame.y,frame.w,frame.h)
   background.addPath(clip)
   let disposed=false
   return {
-    draw(c:Brush, view:View, power:Record<string,number>, time:number, night:number) {
+    draw(c:Brush, view:View, power:Record<string,number>, time:number, night:number,detail?:Detail) {
       if (disposed) return
       c.save()
       c.fillStyle='#0a1720'
@@ -125,7 +155,7 @@ export function createTerrain(geo:GeoData & {bounds?:Bounds}, zones:Record<strin
       c.restore()
       c.globalCompositeOperation='lighter'
       const full=.93+night*.05
-      const uniform = sectorPaths.every(z => (power[z.id]??1)>=.999)
+      const uniform = sectorPaths.every(z => (power[z.id]??1)>=.999&&detail?.lights[z.id]===undefined)
       if (uniform) {
         c.save()
         c.clip(clip)
@@ -134,14 +164,31 @@ export function createTerrain(geo:GeoData & {bounds?:Bounds}, zones:Record<strin
         c.restore()
       } else {
         for (const z of sectorPaths) {
+          const b=z.bounds
+          if(b.x+b.w<view.x||b.x>view.x+view.w||b.y+b.h<view.y||b.y>view.y+view.h)continue
           c.save()
           c.clip(z.path)
           const factor=Math.max(0,Math.min(1,power[z.id]??1))
-          if (factor>.001) {
+          const wave=detail?.lights[z.id]
+          if (wave!==undefined) {
+            // Tres tandas de manzanas. El centro enciende unas cuadras antes que el borde.
+            const size=Math.min(67,Math.max(34,b.w/9))
+            const batch=new Path2D()
+            for(let i=0;i*size<b.w;i++)for(let j=0;j*size<b.h;j++){
+              const radius=Math.hypot((i+.5)*size/b.w-.5,(j+.5)*size/b.h-.5)
+              const when=(i+2*j)%3*.29+radius*.3
+              if(wave>=when)batch.rect(b.x+size*i,b.y+size*j,size+.5,size+.5)
+            }
+            c.globalAlpha=.11
+            stamp(c,lights,frame,view)
+            c.clip(batch)
+            c.globalAlpha=full*.88
+            stamp(c,lights,frame,view)
+          }else if (factor>.001) {
             c.globalAlpha=full*factor
             stamp(c,lights,frame,view)
           }
-          if (factor<.98) {
+          if (wave===undefined&&factor<.98) {
             c.globalCompositeOperation='source-over'
             c.fillStyle='#010b18'
             c.globalAlpha=(1-factor)*.34
@@ -151,7 +198,8 @@ export function createTerrain(geo:GeoData & {bounds?:Bounds}, zones:Record<strin
         }
       }
       c.globalCompositeOperation='source-over'
-      cars.draw(c,view,time)
+      if(detail)paintCrossings(c,view,time,nodes,detail)
+      cars.draw(c,view,time,detail)
       c.restore()
     },
     dispose() {

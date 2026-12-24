@@ -6,6 +6,8 @@ export function soundSystem(){
  const enabled=ref(storageRead('sound')!=='off')
  let audio:AudioContext|undefined, room:AudioBufferSourceNode|undefined,gain:GainNode|undefined
  let loading=false,disposed=false
+ let celebration:AudioBufferSourceNode|undefined, cheer:AudioBuffer|undefined, serial=0
+ let lastCheer=-Infinity
  async function on(){
    if(disposed||!enabled.value||document.hidden)return
    try {
@@ -24,7 +26,28 @@ export function soundSystem(){
    }catch{ /* Los controles también dan respuesta visual. */ }
    finally{loading=false}
  }
- function sleep(){if(audio&&audio.state==='running')void audio.suspend()}
+ function hush(){
+   serial++
+   celebration?.stop()
+   celebration=undefined
+ }
+ async function celebrate(){
+   const ac=audio
+   if(!ac||ac.state!=='running'||disposed||!enabled.value||document.hidden||performance.now()-lastCheer<11500)return
+   const token=++serial
+   try{
+     cheer??=await ac.decodeAudioData((await resource('festejo.mp3')).buffer)
+     if(serial!==token||disposed||!enabled.value||document.hidden||ac.state!=='running')return
+     const source=ac.createBufferSource(),volume=ac.createGain()
+     source.buffer=cheer
+     volume.gain.value=.32
+     source.connect(volume);volume.connect(ac.destination)
+     source.onended=()=>{source.disconnect();volume.disconnect();if(celebration===source)celebration=undefined}
+     lastCheer=performance.now();celebration=source
+     source.start(ac.currentTime+.14)
+   }catch{ /* El retorno también se anuncia en el mapa. */ }
+ }
+ function sleep(){hush();if(audio&&audio.state==='running')void audio.suspend()}
  function toggle(){
    enabled.value=!enabled.value
    storageWrite('sound',enabled.value?'on':'off')
@@ -49,8 +72,9 @@ export function soundSystem(){
  }
  function dispose(){
    disposed=true
+   hush()
    room?.stop()
    if(audio&&audio.state!=='closed')void audio.close()
  }
- return {enabled,toggle,on,sleep,cue,dispose}
+ return {enabled,toggle,on,sleep,cue,celebrate,hush,dispose}
 }

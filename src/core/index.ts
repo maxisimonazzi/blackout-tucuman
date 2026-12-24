@@ -1,13 +1,17 @@
-import type { City, Command, Crew, EngineOptions, Game, GridCommand, Message, MessageKind, Metrics, Mode, Preview, Service, Story, ZoneState } from './types'
+import type { City, Command, EngineOptions, Game, GridCommand, Message, MessageKind, Metrics, Mode, Preview, Service, Story, ZoneState } from './types'
 import { autoTrip, clamp, DECAY, evaluate, LIMIT, read, responseTime, switchTo } from './model'
 import { advanceGrid, blocked, copyGrid, createGrid, gridAfter, inspectGrid, network, operate } from './grid'
-import { assignClaim, CHECK_MINUTES, inspect, openClaim } from './claim'
+import { assignClaim, inspect, openClaim } from './claim'
+import { copyCrew, createCrews, crewName, forecastCrew, releaseCrew, restCrew, restReason, REST_MINUTES, sendCrew, tickCrew } from './teams'
+import { travelDelay, signalDelay, createCrisis, copyCrisis, stepCrisis, enqueue, openCorridor, corridorBlock, CORRIDOR } from './crisis'
+import { canReply, createFamily, replyFamily, updateFamily } from '../family/engine'
 import { advancePledge, openPledge, PLEDGE_MINUTES } from './pledge'
 import { isCommand, restore, validate, VERSION } from './validation'
 
 export type * from './types'
 export { validate } from './validation'
 export { formatTime } from './model'
+export { available as crewAvailable, spent as crewSpent, REST_MINUTES, EXTRA_FATIGUE } from './teams'
 export { PLEDGE_MINUTES, PLEDGE_TRUST } from './pledge'
 export { timeline } from './timeline'
 export type { GridMetrics } from './grid'
@@ -18,8 +22,10 @@ function copy(g: Game): Game {
     ...(g.grid ? { grid: copyGrid(g.grid) } : {}),
     ...(g.claim ? { claim: { ...g.claim } } : {}),
     ...(g.pledge ? { pledge: { ...g.pledge } } : {}),
+    ...(g.crisis ? { crisis: copyCrisis(g.crisis) } : {}),
+    ...(g.family ? { family: structuredClone(g.family) } : {}),
     zones: Object.fromEntries(Object.entries(g.zones).map(([id, z]) => [id, { ...z }])),
-    crews: g.crews.map(c => ({ ...c })),
+    crews: g.crews.map(copyCrew),
     stats: { ...g.stats }, choices: { ...g.choices },
     messages: g.messages.slice(), bonuses: g.bonuses.slice(),
   }
@@ -33,7 +39,6 @@ function send(g: Game, kind: MessageKind, from: string, text: string, zone?: str
   post(g, { kind, from, text, ...(zone ? { zone } : {}), ...(mode ? { mode } : {}) })
 }
 
-const freeCrew = (id: number): Crew => ({ id, zone: null, start: 0, arrive: 0, end: 0 })
 const names: Record<Mode, string> = { full: 'pleno', limited: 'limitado al 50 %', off: 'interrumpido' }
 
 /** Con una misma ciudad e historia, cada operación es determinista y preserva el estado anterior. */
@@ -57,6 +62,7 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       if (event.at !== g.minute) continue
       if (event.type === 'message') {
         if (event.zone && event.ifMode && g.zones[event.zone].mode !== event.ifMode) continue
+        if (event.zone && event.kind === 'neighbor' && enqueue(g, event.zone, event.from, event.text)) continue
         send(g, event.kind, event.from, event.text, event.zone)
       } else if (event.type === 'fault') {
         const z = g.zones[event.zone]
@@ -77,9 +83,10 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
     const game: Game = {
       version: VERSION, cityId: city.id, storyId: story.id, minute: 0, finished: false,
       ...(net ? { grid: createGrid(net) } : {}),
+      ...(options.urban ? {crisis:createCrisis(city)} : {}),
       ...(options.blackout ? { blackout: true as const } : {}),
       zones: Object.fromEntries(city.zones.map(s => [s.id, initial()])),
-      crews: Array.from({ length: city.crewCount }, (_, i) => freeCrew(i + 1)),
+      crews: createCrews(city, options.teams),
       messages: [], decision: null, choices: {}, bonuses: [],
       water: 84, hospital: 95, trust: 76, overload: 0,
       stats: { trips: 0, repairs: 0, faults: 0, lowWaterMinutes: 0, dryMinutes: 0, lowHospitalMinutes: 0, emergencyMinutes: 0 },
@@ -89,6 +96,7 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       send(game, 'alert', 'Despacho', 'Apagón general. Controlá el aporte y reconectá los sectores por etapas.')
     }
     events(game)
+    if(options.family)game.family=createFamily(game)
     return game
   }
 
@@ -108,11 +116,24 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       return result
     }
     if (g.decision) return fail('Respondé primero al llamado de radio.')
-    if (cmd.type === 'inspect') {
-      if (!g.claim || g.claim.status !== 'pending') return fail('No hay una denuncia pendiente de inspección.')
-      result.minutes = responseTime(sectors[g.claim.zone], m) + CHECK_MINUTES
-      if (!m.freeCrews) return fail('Todas las cuadrillas están ocupadas.')
-      return result
+    if (cmd.type === 'family') return canReply(g, cmd.id) ? result : fail('Esa conversación ya terminó.')
+    if (cmd.type === 'corridor') {
+      const reason=corridorBlock(g, cmd.zone)
+      return reason ? fail(reason) : {...result,minutes:Math.min(CORRIDOR,story.duration-g.minute)}
+    }
+    if (cmd.type === 'rest') {
+      const blocked = restReason(g, cmd.crewId, story.duration)
+      return blocked ? fail(blocked) : { ...result, minutes: REST_MINUTES }
+    }
+    if (cmd.type === 'dispatch' || cmd.type === 'inspect') {
+      if (cmd.type === 'inspect') {
+        if (!g.claim || g.claim.status !== 'pending') return fail('No hay una denuncia pendiente de inspección.')
+      } else {
+        if (!g.zones[cmd.zone].fault) return fail('Este sector no tiene averías.')
+        if (m.zones[cmd.zone].crew) return fail('La cuadrilla ya está asignada.')
+      }
+      const sector = sectors[cmd.type === 'inspect' ? g.claim!.zone : cmd.zone]
+      return forecastCrew(g, cmd, sector, responseTime(sector, m) - sector.travel, travelDelay(g, sector.id), result)
     }
     if (cmd.type === 'transfer' || cmd.type === 'generator' || cmd.type === 'resetGrid') {
       const reason = blocked(g.grid, cmd)
@@ -136,11 +157,6 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       const next = metrics({ ...g, zones: { ...g.zones, [cmd.zone]: switchTo(z, cmd.mode) } })
       result.deltaMW = next.load - m.load
       result.margin = next.margin
-    } else {
-      if (!z.fault) return fail('Este sector no tiene averías.')
-      result.minutes = responseTime(sectors[cmd.zone], m) + z.fault.repair
-      if (local.crew) return fail('La cuadrilla ya está asignada.')
-      if (!m.freeCrews) return fail('Todas las cuadrillas están ocupadas.')
     }
     return result
   }
@@ -153,20 +169,25 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       g.zones[cmd.zone] = switchTo(g.zones[cmd.zone], cmd.mode)
       const warn = expected.margin < 0 ? ' El margen está en negativo.' : ''
       send(g, 'system', sectors[cmd.zone].name, `Suministro ${names[cmd.mode]}.${warn}`, cmd.zone, cmd.mode)
+    } else if (cmd.type === 'family') {
+      replyFamily(g,cmd.id,signalDelay(g,g.family!.zone))
+    } else if (cmd.type === 'corridor') {
+      openCorridor(g,sectors[cmd.zone],expected.minutes,send)
     } else if (cmd.type === 'promise') {
       openPledge(g, story, sectors[cmd.zone], post)
-    } else if (cmd.type === 'dispatch') {
-      const crew = g.crews.find(c => !c.zone)!
-      crew.zone = cmd.zone
-      crew.start = g.minute
-      crew.end = g.minute + expected.minutes
-      crew.arrive = crew.end - g.zones[cmd.zone].fault!.repair
-      send(g, 'system', `Cuadrilla ${crew.id}`, `En camino a ${sectors[cmd.zone].name}. Trabajo estimado en ${expected.minutes} min, incluido el viaje.`, cmd.zone)
-    } else if (cmd.type === 'inspect') {
-      assignClaim(g, expected.minutes, sectors[g.claim!.zone], send)
+    } else if (cmd.type === 'rest') {
+      restCrew(g, cmd.crewId, send)
+    } else if (cmd.type === 'dispatch' || cmd.type === 'inspect') {
+      const sector = sectors[cmd.type === 'inspect' ? g.claim!.zone : cmd.zone]
+      const crew = sendCrew(g, sector, expected.plan!)
+      if (cmd.type === 'inspect') assignClaim(g, crew, sector, send)
+      else {
+        const line = crew.team?.departure ?? 'En camino.'
+        send(g, 'system', crewName(crew), `${line} ${sector.name} · ${expected.minutes} min de viaje y reparación.`, sector.id)
+      }
     } else if (cmd.type === 'transfer' || cmd.type === 'generator' || cmd.type === 'resetGrid') {
       operate(g, city, cmd, send)
-    } else {
+    } else if (cmd.type === 'choice') {
       const d = g.decision!
       const c = d.options.find(option => option.id === cmd.id)!
       g.choices[d.id] = c.id
@@ -177,6 +198,7 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       g.decision = null
       send(g, 'radio', d.from, c.result)
     }
+    if(g.family)updateFamily(g,signalDelay(g,g.family.zone))
     return g
   }
 
@@ -230,25 +252,25 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
     const g = copy(game)
     g.minute++
     service(g, m)
+    if(g.crisis)stepCrisis(g,city,story,post)
     protection(g, m)
     if (net && g.grid) advanceGrid(g, net, m, send)
     for (const c of g.crews) {
+      tickCrew(g, c, send)
       if (!c.zone) continue
       if (c.kind === 'inspection') {
-        if (inspect(g, c, options.claim!, send)) {
-          delete c.kind
-          Object.assign(c, freeCrew(c.id))
-        }
+        if (inspect(g, c, options.claim!, send)) releaseCrew(g, c, send)
         continue
       }
       if (g.minute === c.arrive) {
-        send(g, 'system', `Cuadrilla ${c.id}`, `Llegamos a ${sectors[c.zone].name}. Empezamos a reparar.`, c.zone)
+        send(g, 'system', crewName(c), c.team?.arrival ?? `Llegamos a ${sectors[c.zone].name}. Empezamos a reparar.`, c.zone)
       }
       if (g.minute === c.end) {
         g.zones[c.zone].fault = null
         g.stats.repairs++
-        send(g, 'success', `Cuadrilla ${c.id}`, `Reparación terminada en ${sectors[c.zone].name}. Falta tu orden de reconexión.`, c.zone)
-        Object.assign(c, freeCrew(c.id))
+        const done = c.team?.complete ?? 'Reparación terminada.'
+        send(g, 'success', crewName(c), `${done} En ${sectors[c.zone].name} falta tu orden de reconexión.`, c.zone)
+        releaseCrew(g, c, send)
       }
     }
     for (const bonus of g.bonuses) {
@@ -259,6 +281,7 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
     }
     g.bonuses = g.bonuses.filter(b => b.until > g.minute)
     events(g)
+    if(g.family)updateFamily(g,signalDelay(g,g.family.zone))
     if (g.pledge?.status === 'pending') advancePledge(g, story, sectors[g.pledge.zone], post)
     if (m.margin >= 0 && metrics(g).margin < 0 && !g.messages.slice(game.messages.length).some(msg => msg.kind === 'alert')) {
       send(g, 'alert', 'Despacho', 'La demanda supera el aporte. Pausá y limitá sectores para evitar un corte automático.')

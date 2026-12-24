@@ -1,7 +1,10 @@
 import type { City, Command, EngineOptions, Game, Story, Weather } from './types'
 import { checkGrid } from './grid'
 import { checkClaim } from './claim'
+import { restoreCrews, validRoster } from './teams'
 import { checkPledge } from './pledge'
+import { createCrisis, signalDelay, validCrisis } from './crisis'
+import { createFamily, validFamily } from '../family/engine'
 import { LIMIT } from './model'
 
 export const VERSION = 1
@@ -26,6 +29,7 @@ function timeline<T>(name: string, data: [number, T][], duration: number, valid:
 export function validate(city: City, story: Story, options: EngineOptions = {}): void {
   check(id(city.id) && text(city.name), 'Nombre o identificador de ciudad inválido')
   check(integer(city.crewCount, 1, 1000), 'Cantidad inválida de cuadrillas')
+  if (options.teams) check(validRoster(city, options.teams), 'Revisar la nómina de cuadrillas y refuerzos')
   const ids = city.zones.map(z => z.id)
   check(ids.length && unique(ids), 'La ciudad necesita sectores con identificadores válidos y únicos')
   for (const z of city.zones) {
@@ -75,10 +79,17 @@ export function validate(city: City, story: Story, options: EngineOptions = {}):
 }
 
 export function isCommand(city: City, command: Command): boolean {
-  if (command && ['inspect','transfer','generator','resetGrid'].includes(command.type)) return true
+  if (command?.type === 'family') return id(command.id)
+  if (command?.type === 'corridor') return city.zones.some(z=>z.id===command.zone)
+  if (command?.type === 'rest') return integer(command.crewId, 1)
+  if (command?.type === 'dispatch' || command?.type === 'inspect')
+    return (command.crewId === undefined || integer(command.crewId, 1))
+      && (command.overtime === undefined || typeof command.overtime === 'boolean')
+      && (command.type === 'inspect' || city.zones.some(z => z.id === command.zone))
+  if (command && ['transfer','generator','resetGrid'].includes(command.type)) return true
   return !!command && (command.type === 'choice'
     ? id(command.id)
-    : (command.type === 'dispatch' || command.type === 'promise' || (command.type === 'mode' && ['full', 'limited', 'off'].includes(command.mode)))
+    : (command.type === 'promise' || (command.type === 'mode' && ['full', 'limited', 'off'].includes(command.mode)))
     && city.zones.some(z => z.id === command.zone))
 }
 
@@ -109,7 +120,9 @@ export function restore(city: City, story: Story, raw: string, options: EngineOp
         faults++
       }
     }
-    if (s.faults - s.repairs !== faults || !Array.isArray(g.crews) || g.crews.length !== city.crewCount) return null
+    const previous = g.version === 1 && g.crisis === undefined && g.family === undefined
+      && g.crews.every(c => c.team === undefined && c.plan === undefined)
+    if (s.faults - s.repairs !== faults || !restoreCrews(city, g, options.teams)) return null
     if (!checkClaim(g, options.claim)) return null
     const busy = new Set<string>()
     for (const [i, c] of g.crews.entries()) {
@@ -121,7 +134,7 @@ export function restore(city: City, story: Story, raw: string, options: EngineOp
       } else {
         const f = g.zones[c.zone]?.fault
         if (!f || busy.has(c.zone) || !integer(c.start, f.since, g.minute) || !integer(c.arrive, c.start + 1)
-            || !integer(c.end, g.minute + 1) || c.end - c.arrive !== f.repair) return null
+            || !integer(c.end, g.minute + 1) || c.end - c.arrive !== (c.plan?.work ?? f.repair)) return null
         busy.add(c.zone)
       }
     }
@@ -131,6 +144,12 @@ export function restore(city: City, story: Story, raw: string, options: EngineOp
         && (m.mode === undefined || (m.zone && ['full','limited','off'].includes(m.mode)))
         && (m.zone === undefined || Object.hasOwn(g.zones, m.zone)))) return null
     if (!checkPledge(g, story)) return null
+    // Las ediciones anteriores no tenían señal, tránsito ni chat privado.
+    // Los nuevos contadores empiezan al retomar, sin inventar lo que pasó antes.
+    if (previous && options.urban) g.crisis = createCrisis(city)
+    if (previous && options.family) g.family = createFamily(g)
+    if (options.urban ? !validCrisis(g,city,story) : g.crisis !== undefined) return null
+    if (options.family ? !validFamily(g) || g.family!.delay !== signalDelay(g,g.family!.zone) : g.family !== undefined) return null
     const expected: Game['bonuses'] = []
     let chosen = 0
     let pending = null

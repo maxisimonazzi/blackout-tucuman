@@ -1,6 +1,7 @@
 import type { City, Game, Metrics, Mode, Point, Report, Sector, Story, ZoneMetrics, ZoneState } from './types'
 import { generation } from './grid'
 import { claimSummary } from './claim'
+import { available as crewAvailable, teamSummary } from './teams'
 
 export const LIMIT = 20
 export const RATE: Record<Mode, number> = { full: 1, limited: 0.5, off: 0 }
@@ -68,7 +69,7 @@ export function read(city: City, story: Story, game: Game): Metrics {
   return {
     time: formatTime(story, t), day: Math.floor((story.start + t) / 1440),
     weather, temperature, available, load, demand, users, offline: Math.round(offline),
-    freeCrews: game.crews.filter(c => c.zone === null).length,
+    freeCrews: game.crews.filter(crewAvailable).length,
     coverage: 100 * (1 - offline / users), margin, tripIn: margin < 0 ? LIMIT - game.overload : null,
     zones,
   }
@@ -124,7 +125,7 @@ export function evaluate(city: City, story: Story, game: Game): Report {
     ? `${worst.name} acumuló la mayor espera, con ${Math.round(worstOutage)} min equivalentes sin luz.`
     : 'La guardia terminó sin cortes.'
   return {
-    score, headline: story.endings[key], summary: [detail, cost, claimSummary(game)].filter(Boolean).join(' '),
+    score, headline: story.endings[key], summary: [detail, cost, claimSummary(game), teamSummary(game)].filter(Boolean).join(' '),
     parts, worstZone: worst.id, worstOutage, averageOutage,
   }
 }

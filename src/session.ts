@@ -4,7 +4,7 @@ import {scenario, key, bestKey, readSaved, finishRecord, forgetSave, recordKey, 
 import {soundSystem} from './sound'
 import {storageRead,storageWrite} from './ui'
 
-export type Dialog='help'|'menu'|'reset'|'credits'|'log'|'report'|'atlas'|'list'|'options'|'resources'|'campaign'|'phone'|'grid'
+export type Dialog='help'|'menu'|'reset'|'credits'|'log'|'report'|'atlas'|'list'|'options'|'resources'|'campaign'|'phone'|'grid'|'street'|'crisis'|'family'
 export function session(run:Run){
  const {chapter}=run
  const {city,story,engine,forecast,fresh}=scenario(run)
@@ -26,6 +26,8 @@ export function session(run:Run){
  const active=computed(()=>!paused.value&&!intro.value&&!game.value.finished&&!game.value.decision&&!dialog.value)
  const last=computed(()=>game.value.messages.at(-1))
  const timeText=computed(()=>metrics.value.time)
+ const cheerZone=ref('')
+ let clearCheer=0
  let timer=0,carry=0,prev=performance.now()
  function save(){
    if(intro.value||game.value.finished)return
@@ -61,6 +63,7 @@ export function session(run:Run){
  }
  function play(resume:boolean){
    if(resume&&!stored.value)return
+   cheerZone.value='';sound.hush()
    game.value=resume?stored.value!:fresh()
    readId.value=resume?Math.min(game.value.messages.length,Math.max(0,readId.value)):0
    warning.value=''
@@ -72,19 +75,27 @@ export function session(run:Run){
  }
  function toHome(){
    save()
+   cheerZone.value=''
    intro.value=true;paused.value=true;dialog.value=null
    game.value=fresh();speed.value=1;sound.sleep()
  }
  function act(cmd:Command){
    const preview=engine.preview(game.value,cmd)
    if(!preview.ok||intro.value||game.value.finished)return
-   game.value=engine.order(game.value,cmd)
+   const previous=game.value
+   game.value=engine.order(previous,cmd)
+   if(cmd.type==='mode'&&cmd.mode==='full'&&previous.crisis&&previous.zones[cmd.zone].mode!=='full'){
+     cheerZone.value=cmd.zone
+     window.clearTimeout(clearCheer)
+     clearCheer=window.setTimeout(()=>{cheerZone.value=''},2700)
+     void sound.celebrate()
+   }else if(cmd.type==='mode'&&cheerZone.value===cmd.zone){cheerZone.value='';sound.hush()}
    if(cmd.type==='choice') {
      // La primera restricción requiere tiempo para planear la rotación.
      if(metrics.value.margin<0)paused.value=true
      carry=0
    }
-   sound.cue(cmd.type==='mode'&&cmd.mode==='off'?'cut':cmd.type==='dispatch'?'radio':'key')
+   if(cmd.type!=='family'||cmd.id!=='read')sound.cue(cmd.type==='mode'&&cmd.mode==='off'?'cut':cmd.type==='dispatch'?'radio':'key')
    save()
  }
  function setSpeed(n?:number){
@@ -109,9 +120,10 @@ export function session(run:Run){
    window.addEventListener('pagehide',save)
  })
  onUnmounted(()=>{
+   clearTimeout(clearCheer)
    clearInterval(timer);sound.dispose()
    document.removeEventListener('visibilitychange',visibility)
    window.removeEventListener('pagehide',save)
  })
- return {run,chapter,forecast,readId,hasSave,savedMinute,engine,city,story,game,metrics,report,stored,active,warning,sound,calm,intro,paused,speed,dialog,best,previousBest,last,timeText,play,toHome,act,setSpeed,save}
+ return {run,chapter,forecast,readId,hasSave,savedMinute,engine,city,story,game,metrics,report,stored,active,warning,sound,calm,intro,paused,speed,dialog,best,previousBest,last,timeText,cheerZone,play,toHome,act,setSpeed,save}
 }
