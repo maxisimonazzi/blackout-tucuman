@@ -1,6 +1,6 @@
 # BLACKOUT · ¿A vos ya te volvió?
 
-**Guía principal de diseño y desarrollo · Edición Tucumán · v3 · Del tablero a la vereda**  
+**Guía principal de diseño y desarrollo · Edición Tucumán · v3.1 · Del tablero a la vereda**  
 **Ciudad** San Miguel de Tucumán y Yerba Buena · **Campaña** Seis guardias · **Formato** Juego web individual, en español rioplatense, con pausa y guardado local.
 
 > «Acá en la otra vereda volvió. En esta cuadra todavía estamos a oscuras».
@@ -304,7 +304,11 @@ En **Teléfono → Prensa** y al terminar una guardia se pueden comparar tres po
 
 **El pase de factura.** Es una crónica desplegable dentro de cada tapa. En La Garcheta se cuentan el reparto de responsabilidades y la reserva de agua. En el tucumeño un cronista recorre las ventanillas y sigue sin conseguir una fecha para las obras. En Sintexto una vecina encuentra dos boletas en el cajón de los repasadores. El dato de cobertura se toma siempre del tablero.
 
-**Entrevistas.** Cada medio permite entrevistar al interventor del ERSEPT, al gobernador, a la intendenta y a un legislador opositor. La redacción propone cuatro intercambios por persona. El jugador puede repreguntar, leer la nota completa o cambiar de diario para tratar el mismo asunto desde otro ángulo. Las evasivas sobre el próximo verano conviven con los datos de esta guardia, como la promesa pública, la espera más larga, el margen de la central y la llegada de los móviles. La pregunta sobre el costo de la luz vuelve incluso cuando el suministro está normalizado.
+**Entrevistas.** Cada medio ofrece siete notas. Hablan la vocera de EDET, el jefe de turno de TRANSNOA, el vocero de TRANSENER, el interventor del ERSEPT, el gobernador, la intendenta y un legislador opositor. La redacción propone cuatro intercambios por persona. El jugador puede repreguntar, leer la nota completa o cambiar de diario para tratar el mismo asunto desde otro ángulo. Las evasivas sobre el próximo verano conviven con los datos de esta guardia, como la promesa pública, la espera más larga, el margen de la central y la llegada de los móviles. La pregunta sobre el costo de la luz vuelve incluso cuando el suministro está normalizado.
+
+**La vuelta completa.** Se puede arrancar por cualquiera de las tres empresas. EDET cuestiona la entrega de TRANSNOA. El jefe de turno de TRANSNOA pide los registros de TRANSENER. El vocero de TRANSENER señala el reparto que hizo EDET en los barrios. En cada paso se puede seguir repreguntando o llamar a la empresa señalada. La próxima pregunta recoge la acusación anterior. Las excusas cambian según haya luz, siga el corte o ya se haya restablecido el servicio.
+
+Al volver a la primera empresa, la redacción reúne las tres declaraciones en orden y le pide una última respuesta. El remate depende de quién atendió primero. **Llevar el caso al ERSEPT** abre la entrevista con una pregunta especial sobre las tres versiones. Cambiar de diario conserva el recorrido. Volver a la lista permite empezar de nuevo. Las llamadas se simulan dentro del teléfono, con el reloj en pausa, sin alterar la partida ni determinar la causa técnica de un corte.
 
 **La bronca de la cuadra.** Sintexto publica intervenciones de lectores inventados. En un corte del Centro se puede leer «¡EDET LA CONCHA DE LA LORA!». Las reacciones cambian con el clásico, los desvíos, la vuelta de la luz y los compromisos incumplidos. En el chat privado, Fede se descarga al primer apagón de casa y Mamá lo reta. Ese intercambio ocurre una vez por guardia, tiene un remate por episodio y no altera el vínculo. Hay lenguaje fuerte en ambas secciones.
 

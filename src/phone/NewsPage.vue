@@ -96,7 +96,7 @@ const waitText=(minutes:number)=>minutes.toLocaleString('es-AR',{maximumFraction
         <b class="show">Leer nota</b><b class="hide">Cerrar nota</b>
       </summary>
       <p v-for="(line,i) in feature.paragraphs" :key="i">{{line}}</p>
-      <button type="button" class="open-desk" @click="changeDesk(1)"><MicVocal :size="15"/>Qué dicen los funcionarios <ArrowUpRight :size="15"/></button>
+      <button type="button" class="open-desk" @click="changeDesk(1)"><MicVocal :size="15"/>Qué dicen las empresas y el Gobierno <ArrowUpRight :size="15"/></button>
     </details>
     <section v-if="game.pledge&&!['promise','missed','kept'].includes(press.topic)" class="story">
       <h4>La palabra en FM · {{area(game.pledge.zone)}}</h4>

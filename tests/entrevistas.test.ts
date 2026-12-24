@@ -4,6 +4,7 @@ import { createEngine, type Game, type Mode, type Story } from '../src/core'
 import { city } from '../src/content/tucuman/city'
 import { story as guardia } from '../src/content/tucuman/guardia'
 import { interviews, type Interview } from '../src/phone/interviews'
+import { regulatorReply, roundHeadline, type Company } from '../src/phone/utilities'
 import { papers, type Outlet } from '../src/phone/newsroom'
 import { count, decimal } from '../src/ui'
 
@@ -25,12 +26,13 @@ function text(note: Interview) {
   return [note.headline, note.lead, ...note.dialogue.flatMap(turn => [turn.q, turn.a])].join(' ')
 }
 
-test('Cada medio tiene cuatro entrevistas y sus propias repreguntas para los mismos cargos', () => {
+test('Cada medio tiene siete entrevistas y sus propias repreguntas para los mismos cargos', () => {
   const g = engine.createGame()
   const before = engine.save(g)
   const all = outlets.map(outlet => interviews(city, g, engine.metrics(g), outlet))
   for (const edition of all) {
     assert.deepEqual(edition.map(note => [note.id, note.role]), [
+      ['edet', 'Vocera de EDET'], ['transnoa', 'Jefe de turno de TRANSNOA'], ['transener', 'Vocero de TRANSENER'],
       ['ersept', 'Interventor del ERSEPT'], ['provincia', 'Gobernador'],
       ['municipio', 'Intendenta'], ['oposicion', 'Legislador opositor'],
     ])
@@ -50,6 +52,60 @@ test('Cada medio tiene cuatro entrevistas y sus propias repreguntas para los mis
   }
   assert.equal(engine.save(g), before)
   assert.deepEqual(interviews({ ...city, id: 'otra' }, g, engine.metrics(g), 'hora'), [])
+})
+
+test('Desde cualquiera de las tres empresas se completa la ronda y se vuelve al primer vocero', () => {
+  const starts: Company[] = ['edet','transnoa','transener']
+  for (const g of [engine.createGame(),switchTo(engine.createGame(), 'centro', 'off')]) {
+    const before = engine.save(g)
+    for (const start of starts) {
+      const challenges = new Set<string>()
+      for (const outlet of outlets) {
+        let id = start
+        const visited = new Set<Company>()
+        for (let i = 0; i < starts.length; i++) {
+          assert.ok(!visited.has(id))
+          visited.add(id)
+          const from = article(g, id, outlet)
+          assert.ok(from.referral)
+          if (!i) challenges.add(from.referral.challenge)
+          const next = article(g, from.referral.to, outlet)
+          assert.ok(next.referral)
+          assert.ok(from.dialogue[0].a.includes(next.id.toUpperCase()))
+          assert.ok(next.referral.challenge.includes(from.id.toUpperCase()))
+          assert.ok(from.referral.comeback.q.includes(next.id.toUpperCase()))
+          assert.ok(from.referral.comeback.a.length <= 185)
+          id = next.id
+        }
+        assert.equal(id, start)
+      }
+      assert.equal(challenges.size, 3)
+    }
+    assert.equal(before, engine.save(g))
+  }
+  assert.equal(new Set(outlets.map(o => regulatorReply(o).a)).size, 3)
+  assert.equal(new Set(outlets.map(o => roundHeadline(o, 1))).size, 3)
+  assert.match(roundHeadline('arde', 1), /antes que la luz/)
+  assert.doesNotMatch(roundHeadline('arde', 0), /antes que la luz/)
+})
+
+test('La excusa cambia antes del corte, durante la espera y tras el regreso del servicio', () => {
+  const start = engine.createGame()
+  const cut = run(switchTo(start, 'sur', 'off'), 17)
+  const restored = switchTo(cut, 'sur', 'full')
+  for (const outlet of outlets) {
+    for (const id of ['edet','transnoa','transener'] as const) {
+      const replies = [start,cut,restored].map(g => article(g,id,outlet).dialogue[0].a)
+      assert.equal(new Set(replies).size,3)
+      for (const reply of replies) assert.ok(reply.length <= 185)
+    }
+    assert.ok(article(cut,'edet',outlet).lead.includes(count(engine.metrics(cut).offline)))
+    assert.match(text(article(cut,'transnoa',outlet)), /39,0 °C.*MW de margen/)
+    assert.match(text(article(cut,'transener',outlet)), /Sur van 17 min equivalentes/)
+    assert.match(article(restored,'transener',outlet).lead, /luz plena/)
+    assert.match(article(restored,'edet',outlet).dialogue[0].a, /volvió.*TRANSNOA/)
+    assert.equal(article(cut,'ersept',outlet).referral,undefined)
+  }
 })
 
 test('Se distinguen cobertura plena, suministro limitado, corte de sector y apagón total', () => {

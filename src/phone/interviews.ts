@@ -2,13 +2,17 @@ import type { City, Game, Metrics } from '../core'
 import { travelDelay } from '../core/crisis'
 import { count, decimal } from '../ui'
 import type { Outlet } from './newsroom'
+import { companyInterviews, type CompanyInterview } from './utilities'
 
-export interface Interview {
-  id: 'ersept' | 'provincia' | 'municipio' | 'oposicion'
+export interface InterviewCopy {
   role: string
   headline: string
   lead: string
   dialogue: { q: string; a: string }[]
+}
+export type Interview = CompanyInterview | InterviewCopy & {
+  id: 'ersept' | 'provincia' | 'municipio' | 'oposicion'
+  referral?: never
 }
 
 const areas: Record<string, string> = {
@@ -64,6 +68,8 @@ export function interviews(city: City, g: Game, m: Metrics, outlet: Outlet): Int
   const match = g.storyId === 'clasico'
 
   return [
+    ...companyInterviews({ voice, light, service, balance, temp, teams, wait, match,
+      outage: m.offline > 0, restored: m.offline === 0 && lost > 0, deficit: m.margin < 0 }),
     {
       id: 'ersept', role: 'Interventor del ERSEPT',
       headline: voice('Qué controla el ente y quién pone la hora de regreso',

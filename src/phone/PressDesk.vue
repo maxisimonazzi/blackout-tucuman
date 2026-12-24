@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {computed,nextTick,ref,watch} from 'vue'
-import {ArrowLeft,ArrowUpRight,ChevronRight,FileText,History,Landmark,MessagesSquare,MicVocal,Newspaper,Radio,Scale,Building2} from 'lucide-vue-next'
+import {ArrowLeft,ArrowUpRight,ChevronRight,FileText,History,Landmark,MessagesSquare,MicVocal,Newspaper,Radio,Scale,Building2,PlugZap,Network,UtilityPole,PhoneForwarded} from 'lucide-vue-next'
 import type {session} from '../session'
 import {archive as clippings} from './archive'
-import {interviews} from './interviews'
+import {interviews,type Interview} from './interviews'
+import {regulatorReply,roundHeadline,type Company} from './utilities'
 import type {Outlet} from './newsroom'
 import Masthead from './Masthead.vue'
 
@@ -11,18 +12,35 @@ const props=defineProps<{s:ReturnType<typeof session>;paper:Outlet;archive:boole
 const {city,game,metrics}=props.s
 const emit=defineEmits<{top:[];home:[]}>()
 const list=computed(()=>interviews(city,game.value,metrics.value,props.paper))
-const symbols:Record<string,typeof Landmark>={ersept:Scale,provincia:Landmark,municipio:Building2,oposicion:MicVocal}
-const id=ref('')
-const note=computed(()=>list.value.find(item=>item.id===id.value))
+const symbols:Record<Interview['id'],typeof Landmark>={
+  edet:PlugZap,transnoa:Network,transener:UtilityPole,ersept:Scale,provincia:Landmark,municipio:Building2,oposicion:MicVocal,
+}
+const id=ref<Interview['id']>()
+// Solo guardamos el recorrido de esta lectura. Las citas cambian junto con la edición.
+const trail=ref<Company[]>([])
+const sources=computed(()=>trail.value.map(key=>list.value.find(item=>item.id===key)!))
+const note=computed(()=>{
+  const item=list.value.find(item=>item.id===id.value)
+  if(!item||!trail.value.length)return item
+  const first=item.referral?{q:item.referral.challenge,a:item.dialogue[0].a}:regulatorReply(props.paper)
+  return {...item,dialogue:[first,...item.dialogue.slice(1)]}
+})
+const closed=computed(()=>note.value?.referral && trail.value[0]===note.value.id)
+const returning=computed(()=>note.value?.referral?.to===trail.value[0])
 const visible=ref(1)
 const category=ref('Todas')
 const items=computed(()=>clippings.filter(c=>category.value==='Todas'||c.section===category.value))
 const content=ref<HTMLElement>()
-function open(name=''){
+function open(name?:Interview['id'],via:Company[]=[]){
   id.value=name
+  trail.value=via
   visible.value=1
   emit('top')
   void nextTick(()=>content.value?.querySelector<HTMLElement>('[data-heading]')?.focus({preventScroll:true}))
+}
+function follow(){
+  const current=note.value
+  if(current?.referral)open(current.referral.to,[...trail.value,current.id])
 }
 function ask(all=false){
   visible.value=all?note.value!.dialogue.length:visible.value+1
@@ -65,12 +83,30 @@ watch(()=>props.paper,()=>{visible.value=1;emit('top')})
      <div class="legend"><Radio :size="14"/> Entrevistas ficticias · Sátira</div>
      <template v-if="!note">
        <h3 data-heading tabindex="-1">¿Quién se hace cargo?</h3>
-       <p>Elegí a quién entrevistar. Si te esquiva la pregunta, repreguntá. Podés cambiar de diario durante la nota.</p>
-       <button v-for="item in list" :key="item.id" :data-interview="item.id" type="button" class="entry" @click="open(item.id)">
-         <i><component :is="symbols[item.id]||MicVocal" :size="20"/></i>
-         <span><small>{{item.role}}</small><strong>{{item.headline}}</strong></span>
-         <ChevronRight :size="16"/>
-       </button>
+       <p>Elegí a quién entrevistar. Si una empresa le echa la culpa a otra, llamala y pedile su versión.</p>
+       <template v-for="item in list" :key="item.id">
+         <div v-if="item.id==='ersept'" class="guest section-label">Gobierno y control</div>
+         <button :data-interview="item.id" type="button" class="entry" @click="open(item.id)">
+           <i><component :is="symbols[item.id]" :size="20"/></i>
+           <span><small>{{item.role}}</small><strong>{{item.headline}}</strong></span>
+           <ChevronRight :size="16"/>
+         </button>
+       </template>
+     </template>
+     <template v-else-if="closed && note.referral">
+       <button class="all" type="button" @click="open()"><ArrowLeft :size="14"/> Todas las entrevistas</button>
+       <div class="guest">La vuelta completa · {{metrics.time}}</div>
+       <h3 data-heading tabindex="-1">{{roundHeadline(paper,metrics.offline)}}</h3>
+       <section class="exchange comeback">
+         <h4>{{note.referral.comeback.q}}</h4>
+         <p><b>{{note.id.toUpperCase()}}</b> —{{note.referral.comeback.a}}</p>
+       </section>
+       <button type="button" class="ask" data-regulator @click="open('ersept',trail)"><Scale :size="16"/>Llevar el caso al ERSEPT</button>
+       <div class="record" v-for="source in sources" :key="source.id">
+         <div class="guest">{{source.id.toUpperCase()}} <ChevronRight :size="13"/> {{source.referral?.to.toUpperCase()}}</div>
+         <p>«{{source.dialogue[0].a}}»</p>
+       </div>
+       <div class="desk-action"><button type="button" class="all" @click="open()"><ArrowLeft :size="16"/>Otra entrevista</button></div>
      </template>
      <template v-else>
        <button class="all" type="button" @click="open()"><ArrowLeft :size="14"/> Todas las entrevistas</button>
@@ -83,13 +119,18 @@ watch(()=>props.paper,()=>{visible.value=1;emit('top')})
           <p>—{{item.a}}</p>
         </section>
        </div>
-       <div v-if="visible<note.dialogue.length" class="desk-action">
-         <button type="button" class="ask" data-ask @click="ask()"><MessagesSquare :size="16"/>Repreguntar <span>{{visible}} / {{note.dialogue.length}}</span></button>
-         <button type="button" class="all" data-all @click="ask(true)">Leer la nota completa</button>
-       </div>
-       <div v-else class="desk-action">
-         <button type="button" class="ask" @click="open()"><ArrowLeft :size="16"/>Otra entrevista</button>
-         <p>Diálogo inventado para esta partida. Los personajes y sus declaraciones son ficticios.</p>
+       <div class="desk-action">
+         <button v-if="note.referral" type="button" class="ask pass" :data-follow="note.referral.to" @click="follow">
+           <PhoneForwarded :size="16"/>{{returning?'Volver a':'Llamar a'}} {{note.referral.to.toUpperCase()}} <span>{{trail.length+1}} / 3</span>
+         </button>
+         <template v-if="visible<note.dialogue.length">
+           <button type="button" class="ask" data-ask @click="ask()"><MessagesSquare :size="16"/>Repreguntar <span>{{visible}} / {{note.dialogue.length}}</span></button>
+           <button type="button" class="all" data-all @click="ask(true)">Leer la nota completa</button>
+         </template>
+         <template v-else>
+           <button type="button" class="ask" @click="open()"><ArrowLeft :size="16"/>Otra entrevista</button>
+           <p>Diálogo inventado para esta partida. Los personajes y sus declaraciones son ficticios.</p>
+         </template>
        </div>
      </template>
     </div>
@@ -136,6 +177,12 @@ watch(()=>props.paper,()=>{visible.value=1;emit('top')})
 .exchange h4{font:750 14px/1.33 Inter,sans-serif;color:var(--accent);letter-spacing:-.018em;margin-bottom:5px}
 .ask{background:var(--accent);width:100%;min-height:42px;color:white;border-radius:7px;font:670 13px Inter,sans-serif;padding:10px 14px}
 .ask span{margin-left:auto;font:500 11px var(--mono)}
+.section-label{margin:10px 0 7px}
+.pass+.ask{margin-top:7px;background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1px currentColor}
+.ask:hover{filter:brightness(.9)}
+.record{border-left:3px solid var(--accent);padding-left:11px;margin:15px 0}
+.record .guest{margin-bottom:4px}
+.comeback b{color:var(--accent)}
 .desk-action{padding-block:0 9px}
 .desk-action .all{width:100%;padding:12px 0 6px}
 .desk-action p{padding-top:9px;font-size:11.5px}

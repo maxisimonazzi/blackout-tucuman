@@ -15,7 +15,11 @@ El teléfono conserva la hora de la simulación. Abrirlo pone la guardia en paus
 
 Las tres portadas comparten la hora y los datos de la partida. La nota desplegable **El pase de factura** permite leer cómo trata cada redacción el precio de la luz, la respuesta oficial y la experiencia del barrio. Se suman el último parte, la decisión que ya tomaste y los compromisos públicos. El grupo de Fede y Mamá es privado.
 
-**Entrevistas** ofrece cuatro interlocutores ficticios, el interventor del ERSEPT, el gobernador, la intendenta y un legislador opositor. Cada medio propone cuatro intercambios con cada personaje. Tocá **Repreguntar** para avanzar o **Leer la nota completa** para ver lo que falta. Cambiar de medio mantiene al interlocutor y abre la nueva versión desde el inicio. Las respuestas incorporan los sectores afectados, el margen de energía, la promesa de radio, el estado del agua y la espera de las cuadrillas. Son diálogos satíricos de la partida.
+**Entrevistas** reúne siete personajes ficticios. A las tres empresas se suman el interventor del ERSEPT, el gobernador, la intendenta y un legislador opositor. Cada medio propone cuatro intercambios con cada personaje. Tocá **Repreguntar** para avanzar o **Leer la nota completa** para ver lo que falta. Cambiar de medio mantiene al interlocutor y abre la nueva versión desde el inicio. Las respuestas incorporan los sectores afectados, el margen de energía, la promesa de radio, el estado del agua y la espera de las cuadrillas. Son diálogos satíricos de la partida.
+
+**La vuelta completa** se puede empezar por EDET, TRANSNOA o TRANSENER. El botón de llamada lleva a la empresa señalada en la primera respuesta. La siguiente entrevista abre con una pregunta sobre la versión anterior. La última llamada vuelve al origen, donde se ven las tres citas y el remate del primer interlocutor. **Llevar el caso al ERSEPT** cambia la primera pregunta y la respuesta del interventor. La entrevista directa con el ente conserva su apertura habitual.
+
+El teléfono guarda el orden de las empresas solo durante la lectura. Cambiar de diario mantiene ese orden. Volver al listado o salir de Entrevistas lo descarta. No se guarda un reclamo en el motor ni se realiza una llamada externa.
 
 **Archivo real** presenta nueve reseñas con su fecha de publicación, fuente y enlace. Los filtros separan cortes, control y boleta. Las noticias se leen sin salir de la partida. Solo los enlaces a la fuente requieren internet y se abren en una pestaña separada.
 
@@ -26,7 +30,8 @@ Las tres portadas comparten la hora y los datos de la partida. La nota desplegab
 | `newsroom.ts`, `Kiosk.vue`, `Masthead.vue` | Selección del hecho público, diarios y cabeceras. Las claves internas `hora`, `vereda` y `arde` distinguen las tres redacciones. |
 | `NewsPage.vue`, `readers.ts`, `column.ts` | Imagen del sector, comentarios y crónica desplegable. |
 | `vereda.ts` | 120 titulares para las cuarenta respuestas a las llamadas de campaña. |
-| `PressDesk.vue`, `interviews.ts`, `archive.ts` | Entrevistas, repreguntas y reseñas de noticias reales. |
+| `PressDesk.vue`, `interviews.ts`, `utilities.ts` | Entrevistas, repreguntas, cruces de las empresas y respuesta del ente. |
+| `archive.ts` | Reseñas de noticias reales con sus fuentes. |
 | `ClosingPress.vue`, `closing.ts` | Tres versiones del cierre con el mismo puntaje y parte vecinal. |
 
 ## Integración y extensión
