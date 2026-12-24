@@ -1,4 +1,7 @@
-import type { City, Command, Game, Story, Weather } from './types'
+import type { City, Command, EngineOptions, Game, Story, Weather } from './types'
+import { checkGrid } from './grid'
+import { checkClaim } from './claim'
+import { checkPledge } from './pledge'
 import { LIMIT } from './model'
 
 export const VERSION = 1
@@ -20,7 +23,7 @@ function timeline<T>(name: string, data: [number, T][], duration: number, valid:
     && (i === 0 || at > data[i - 1][0]) && valid(value)), `Revisar los tiempos y valores de ${name}`)
 }
 
-export function validate(city: City, story: Story): void {
+export function validate(city: City, story: Story, options: EngineOptions = {}): void {
   check(id(city.id) && text(city.name), 'Nombre o identificador de ciudad inválido')
   check(integer(city.crewCount, 1, 1000), 'Cantidad inválida de cuadrillas')
   const ids = city.zones.map(z => z.id)
@@ -33,6 +36,10 @@ export function validate(city: City, story: Story): void {
   check(id(story.id) && text(story.title) && text(story.date) && text(story.intro), 'Revisar los datos del episodio')
   check(['excellent', 'good', 'poor', 'bad'].every(k => text(story.endings[k as keyof Story['endings']])), 'Faltan titulares del cierre')
   check(integer(story.start, 0, 1439) && integer(story.duration, 1), 'Inicio o duración inválidos')
+  const claim = options.claim
+  if (claim) check(integer(claim.at, 0, story.duration - 1) && ids.includes(claim.zone) && typeof claim.real === 'boolean'
+    && (claim.repair === undefined || integer(claim.repair, 1)) && (claim.from === undefined || text(claim.from))
+    && (claim.text === undefined || text(claim.text)), 'Revisar el reclamo de cuadra')
   timeline('aporte', story.supply, story.duration, n => inRange(n))
   timeline('temperatura', story.temperature, story.duration, n => Number.isFinite(n))
   timeline('clima', story.weather, story.duration, x => climates.includes(x))
@@ -68,14 +75,15 @@ export function validate(city: City, story: Story): void {
 }
 
 export function isCommand(city: City, command: Command): boolean {
+  if (command && ['inspect','transfer','generator','resetGrid'].includes(command.type)) return true
   return !!command && (command.type === 'choice'
     ? id(command.id)
-    : (command.type === 'dispatch' || (command.type === 'mode' && ['full', 'limited', 'off'].includes(command.mode)))
+    : (command.type === 'dispatch' || command.type === 'promise' || (command.type === 'mode' && ['full', 'limited', 'off'].includes(command.mode)))
     && city.zones.some(z => z.id === command.zone))
 }
 
 /** Sólo se exponen partidas compatibles. Las opciones y sus efectos provienen siempre del episodio instalado. */
-export function restore(city: City, story: Story, raw: string): Game | null {
+export function restore(city: City, story: Story, raw: string, options: EngineOptions = {}): Game | null {
   try {
     const g = JSON.parse(raw) as Game
     if (!plain(g) || g.version !== VERSION || g.cityId !== city.id || g.storyId !== story.id
@@ -84,7 +92,9 @@ export function restore(city: City, story: Story, raw: string): Game | null {
         || !plain(g.zones) || Object.keys(g.zones).length !== city.zones.length
         || !plain(g.choices) || !Array.isArray(g.bonuses) || !plain(g.stats)) return null
     const s = g.stats
-    if (![s.trips, s.dryMinutes, s.lowWaterMinutes, s.emergencyMinutes, s.lowHospitalMinutes].every(n => integer(n, 0, g.minute))
+    if (g.blackout !== (options.blackout ? true : undefined) || !checkGrid(city, story, g, !!options.advanced)) return null
+    if (!integer(s.trips, 0, g.minute + (g.grid?.trips ?? 0)) ||
+        ![s.dryMinutes, s.lowWaterMinutes, s.emergencyMinutes, s.lowHospitalMinutes].every(n => integer(n, 0, g.minute))
         || !integer(s.faults, 0, story.events.length) || !integer(s.repairs, 0, s.faults)) return null
     let faults = 0
     for (const zone of city.zones) {
@@ -100,9 +110,12 @@ export function restore(city: City, story: Story, raw: string): Game | null {
       }
     }
     if (s.faults - s.repairs !== faults || !Array.isArray(g.crews) || g.crews.length !== city.crewCount) return null
+    if (!checkClaim(g, options.claim)) return null
     const busy = new Set<string>()
     for (const [i, c] of g.crews.entries()) {
       if (c.id !== i + 1) return null
+      if (c.kind === 'inspection') continue
+      if (c.kind !== undefined) return null
       if (c.zone === null) {
         if (c.start !== 0 || c.arrive !== 0 || c.end !== 0) return null
       } else {
@@ -117,6 +130,7 @@ export function restore(city: City, story: Story, raw: string): Game | null {
         && (i === 0 || m.minute >= g.messages[i - 1].minute)
         && (m.mode === undefined || (m.zone && ['full','limited','off'].includes(m.mode)))
         && (m.zone === undefined || Object.hasOwn(g.zones, m.zone)))) return null
+    if (!checkPledge(g, story)) return null
     const expected: Game['bonuses'] = []
     let chosen = 0
     let pending = null

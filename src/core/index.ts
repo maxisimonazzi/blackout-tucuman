@@ -1,15 +1,23 @@
-import type { City, Command, Crew, Game, MessageKind, Metrics, Mode, Preview, Service, Story, ZoneState } from './types'
-import { autoTrip, clamp, DECAY, evaluate, LIMIT, loadFor, read, responseTime, switchTo } from './model'
+import type { City, Command, Crew, EngineOptions, Game, GridCommand, Message, MessageKind, Metrics, Mode, Preview, Service, Story, ZoneState } from './types'
+import { autoTrip, clamp, DECAY, evaluate, LIMIT, read, responseTime, switchTo } from './model'
+import { advanceGrid, blocked, copyGrid, createGrid, gridAfter, inspectGrid, network, operate } from './grid'
+import { assignClaim, CHECK_MINUTES, inspect, openClaim } from './claim'
+import { advancePledge, openPledge, PLEDGE_MINUTES } from './pledge'
 import { isCommand, restore, validate, VERSION } from './validation'
 
 export type * from './types'
 export { validate } from './validation'
 export { formatTime } from './model'
+export { PLEDGE_MINUTES, PLEDGE_TRUST } from './pledge'
 export { timeline } from './timeline'
+export type { GridMetrics } from './grid'
 
 function copy(g: Game): Game {
   return {
     ...g,
+    ...(g.grid ? { grid: copyGrid(g.grid) } : {}),
+    ...(g.claim ? { claim: { ...g.claim } } : {}),
+    ...(g.pledge ? { pledge: { ...g.pledge } } : {}),
     zones: Object.fromEntries(Object.entries(g.zones).map(([id, z]) => [id, { ...z }])),
     crews: g.crews.map(c => ({ ...c })),
     stats: { ...g.stats }, choices: { ...g.choices },
@@ -17,23 +25,34 @@ function copy(g: Game): Game {
   }
 }
 
+function post(g: Game, message: Omit<Message, 'id' | 'minute'>) {
+  g.messages.push({ id: g.messages.length + 1, minute: g.minute, ...message })
+}
+
 function send(g: Game, kind: MessageKind, from: string, text: string, zone?: string, mode?: Mode) {
-  g.messages.push({ id: g.messages.length + 1, minute: g.minute, kind, from, text, ...(zone ? { zone } : {}), ...(mode ? { mode } : {}) })
+  post(g, { kind, from, text, ...(zone ? { zone } : {}), ...(mode ? { mode } : {}) })
 }
 
 const freeCrew = (id: number): Crew => ({ id, zone: null, start: 0, arrive: 0, end: 0 })
 const names: Record<Mode, string> = { full: 'pleno', limited: 'limitado al 50 %', off: 'interrumpido' }
 
 /** Con una misma ciudad e historia, cada operación es determinista y preserva el estado anterior. */
-export function createEngine(city: City, story: Story) {
-  validate(city, story)
+export function createEngine(city: City, story: Story, options: EngineOptions = {}) {
+  validate(city, story, options)
+  const net = options.advanced ? network(city, story) : undefined
   const sectors = Object.fromEntries(city.zones.map(z => [z.id, z]))
   const metrics = (game: Game) => read(city, story, game)
+  const grid = (game: Game, cmd?: GridCommand) => {
+    if (!net || !game.grid) return undefined
+    const state = cmd && !blocked(game.grid, cmd) ? gridAfter(game.grid, cmd) : game.grid
+    return inspectGrid(net, state, metrics({ ...game, grid: state }))
+  }
   const services = (service: Service) => city.zones.filter(s => s.service === service)
   const pumps = services('water')
   const hospitals = services('hospital')
 
   function events(g: Game) {
+    if (options.claim?.at === g.minute) openClaim(g, options.claim, send)
     for (const event of story.events) {
       if (event.at !== g.minute) continue
       if (event.type === 'message') {
@@ -54,14 +73,20 @@ export function createEngine(city: City, story: Story) {
   }
 
   function createGame(): Game {
-    const initial = (): ZoneState => ({ mode: 'full', surge: 0, outage: 0, fault: null })
+    const initial = (): ZoneState => ({ mode: options.blackout ? 'off' : 'full', surge: 0, outage: 0, fault: null })
     const game: Game = {
       version: VERSION, cityId: city.id, storyId: story.id, minute: 0, finished: false,
+      ...(net ? { grid: createGrid(net) } : {}),
+      ...(options.blackout ? { blackout: true as const } : {}),
       zones: Object.fromEntries(city.zones.map(s => [s.id, initial()])),
       crews: Array.from({ length: city.crewCount }, (_, i) => freeCrew(i + 1)),
       messages: [], decision: null, choices: {}, bonuses: [],
       water: 84, hospital: 95, trust: 76, overload: 0,
       stats: { trips: 0, repairs: 0, faults: 0, lowWaterMinutes: 0, dryMinutes: 0, lowHospitalMinutes: 0, emergencyMinutes: 0 },
+    }
+    if (options.blackout) {
+      for (const z of city.zones) send(game, 'system', 'Apagón', `${z.name} quedó sin luz.`, z.id, 'off')
+      send(game, 'alert', 'Despacho', 'Apagón general. Controlá el aporte y reconectá los sectores por etapas.')
     }
     events(game)
     return game
@@ -83,13 +108,34 @@ export function createEngine(city: City, story: Story) {
       return result
     }
     if (g.decision) return fail('Respondé primero al llamado de radio.')
+    if (cmd.type === 'inspect') {
+      if (!g.claim || g.claim.status !== 'pending') return fail('No hay una denuncia pendiente de inspección.')
+      result.minutes = responseTime(sectors[g.claim.zone], m) + CHECK_MINUTES
+      if (!m.freeCrews) return fail('Todas las cuadrillas están ocupadas.')
+      return result
+    }
+    if (cmd.type === 'transfer' || cmd.type === 'generator' || cmd.type === 'resetGrid') {
+      const reason = blocked(g.grid, cmd)
+      if (reason) return fail(reason)
+      result.margin = metrics({ ...g, grid: gridAfter(g.grid!, cmd) }).margin
+      return result
+    }
     const z = g.zones[cmd.zone]
     const local = m.zones[cmd.zone]
+    if (cmd.type === 'promise') {
+      if (g.pledge) return fail('Ya hiciste una promesa en esta guardia.')
+      if (story.duration - g.minute < PLEDGE_MINUTES) return fail('Queda menos de una hora de guardia.')
+      if (z.fault) return fail('Esperá a que se repare la avería antes de prometer la vuelta de la luz.')
+      if (z.mode === 'full') return fail('El sector ya tiene suministro pleno.')
+      return { ...result, minutes: PLEDGE_MINUTES }
+    }
     if (cmd.type === 'mode') {
       if (z.fault) return fail(local.crew ? 'Esperá a que termine la reparación.' : 'Enviá una cuadrilla para reparar la avería.')
       if (z.mode === cmd.mode) return fail('Es el modo actual.')
-      result.deltaMW = loadFor(switchTo(z, cmd.mode), local.demand).load - local.load
-      result.margin -= result.deltaMW
+      if (cmd.mode !== 'off' && g.grid?.branches[g.grid.routes[cmd.zone]].tripped) return fail('Rearmá o transferí la estación desde el unifilar.')
+      const next = metrics({ ...g, zones: { ...g.zones, [cmd.zone]: switchTo(z, cmd.mode) } })
+      result.deltaMW = next.load - m.load
+      result.margin = next.margin
     } else {
       if (!z.fault) return fail('Este sector no tiene averías.')
       result.minutes = responseTime(sectors[cmd.zone], m) + z.fault.repair
@@ -107,6 +153,8 @@ export function createEngine(city: City, story: Story) {
       g.zones[cmd.zone] = switchTo(g.zones[cmd.zone], cmd.mode)
       const warn = expected.margin < 0 ? ' El margen está en negativo.' : ''
       send(g, 'system', sectors[cmd.zone].name, `Suministro ${names[cmd.mode]}.${warn}`, cmd.zone, cmd.mode)
+    } else if (cmd.type === 'promise') {
+      openPledge(g, story, sectors[cmd.zone], post)
     } else if (cmd.type === 'dispatch') {
       const crew = g.crews.find(c => !c.zone)!
       crew.zone = cmd.zone
@@ -114,6 +162,10 @@ export function createEngine(city: City, story: Story) {
       crew.end = g.minute + expected.minutes
       crew.arrive = crew.end - g.zones[cmd.zone].fault!.repair
       send(g, 'system', `Cuadrilla ${crew.id}`, `En camino a ${sectors[cmd.zone].name}. Trabajo estimado en ${expected.minutes} min, incluido el viaje.`, cmd.zone)
+    } else if (cmd.type === 'inspect') {
+      assignClaim(g, expected.minutes, sectors[g.claim!.zone], send)
+    } else if (cmd.type === 'transfer' || cmd.type === 'generator' || cmd.type === 'resetGrid') {
+      operate(g, city, cmd, send)
     } else {
       const d = g.decision!
       const c = d.options.find(option => option.id === cmd.id)!
@@ -179,8 +231,16 @@ export function createEngine(city: City, story: Story) {
     g.minute++
     service(g, m)
     protection(g, m)
+    if (net && g.grid) advanceGrid(g, net, m, send)
     for (const c of g.crews) {
       if (!c.zone) continue
+      if (c.kind === 'inspection') {
+        if (inspect(g, c, options.claim!, send)) {
+          delete c.kind
+          Object.assign(c, freeCrew(c.id))
+        }
+        continue
+      }
       if (g.minute === c.arrive) {
         send(g, 'system', `Cuadrilla ${c.id}`, `Llegamos a ${sectors[c.zone].name}. Empezamos a reparar.`, c.zone)
       }
@@ -199,17 +259,22 @@ export function createEngine(city: City, story: Story) {
     }
     g.bonuses = g.bonuses.filter(b => b.until > g.minute)
     events(g)
+    if (g.pledge?.status === 'pending') advancePledge(g, story, sectors[g.pledge.zone], post)
     if (m.margin >= 0 && metrics(g).margin < 0 && !g.messages.slice(game.messages.length).some(msg => msg.kind === 'alert')) {
       send(g, 'alert', 'Despacho', 'La demanda supera el aporte. Pausá y limitá sectores para evitar un corte automático.')
     }
-    if (g.minute === story.duration) g.finished = true
+    if (g.minute === story.duration) {
+      g.finished = true
+      if (g.claim?.status === 'pending') g.trust = clamp(g.trust - 10)
+      if (g.claim?.status === 'checking') g.trust = clamp(g.trust - 3)
+    }
     return g
   }
 
   return {
-    createGame, step, order, preview, metrics,
+    createGame, step, order, preview, metrics, grid,
     report: (game: Game) => evaluate(city, story, game),
     save: (game: Game) => JSON.stringify(game),
-    load: (raw: string) => restore(city, story, raw),
+    load: (raw: string) => restore(city, story, raw, options),
   }
 }

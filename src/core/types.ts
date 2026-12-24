@@ -33,6 +33,8 @@ export interface Message {
   zone?: string
   /** Estado al confirmar una orden de suministro, una avería o un corte automático. */
   mode?: Mode
+  /** Hito de la promesa en la radio, independiente del texto mostrado. */
+  pledge?: Pledge['status'] | 'reminder'
 }
 
 export interface Choice {
@@ -87,10 +89,66 @@ export interface ZoneState {
 export interface Crew {
   id: number
   zone: string | null
+  kind?: 'inspection'
   start: number
   arrive: number
   end: number
 }
+
+/** El resultado oculto se guarda en la configuración reproducible, nunca en la denuncia. */
+export interface ClaimSpec {
+  at: number
+  zone: string
+  real: boolean
+  repair?: number
+  from?: string
+  text?: string
+}
+
+export interface ClaimState {
+  at: number
+  zone: string
+  from: string
+  text: string
+  status: 'pending' | 'checking' | 'repairing' | 'fixed' | 'clear'
+  crewId?: number
+  verifiedAt?: number
+  endedAt?: number
+}
+
+export interface Pledge {
+  zone: string
+  at: number
+  due: number
+  status: 'pending' | 'kept' | 'missed'
+}
+
+export interface EngineOptions {
+  advanced?: boolean
+  claim?: ClaimSpec
+  blackout?: boolean
+}
+
+export type Bus = 'A' | 'B' | 'C'
+export interface Branch {
+  line: number
+  transformer: number
+  tripped: 'line' | 'transformer' | null
+}
+
+export interface GridState {
+  routes: Record<string, Bus>
+  branches: Record<Bus, Branch>
+  generator: Bus | null
+  fuel: number
+  trips: number
+  transfers: number
+}
+
+export type GridCommand =
+  | { type: 'transfer'; zone: string; to: Bus }
+  | { type: 'generator'; at: Bus | null }
+  | { type: 'resetGrid'; station: Bus }
 
 export interface Game {
   version: number
@@ -98,6 +156,10 @@ export interface Game {
   storyId: string
   minute: number
   finished: boolean
+  blackout?: true
+  grid?: GridState
+  claim?: ClaimState
+  pledge?: Pledge
   zones: Record<string, ZoneState>
   crews: Crew[]
   messages: Message[]
@@ -123,6 +185,9 @@ export interface Game {
 export type Command =
   | { type: 'mode'; zone: string; mode: Mode }
   | { type: 'dispatch'; zone: string }
+  | { type: 'promise'; zone: string }
+  | { type: 'inspect' }
+  | GridCommand
   | { type: 'choice'; id: string }
 
 export interface Preview {
@@ -131,7 +196,7 @@ export interface Preview {
   /** Variación inmediata de potencia tomada y margen resultante. */
   deltaMW: number
   margin: number
-  /** Duración de una reparación, viaje incluido. */
+  /** Duración de una intervención, viaje incluido, o plazo de una promesa. */
   minutes: number
 }
 

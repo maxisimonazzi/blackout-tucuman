@@ -1,4 +1,6 @@
 import type { City, Game, Metrics, Mode, Point, Report, Sector, Story, ZoneMetrics, ZoneState } from './types'
+import { generation } from './grid'
+import { claimSummary } from './claim'
 
 export const LIMIT = 20
 export const RATE: Record<Mode, number> = { full: 1, limited: 0.5, off: 0 }
@@ -45,7 +47,7 @@ export function read(city: City, story: Story, game: Game): Metrics {
   const weather = current(story.weather, t)
   const temperature = linear(story.temperature, t)
   const heat = Math.max(0.8, Math.min(1.35, 1 + (temperature - 28) * 0.014))
-  const available = Math.max(0, current(story.supply, t) + game.bonuses.reduce((sum, b) => sum + b.mw, 0))
+  const upstream = Math.max(0, current(story.supply, t) + game.bonuses.reduce((sum, b) => sum + b.mw, 0))
   const zones: Record<string, ZoneMetrics> = {}
   let users = 0
   let offline = 0
@@ -54,13 +56,14 @@ export function read(city: City, story: Story, game: Game): Metrics {
   for (const sector of city.zones) {
     const requested = sector.baseMW * heat * linear(sector.profile, (story.start + t) % 1440)
     const actual = loadFor(game.zones[sector.id], requested)
-    const crew = game.crews.find(c => c.zone === sector.id) ?? null
+    const crew = game.crews.find(c => c.zone === sector.id && c.kind !== 'inspection') ?? null
     zones[sector.id] = { demand: requested, ...actual, crew }
     demand += requested
     load += actual.load
     users += sector.users
     offline += sector.users * (1 - actual.fraction)
   }
+  const available = upstream + (game.grid ? generation(city, game.grid, zones) : 0)
   const margin = available - load
   return {
     time: formatTime(story, t), day: Math.floor((story.start + t) / 1440),
@@ -116,12 +119,12 @@ export function evaluate(city: City, story: Story, game: Game): Report {
     ? pending === 1 ? 'Quedó una avería pendiente.' : `Quedaron ${pending} averías pendientes.`
     : offline > 0
       ? 'Las cuadrillas completaron sus tareas. Quedaban sectores por reconectar.'
-      : worstOutage > 0 ? 'La última cuadra recibió luz antes del relevo.' : 'Toda la ciudad tuvo suministro.'
+      : worstOutage > 0 && !game.claim ? 'La última cuadra recibió luz antes del relevo.' : 'Todos los sectores tenían servicio al cierre.'
   const cost = worstOutage > 0
     ? `${worst.name} acumuló la mayor espera, con ${Math.round(worstOutage)} min equivalentes sin luz.`
     : 'La guardia terminó sin cortes.'
   return {
-    score, headline: story.endings[key], summary: `${detail} ${cost}`,
+    score, headline: story.endings[key], summary: [detail, cost, claimSummary(game)].filter(Boolean).join(' '),
     parts, worstZone: worst.id, worstOutage, averageOutage,
   }
 }
