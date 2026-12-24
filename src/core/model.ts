@@ -1,0 +1,127 @@
+import type { City, Game, Metrics, Mode, Point, Report, Sector, Story, ZoneMetrics, ZoneState } from './types'
+
+export const LIMIT = 20
+export const RATE: Record<Mode, number> = { full: 1, limited: 0.5, off: 0 }
+const PEAK = 0.25
+export const DECAY = PEAK / 15
+export const clamp = (n: number) => Math.max(0, Math.min(n, 100))
+
+export function formatTime(story: Story, minute: number): string {
+  const t = Math.floor(story.start + minute)
+  return [Math.floor((t % 1440) / 60), t % 60].map(n => String(n).padStart(2, '0')).join(':')
+}
+
+function current<T>(table: [number, T][], t: number): T {
+  let i = 0
+  while (i + 1 < table.length && table[i + 1][0] <= t) i++
+  return table[i][1]
+}
+
+function linear(table: Point[], t: number): number {
+  for (let i = 1; i < table.length; i++) {
+    const [b, y] = table[i]
+    if (t <= b) {
+      const [a, x] = table[i - 1]
+      return x + (y - x) * (t - a) / (b - a)
+    }
+  }
+  return table[table.length - 1][1]
+}
+
+/** Arranque adicional sobre la fracción reconectada. El costo previo sigue activo. */
+export function switchTo(z: ZoneState, mode: Mode): ZoneState {
+  const increase = Math.max(0, RATE[mode] - RATE[z.mode])
+  return { ...z, mode, surge: Math.min(PEAK, z.surge + PEAK * increase) }
+}
+
+export function loadFor(z: ZoneState, demand: number) {
+  const fraction = z.fault ? 0 : RATE[z.mode]
+  const surgeMW = Math.min(PEAK * fraction, z.surge) * demand
+  return { fraction, surgeMW, load: demand * fraction + surgeMW }
+}
+
+export function read(city: City, story: Story, game: Game): Metrics {
+  const t = game.minute
+  const weather = current(story.weather, t)
+  const temperature = linear(story.temperature, t)
+  const heat = Math.max(0.8, Math.min(1.35, 1 + (temperature - 28) * 0.014))
+  const available = Math.max(0, current(story.supply, t) + game.bonuses.reduce((sum, b) => sum + b.mw, 0))
+  const zones: Record<string, ZoneMetrics> = {}
+  let users = 0
+  let offline = 0
+  let load = 0
+  let demand = 0
+  for (const sector of city.zones) {
+    const requested = sector.baseMW * heat * linear(sector.profile, (story.start + t) % 1440)
+    const actual = loadFor(game.zones[sector.id], requested)
+    const crew = game.crews.find(c => c.zone === sector.id) ?? null
+    zones[sector.id] = { demand: requested, ...actual, crew }
+    demand += requested
+    load += actual.load
+    users += sector.users
+    offline += sector.users * (1 - actual.fraction)
+  }
+  const margin = available - load
+  return {
+    time: formatTime(story, t), day: Math.floor((story.start + t) / 1440),
+    weather, temperature, available, load, demand, users, offline: Math.round(offline),
+    freeCrews: game.crews.filter(c => c.zone === null).length,
+    coverage: 100 * (1 - offline / users), margin, tripIn: margin < 0 ? LIMIT - game.overload : null,
+    zones,
+  }
+}
+
+export function responseTime(sector: Sector, m: Metrics) {
+  const factor = m.weather === 'storm' ? 1.5 : m.weather === 'rain' ? 1.25 : 1
+  return Math.ceil(sector.travel * factor)
+}
+
+/** Desconexión automática. Evita servicios esenciales mientras haya alternativas. */
+export function autoTrip(city: City, game: Game, metrics: Metrics): Sector | undefined {
+  const cost = (s: Sector) => metrics.zones[s.id].load / (1 + game.zones[s.id].outage / 120)
+  return city.zones
+    .filter(s => metrics.zones[s.id].load > 0)
+    .sort((a, b) => Number(!!a.service) - Number(!!b.service) || cost(b) - cost(a))[0]
+}
+
+export function evaluate(city: City, story: Story, game: Game): Report {
+  let worst = city.zones[0]
+  let total = 0
+  let lost = 0
+  for (const z of city.zones) {
+    total += z.users
+    const outage = game.zones[z.id].outage
+    lost += z.users * outage
+    if (outage > game.zones[worst.id].outage) worst = z
+  }
+  const averageOutage = lost / total
+  const worstOutage = game.zones[worst.id].outage
+  const span = story.duration
+  const s = game.stats
+  const pending = s.faults - s.repairs
+  const { offline } = read(city, story, game)
+  const part = (label: string, max: number, ratio: number) =>
+    ({ label, max, points: Math.round(max * clamp(ratio * 100) / 100) })
+  const parts = [
+    part('Servicios esenciales', 30, 1 - (4 * s.emergencyMinutes + s.lowHospitalMinutes) / span),
+    part('Continuidad', 25, 1 - averageOutage / (0.44 * span)),
+    part('Equidad', 15, 1 - (worstOutage - averageOutage) / (0.5 * span)),
+    part('Agua', 10, 1 - (4 * s.dryMinutes + s.lowWaterMinutes) / span),
+    part('Red', 10, 1 - s.trips * 0.16 - pending * 0.2),
+    part('Confianza', 10, game.trust / 100),
+  ]
+  const score = parts.reduce((sum, p) => sum + p.points, 0)
+  const key = score >= 85 && offline === 0 ? 'excellent' : score >= 65 && offline < total / 5 ? 'good' : score >= 45 ? 'poor' : 'bad'
+  const detail = pending
+    ? pending === 1 ? 'Quedó una avería pendiente.' : `Quedaron ${pending} averías pendientes.`
+    : offline > 0
+      ? 'Las cuadrillas completaron sus tareas. Quedaban sectores por reconectar.'
+      : worstOutage > 0 ? 'La última cuadra recibió luz antes del relevo.' : 'Toda la ciudad tuvo suministro.'
+  const cost = worstOutage > 0
+    ? `${worst.name} acumuló la mayor espera, con ${Math.round(worstOutage)} min equivalentes sin luz.`
+    : 'La guardia terminó sin cortes.'
+  return {
+    score, headline: story.endings[key], summary: `${detail} ${cost}`,
+    parts, worstZone: worst.id, worstOutage, averageOutage,
+  }
+}

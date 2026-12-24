@@ -1,0 +1,215 @@
+import type { City, Command, Crew, Game, MessageKind, Metrics, Mode, Preview, Service, Story, ZoneState } from './types'
+import { autoTrip, clamp, DECAY, evaluate, LIMIT, loadFor, read, responseTime, switchTo } from './model'
+import { isCommand, restore, validate, VERSION } from './validation'
+
+export type * from './types'
+export { validate } from './validation'
+export { formatTime } from './model'
+export { timeline } from './timeline'
+
+function copy(g: Game): Game {
+  return {
+    ...g,
+    zones: Object.fromEntries(Object.entries(g.zones).map(([id, z]) => [id, { ...z }])),
+    crews: g.crews.map(c => ({ ...c })),
+    stats: { ...g.stats }, choices: { ...g.choices },
+    messages: g.messages.slice(), bonuses: g.bonuses.slice(),
+  }
+}
+
+function send(g: Game, kind: MessageKind, from: string, text: string, zone?: string, mode?: Mode) {
+  g.messages.push({ id: g.messages.length + 1, minute: g.minute, kind, from, text, ...(zone ? { zone } : {}), ...(mode ? { mode } : {}) })
+}
+
+const freeCrew = (id: number): Crew => ({ id, zone: null, start: 0, arrive: 0, end: 0 })
+const names: Record<Mode, string> = { full: 'pleno', limited: 'limitado al 50 %', off: 'interrumpido' }
+
+/** Con una misma ciudad e historia, cada operación es determinista y preserva el estado anterior. */
+export function createEngine(city: City, story: Story) {
+  validate(city, story)
+  const sectors = Object.fromEntries(city.zones.map(z => [z.id, z]))
+  const metrics = (game: Game) => read(city, story, game)
+  const services = (service: Service) => city.zones.filter(s => s.service === service)
+  const pumps = services('water')
+  const hospitals = services('hospital')
+
+  function events(g: Game) {
+    for (const event of story.events) {
+      if (event.at !== g.minute) continue
+      if (event.type === 'message') {
+        if (event.zone && event.ifMode && g.zones[event.zone].mode !== event.ifMode) continue
+        send(g, event.kind, event.from, event.text, event.zone)
+      } else if (event.type === 'fault') {
+        const z = g.zones[event.zone]
+        if (z.fault) continue
+        z.mode = 'off'
+        z.fault = { job: event.job, repair: event.repair, since: event.at }
+        g.stats.faults++
+        send(g, 'alert', `Avería · ${sectors[event.zone].name}`, event.job, event.zone, z.mode)
+      } else {
+        g.decision = event.decision
+        send(g, 'radio', event.decision.from, event.decision.text)
+      }
+    }
+  }
+
+  function createGame(): Game {
+    const initial = (): ZoneState => ({ mode: 'full', surge: 0, outage: 0, fault: null })
+    const game: Game = {
+      version: VERSION, cityId: city.id, storyId: story.id, minute: 0, finished: false,
+      zones: Object.fromEntries(city.zones.map(s => [s.id, initial()])),
+      crews: Array.from({ length: city.crewCount }, (_, i) => freeCrew(i + 1)),
+      messages: [], decision: null, choices: {}, bonuses: [],
+      water: 84, hospital: 95, trust: 76, overload: 0,
+      stats: { trips: 0, repairs: 0, faults: 0, lowWaterMinutes: 0, dryMinutes: 0, lowHospitalMinutes: 0, emergencyMinutes: 0 },
+    }
+    events(game)
+    return game
+  }
+
+  function preview(g: Game, cmd: Command): Preview {
+    const m = metrics(g)
+    const result: Preview = { ok: true, reason: '', deltaMW: 0, margin: m.margin, minutes: 0 }
+    const fail = (reason: string) => ({ ...result, ok: false, reason })
+    if (g.finished) return fail('El turno terminó.')
+    if (!isCommand(city, cmd)) return fail('Orden desconocida.')
+    if (cmd.type === 'choice') {
+      const choice = g.decision?.options.find(c => c.id === cmd.id)
+      if (!choice) return fail('Esta respuesta no está disponible.')
+      if (choice.bonus) {
+        const { mw, minutes } = choice.bonus
+        result.margin = metrics({ ...g, bonuses: [...g.bonuses, { mw, until: g.minute + minutes }] }).margin
+      }
+      return result
+    }
+    if (g.decision) return fail('Respondé primero al llamado de radio.')
+    const z = g.zones[cmd.zone]
+    const local = m.zones[cmd.zone]
+    if (cmd.type === 'mode') {
+      if (z.fault) return fail(local.crew ? 'Esperá a que termine la reparación.' : 'Enviá una cuadrilla para reparar la avería.')
+      if (z.mode === cmd.mode) return fail('Es el modo actual.')
+      result.deltaMW = loadFor(switchTo(z, cmd.mode), local.demand).load - local.load
+      result.margin -= result.deltaMW
+    } else {
+      if (!z.fault) return fail('Este sector no tiene averías.')
+      result.minutes = responseTime(sectors[cmd.zone], m) + z.fault.repair
+      if (local.crew) return fail('La cuadrilla ya está asignada.')
+      if (!m.freeCrews) return fail('Todas las cuadrillas están ocupadas.')
+    }
+    return result
+  }
+
+  function order(game: Game, cmd: Command): Game {
+    const expected = preview(game, cmd)
+    if (!expected.ok) return game
+    const g = copy(game)
+    if (cmd.type === 'mode') {
+      g.zones[cmd.zone] = switchTo(g.zones[cmd.zone], cmd.mode)
+      const warn = expected.margin < 0 ? ' El margen está en negativo.' : ''
+      send(g, 'system', sectors[cmd.zone].name, `Suministro ${names[cmd.mode]}.${warn}`, cmd.zone, cmd.mode)
+    } else if (cmd.type === 'dispatch') {
+      const crew = g.crews.find(c => !c.zone)!
+      crew.zone = cmd.zone
+      crew.start = g.minute
+      crew.end = g.minute + expected.minutes
+      crew.arrive = crew.end - g.zones[cmd.zone].fault!.repair
+      send(g, 'system', `Cuadrilla ${crew.id}`, `En camino a ${sectors[cmd.zone].name}. Trabajo estimado en ${expected.minutes} min, incluido el viaje.`, cmd.zone)
+    } else {
+      const d = g.decision!
+      const c = d.options.find(option => option.id === cmd.id)!
+      g.choices[d.id] = c.id
+      g.trust = clamp(g.trust + (c.trust ?? 0))
+      g.water = clamp(g.water + (c.water ?? 0))
+      g.hospital = clamp(g.hospital + (c.hospital ?? 0))
+      if (c.bonus) g.bonuses.push({ mw: c.bonus.mw, until: g.minute + c.bonus.minutes })
+      g.decision = null
+      send(g, 'radio', d.from, c.result)
+    }
+    return g
+  }
+
+  /** Integra el minuto recién jugado antes de resolver eventos del siguiente. */
+  function service(g: Game, m: Metrics) {
+    for (const id of Object.keys(g.zones)) {
+      const z = g.zones[id]
+      z.outage += 1 - m.zones[id].fraction
+      z.surge = Math.max(0, z.surge - DECAY)
+      if (z.surge < 1e-9) z.surge = 0
+    }
+    const mean = (zones: typeof pumps) => zones.length
+      ? zones.reduce((total, zone) => total + m.zones[zone.id].fraction, 0) / zones.length : 1
+    const water = g.water
+    const hospital = g.hospital
+    g.water = clamp(water + 1.14 * mean(pumps) - 0.78)
+    g.hospital = clamp(hospital + 1.28 * mean(hospitals) - 0.9)
+    if (water > 30 && g.water <= 30) send(g, 'alert', 'Agua', 'Reservas por debajo del 30 %. Revisá la alimentación de las bombas.', pumps[0]?.id)
+    if (hospital > 30 && g.hospital <= 30) send(g, 'alert', 'Guardia', 'Queda poco respaldo sanitario. Priorizá el suministro del hospital.', hospitals[0]?.id)
+    if (g.water <= 30) g.stats.lowWaterMinutes++
+    if (g.water === 0) {
+      if (water > 0) send(g, 'alert', 'Agua', 'Se agotó la reserva de agua. Hay sectores sin presión.', pumps[0]?.id)
+      g.stats.dryMinutes++
+    }
+    if (g.hospital <= 30) g.stats.lowHospitalMinutes++
+    if (g.hospital === 0) {
+      if (hospital > 0) send(g, 'alert', 'Guardia', 'Se agotó el respaldo sanitario. Recuperá el servicio cuanto antes.', hospitals[0]?.id)
+      g.stats.emergencyMinutes++
+    }
+    const recovered = m.coverage > 99.99 && m.margin >= 0 ? 0.055 : 0
+    const lost = (100 - m.coverage) * 0.0032 + (g.water <= 30 ? 0.065 : 0) + (g.hospital <= 30 ? 0.09 : 0)
+    g.trust = clamp(g.trust + recovered - lost)
+  }
+
+  function protection(g: Game, m: Metrics) {
+    g.overload = m.margin < 0 ? g.overload + 1 : Math.max(0, g.overload - 2)
+    if (m.margin < 0 && g.overload === LIMIT - 5) send(g, 'alert', 'Protección', 'Quedan 5 minutos de sobrecarga. Bajá el consumo o se cortará un sector.')
+    if (g.overload < LIMIT) return
+    g.overload = 0
+    const sector = autoTrip(city, g, m)
+    if (!sector) return
+    g.zones[sector.id].mode = 'off'
+    g.stats.trips++
+    g.trust = clamp(g.trust - 3)
+    send(g, 'alert', 'Protección', `Corte automático en ${sector.name} por sobrecarga. Podés reconectar cuando haya margen.`, sector.id, 'off')
+  }
+
+  function step(game: Game): Game {
+    if (game.finished || game.decision) return game
+    const m = metrics(game)
+    const g = copy(game)
+    g.minute++
+    service(g, m)
+    protection(g, m)
+    for (const c of g.crews) {
+      if (!c.zone) continue
+      if (g.minute === c.arrive) {
+        send(g, 'system', `Cuadrilla ${c.id}`, `Llegamos a ${sectors[c.zone].name}. Empezamos a reparar.`, c.zone)
+      }
+      if (g.minute === c.end) {
+        g.zones[c.zone].fault = null
+        g.stats.repairs++
+        send(g, 'success', `Cuadrilla ${c.id}`, `Reparación terminada en ${sectors[c.zone].name}. Falta tu orden de reconexión.`, c.zone)
+        Object.assign(c, freeCrew(c.id))
+      }
+    }
+    for (const bonus of g.bonuses) {
+      if (bonus.until === g.minute + 10 && bonus.mw > 0)
+        send(g, 'system', 'Despacho', `En 10 minutos finaliza el apoyo de ${bonus.mw} MW. Revisá el margen.`)
+      if (bonus.until === g.minute)
+        send(g, 'system', 'Despacho', `Terminó el acuerdo temporal. ${bonus.mw > 0 ? 'Se retiraron' : 'Volvieron'} ${Math.abs(bonus.mw)} MW de margen.`)
+    }
+    g.bonuses = g.bonuses.filter(b => b.until > g.minute)
+    events(g)
+    if (m.margin >= 0 && metrics(g).margin < 0 && !g.messages.slice(game.messages.length).some(msg => msg.kind === 'alert')) {
+      send(g, 'alert', 'Despacho', 'La demanda supera el aporte. Pausá y limitá sectores para evitar un corte automático.')
+    }
+    if (g.minute === story.duration) g.finished = true
+    return g
+  }
+
+  return {
+    createGame, step, order, preview, metrics,
+    report: (game: Game) => evaluate(city, story, game),
+    save: (game: Game) => JSON.stringify(game),
+    load: (raw: string) => restore(city, story, raw),
+  }
+}
