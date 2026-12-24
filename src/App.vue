@@ -17,6 +17,13 @@ import {numberOf,labels,type Playback} from './campaign'
 import Phone from './Phone.vue'
 import Grid from './Grid.vue'
 import Campaign from './Campaign.vue'
+import Urban from './Urban.vue'
+import Street from './street/Street.vue'
+import FamilyNote from './FamilyNote.vue'
+import {unreadFamily} from './family/engine'
+import {activeZones} from './core/crisis'
+import {Siren,PartyPopper} from 'lucide-vue-next'
+import './urban.css'
 
 const props=defineProps<{playback:Playback}>()
 const emit=defineEmits<{launch:[p:Playback]}>()
@@ -28,7 +35,23 @@ const {
 const district=cityMaps[city.id]??{region:city.name,places:[city.name]}
 const chapter=numberOf(run.chapter)
 const menuChapter=ref(run.chapter)
-const outstanding=computed(()=>Math.max(0,game.value.messages.length-s.readId.value))
+const outstanding=computed(()=>Math.max(0,game.value.messages.length-s.readId.value)+unreadFamily(game.value))
+const troubled=computed(()=>activeZones(game.value))
+const streetId=ref('')
+const urbanId=ref('')
+const restored=computed(()=>city.zones.find(x=>x.id===s.cheerZone.value&&game.value.zones[x.id].mode==='full'))
+function openStreet(id:string){
+ if(intro.value||city.id!=='tucuman'||!game.value.zones[id])return
+ streetId.value=id
+ const fromCity=dialog.value==='crisis'
+ open('street')
+ if(fromCity){urbanId.value=id;noted.value='crisis'}
+}
+function openUrban(id=''){
+ if(!game.value.crisis||intro.value)return
+ urbanId.value=id
+ open('crisis')
+}
 const thermal=computed(()=>engine.grid(game.value)?.alert??'')
 const pendingClaim=computed(()=>game.value.claim?.status==='pending')
 const currentForecast=computed(()=>s.forecast.filter(f=>f.at<=game.value.minute).at(-1)?.text)
@@ -62,6 +85,8 @@ function home(){
 }
 function open(name:Dialog){
  if(showDecision.value)return
+ if(name==='crisis'&&dialog.value==='menu')urbanId.value=''
+ if(name==='phone'||name==='family')sound.hush()
  noted.value=dialog.value==='report'&&name==='campaign'?'report':dialog.value==='menu'&&name!=='menu'?'menu':null
  dialog.value=name
  if(!intro.value) save()
@@ -118,6 +143,9 @@ function key(e:KeyboardEvent){
  if(['1','2','4'].includes(k))setSpeed(Number(k))
  if(k==='r')open('log')
  if(k==='t')open('phone')
+ if(k==='f'&&game.value.family)open('family')
+ if(k==='c')openUrban(selected.value)
+ if(k==='v')openStreet(selected.value||game.value.family?.zone||'')
  if(k==='u'&&game.value.grid)open('grid')
  if(k==='l')open('list')
 }
@@ -136,7 +164,7 @@ onUnmounted(()=>window.removeEventListener('keydown',key))
 <template>
 <div class="shell" :class="{opening:intro&&!explore,playing:!intro,exploring:explore,calm,expanded:!!selected||layer==='crew',details:!!selected}">
  <MapView ref="map" :city="city" :story-start="story.start" :intro="intro" :game="game" :metrics="m" :calm="calm" :selected="selected" :layer="layer" :panel="!!selected" :explore="explore"
-   @ready="loaded=true" @close="selected=''" @select="select" @explore="toggleExplore" @credit="open('credits')"/>
+   :paused="!s.active.value" @street="openStreet" @ready="loaded=true" @close="selected=''" @select="select" @explore="toggleExplore" @credit="open('credits')"/>
  <div v-if="intro" class="coverGradient"></div>
  <header v-if="intro" class="titlebar">
    <button v-if="explore" class="text-action glass" @click="toggleExplore"><ArrowLeft :size="16"/> Volver al inicio</button>
@@ -212,11 +240,14 @@ onUnmounted(()=>window.removeEventListener('keydown',key))
    <span class="progress"><i :style="{width:100*game.minute/story.duration+'%'}"></i></span>
  </header>
  <Operations :city="city" :story="story" :game="game" :metrics="m" :selected="selected" :layer="layer" :preview="forecast"
-  @act="act" @select="select" @close="selected=''" @grid="open('grid')" @phone="open('phone')" @list="open('list')" @resources="open('resources')" @show-atlas="open('atlas')" @change-layer="changeLayer" @locate="map?.frameRegion($event)"/>
+  @act="act" @select="select" @close="selected=''" @grid="open('grid')" @phone="open('phone')" @list="open('list')" @resources="open('resources')" @show-atlas="open('atlas')" @change-layer="changeLayer" @locate="map?.frameRegion($event)"
+  @urban="openUrban" @street="openStreet" @family="open('family')"/>
+ <FamilyNote v-if="game.family" :game="game" :story="story" @open="open('family')"/>
  <button v-if="game.pledge?.status==='pending'" class="promise-flag glass" :class="{soon:game.pledge.due-game.minute<=10}" @click="select(game.pledge.zone)">
     <Radio :size="14"/> {{city.zones.find(z=>z.id===game.pledge?.zone)?.name}} · {{game.pledge.due-game.minute}} min
  </button>
  <div class="notices" aria-live="polite" :class="{multiple:thermal||pendingClaim}">
+   <span v-if="restored&&!alarm&&!thermal&&!pendingClaim" class="notice back-on"><PartyPopper :size="15"/>¡Volvió! · {{restored.name}}</span>
    <button v-if="paused&&!(alarm&&(thermal||pendingClaim))" class="notice pause" @click="setSpeed()"><Play :size="13" fill="currentColor"/>En pausa · Reanudar</button>
    <button v-if="alarm" class="notice alarm" @click="m.margin<0?open('list'):changeLayer('crew')"><TriangleAlert :size="15"/>{{alarm}} <ChevronRight :size="13"/></button>
    <button v-if="thermal" class="notice alarm" @click="open('grid')"><Network :size="14"/>{{thermal}}</button>
@@ -228,6 +259,7 @@ onUnmounted(()=>window.removeEventListener('keydown',key))
    </button>
  </nav>
  <div class="quick">
+   <button v-if="game.crisis" class="icon ur-quick" :class="{urgent:troubled}" aria-label="Guardia urbana" @click="openUrban(selected)"><Siren :size="17"/><i v-if="troubled">{{troubled}}</i></button>
    <button class="icon" aria-label="Sectores" @click="open('list')"><List :size="17"/></button>
    <button class="icon" aria-label="Historial de radio" @click="open('log')"><Radio :size="17"/></button>
    <button v-if="layer==='places'" class="icon" aria-label="Índice de lugares" @click="open('atlas')"><MapPin :size="17"/></button>
@@ -239,7 +271,9 @@ onUnmounted(()=>window.removeEventListener('keydown',key))
  </template>
  <div v-if="warning" class="warning glass" role="alert"><Info :size="19"/>{{warning}}<button aria-label="Cerrar aviso" class="plain" @click="warning=''"><X :size="16"/></button></div>
  <Campaign v-if="dialog==='campaign'" :s="s" :initial="menuChapter" @launch="emit('launch',$event)" @close="back"/>
- <Phone v-else-if="dialog==='phone'" :s="s" @close="back" @select="select" @read="onRead"/>
+ <Phone v-else-if="dialog==='phone'||dialog==='family'" :s="s" :family-first="dialog==='family'" @close="back" @select="select" @read="onRead"/>
+ <Urban v-else-if="dialog==='crisis'" :s="s" :initial="urbanId" @close="back" @select="select" @street="openStreet"/>
+ <Street v-else-if="dialog==='street'" :s="s" :zone="streetId" @close="back" @select="select"/>
  <Grid v-else-if="dialog==='grid'" :s="s" @close="back" @select="select"/>
  <Dialogs v-else :s="s" @campaign="showCampaign" :landmarks="map?.atlas?.geo.landmarks||[]" @close="back" @show="open" @select="select" @place="showPlace" @home="home" @reset="start(false)"/>
 </div>

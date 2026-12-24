@@ -37,7 +37,7 @@ function inspect() {
         <HardHat :size="17"/>Enviar a verificar
         <span v-if="preview.ok">{{preview.minutes}} min</span>
       </button>
-      <p class="claim-hint">{{preview.ok?'Ocupa una cuadrilla. El tiempo indicado cubre el viaje y la inspección.':preview.reason}}</p>
+      <p class="claim-hint">{{preview.ok?(preview.plan && game.crews[preview.plan.crewId-1]?.team ? 'Sale '+game.crews[preview.plan.crewId-1].team!.name+'. Tocá el sector para comparar equipos.' : 'Ocupa una cuadrilla. El tiempo indicado cubre el viaje y la inspección.'):preview.reason}}</p>
     </template>
   </article>
 </template>

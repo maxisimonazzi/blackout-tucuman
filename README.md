@@ -1,6 +1,6 @@
 # BLACKOUT · Tucumán
 
-**¿A vos ya te volvió?** Son las 13:30 del 23 de diciembre. Estás a cargo de la primera de seis guardias entre Yerba Buena y San Miguel de Tucumán. Tenés dos cuadrillas para siete sectores. Cuidá el agua y el hospital, escuchá a los vecinos y tratá de que los cortes no les toquen siempre a los mismos.
+**¿A vos ya te volvió?** Son las 13:30 del 23 de diciembre. Estás a cargo de la primera de seis guardias entre Yerba Buena y San Miguel de Tucumán. Tenés dos cuadrillas y una salida de refuerzo para siete sectores. Cuidá el agua y el hospital, escuchá a los vecinos y tratá de que los cortes no les toquen siempre a los mismos.
 
 La [guía principal](GUIA.md) explica el argumento, las decisiones de diseño, las mecánicas, el alcance y los criterios para continuar este proyecto.
 
@@ -11,9 +11,13 @@ Abrí **[Jugar.html](Jugar.html)** con doble clic en una versión actual de Chro
 - **Explorar mapa → Sectores → Centro** encuadra las cuatro avenidas. La línea celeste discontinua delimita el microcentro. En YB Este se distingue Villa Marcos Paz.
 - **Distritos SMT** muestra los veinte distritos del Presupuesto Participativo de San Miguel. **Lugares** permite buscar los quince puntos de referencia desde el índice.
 - **Iniciar guardia** pone en marcha el reloj. Si el margen se vuelve negativo, pausá y seleccioná una zona. Podés reducir su consumo a la mitad o cortar. Mirá el margen previsto antes de reconectar.
-- Cuando una zona tiene una avería, enviá una cuadrilla y esperá el aviso de reparación. La reconexión depende de vos.
+- Entrá a **La familia** con **F** o desde el aviso del mapa. Mamá quiere saber qué hacer con el helado. Elegí tu respuesta y tocá **Casa · Sur → Ver la cuadra**. Con las flechas o deslizando el dedo podés recorrer los siete sectores. La guardia queda en pausa mientras mirás.
+- Para ver qué cambió después de un corte, abrí **Tránsito y señal** con **C**. Podés abrir un corredor para que los móviles eviten las demoras durante 45 minutos. Conviene hacerlo antes de despachar.
+- Cuando una zona tiene una avería, tocá **Elegir móvil y comparar** o enviá la cuadrilla sugerida. Administrá descansos y horas extra. Don Cacho puede cubrir una salida por guardia. Al recibir el parte de reparación, la reconexión depende de vos.
 - En **Campaña** elegí una de las seis fechas, la dificultad y el modo. La primera vez conviene probar **Normal · Simple**. En **Avanzado**, abrí el diagrama unifilar para transferir carga, vigilar temperaturas y administrar la reserva del grupo de emergencia.
 - En **Teléfono → Radio** podés escuchar la apertura de FM del Parque. Leé la prensa, revisá los llamados y consultá el pronóstico desde Chats. Reservá una cuadrilla para verificar un reclamo puntual aunque el barrio figure con luz.
+- En **Teléfono → Prensa** compará las portadas de La Garcheta, el tucumeño y Sintexto Tucumán. Tocá el dibujo para ubicar la noticia, desplegá **El pase de factura** o elegí **Entrevistas** para repreguntar a los funcionarios. Los diarios y las entrevistas son sátira. **Archivo real** reúne nueve noticias documentadas. Solo necesitás internet para abrir las publicaciones originales.
+- Hay lenguaje fuerte en el grupo familiar y en algunos comentarios de lectores. El teléfono y los comentarios funcionan dentro del juego. No usan tu cuenta, tu agenda ni una red social.
 - Si el suministro está cortado o limitado y el sector no tiene averías, podés **prometer luz en una hora**. Vale ocho puntos de confianza y tenés una oportunidad por guardia.
 - Cada episodio dura de 6 a 14 minutos a velocidad normal. Los seis suman 53 minutos a ×1 o 13 minutos y 15 segundos a ×4, más las pausas y las decisiones. El navegador conserva un avance por episodio. Al retomar, la guardia está en pausa.
 - Al terminar abrí **Repetición por sector**. Arrastrá el control o tocá reproducir para seguir los cortes, las reconexiones y los avisos de radio.
@@ -23,6 +27,7 @@ Abrí **[Jugar.html](Jugar.html)** con doble clic en una versión actual de Chro
 | --- | --- |
 | Espacio · 1 · 2 · 4 | Pausar o reanudar · cambiar velocidad |
 | T · U | Teléfono · unifilar en modo avanzado |
+| F · V · C | La familia · ver la cuadra · tránsito y señal |
 | R · L | Registro de radio · lista de sectores |
 | M · ? · Esc | Sonido · ayuda · volver o abrir el menú |
 | Arrastrar · rueda · pinza | Mover el plano y ajustar el zoom |
@@ -60,8 +65,9 @@ Para la edición web hay que servir el contenido de `dist/` en HTTP local o HTTP
 
 - [Motor y partidas guardadas](docs/MOTOR.md) · [Pruebas de geometría](tests/geography.test.ts).
 - [Las seis historias y sus variantes](docs/HISTORIAS.md) · [Red avanzada y reclamos](docs/RED.md) · [Teléfono y radio](docs/TELEFONO.md).
+- [Vista de la cuadra](docs/CALLE.md) · [El grupo de la familia](docs/FAMILIA.md) · [Cuadrillas de guardia](docs/CUADRILLAS.md) · [Tránsito y señal](docs/CRISIS.md).
 - [Preparación del plano y fuentes de los límites](tools/geo/README.md) · [Relieve, edificios y tráfico](src/terrain/README.md).
 - [Datos cartográficos y atribución](public/geo/OSM.md) · [Licencias de las bibliotecas y tipografías](dist/LICENCIAS.txt).
-- El ambiente y las seis aperturas de FM del Parque se generaron con Sound. Los avisos de la consola se sintetizan localmente. Las llamadas y los chats están escritos.
+- El ambiente, el festejo de los vecinos y las seis aperturas de FM del Parque se generaron con Sound. Los avisos de la consola se sintetizan localmente. Las llamadas y los chats están escritos.
 
 La cartografía utiliza calles y contornos geográficos reales. La red eléctrica, las cifras, el personal y el relato son ficticios. Las luces y los edificios se dibujan como parte del juego.

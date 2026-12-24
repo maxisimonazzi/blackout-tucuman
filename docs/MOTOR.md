@@ -29,7 +29,16 @@ const raw = engine.save(engine.step(start))
 const restored = scenario(run).engine.load(raw)
 ```
 
-El núcleo acepta `createEngine(city, story, {advanced, claim, blackout})`. El episodio final registra los cortes de arranque en el minuto cero, de modo que también aparecen en la repetición. La [referencia de red](RED.md) explica los comandos de red, inspección y promesa. Los desenlaces de una guardia alimentan el [relevo](HISTORIAS.md) y el cuaderno final.
+El núcleo acepta `createEngine(city, story, {advanced, claim, blackout, teams, urban, family})`. El episodio final registra los cortes de arranque en el minuto cero, de modo que también aparecen en la repetición. La [referencia de red](RED.md) explica los comandos de red, inspección y promesa. Los desenlaces de una guardia alimentan el [relevo](HISTORIAS.md) y el cuaderno final.
+
+### Opciones de la tercera edición
+
+- `teams` agrega una [nómina](CUADRILLAS.md) a las órdenes de inspección y despacho. La estimación aceptada se conserva durante la salida. El tiempo y la fatiga avanzan con el reloj del motor.
+- `urban` activa [el tránsito y las antenas](CRISIS.md). Las órdenes de pausa dejan intactos los plazos. El motor procesa las condiciones viales con el suministro del minuto que acaba de transcurrir, antes de aplicar las averías nuevas.
+- `family` habilita [el grupo privado](FAMILIA.md). El guion de Tucumán requiere un hogar en el Sur y un registro en `src/family/scripts.ts`. La familia reacciona al suministro luego de las maniobras. Para otras ciudades el módulo permanece desactivado hasta que se adapte el guion y la ubicación.
+- Las [escenas](CALLE.md), las portadas y las [entrevistas](TELEFONO.md) leen la partida. No hacen avanzar el reloj. Las vistas de prensa carecen de acceso a la bandeja familiar en su lógica narrativa.
+
+Los guardados de campaña anteriores sin estos módulos reciben los perfiles, los indicadores urbanos en cero y una apertura de familia en el minuto que se recupera. Las órdenes aceptadas conservan su horario. Un archivo original de la primera edición, sin envoltorio de campaña, usa el modo clásico. La versión del producto y la versión interna del formato de partida se mantienen por separado.
 
 La aplicación mantiene un guardado por fecha con `run`, `raw` y `readId`. El primero conserva los efectos recibidos al entrar, el segundo guarda el estado del motor y el último indica hasta qué mensaje se abrió el teléfono. El puntaje máximo se separa por dificultad y modo. La primera guardia admite la partida original y usa su guion sin variaciones para terminarla. El registro de cierre se guarda por separado y al repetir se actualiza. La campaña conserva el último cierre de cada fecha para el promedio.
 

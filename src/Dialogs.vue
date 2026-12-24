@@ -12,9 +12,13 @@ import {episodes} from './content'
 import {labels,numberOf} from './campaign'
 import {cityMaps} from './geo'
 import Replay from './Replay.vue'
+import ClosingPress from './phone/ClosingPress.vue'
 import { formatTime } from './core'
 import { count, decimal, duration, signed, zoneMode } from './ui'
 import './dialogs.css'
+import {familySummary} from './family/engine'
+import {teamSummary} from './core/teams'
+import {Siren,MessagesSquare} from 'lucide-vue-next'
 
 const props = defineProps<{ s: ReturnType<typeof session>; landmarks: GeoData['landmarks'] }>()
 const emit = defineEmits<{
@@ -39,7 +43,7 @@ const replay = ref(false)
 const decision = computed(() => !intro.value ? game.value.decision : null)
 const view = computed(() => {
  const d=dialog.value
- return decision.value?'decision':(d==='phone'||d==='campaign'||d==='grid')?null:d
+ return decision.value?'decision':(d==='phone'||d==='campaign'||d==='grid'||d==='street'||d==='crisis'||d==='family')?null:d
 })
 const {chapter,run}=props.s
 const later=episodes[chapter+1]
@@ -97,6 +101,7 @@ const instructions = [
   { icon: HeartPulse, title: 'Cuidá el agua y el hospital', body: 'Revisá las reservas y repartí las restricciones. Cada minuto al 50 % equivale a medio minuto de corte. Las decisiones por radio detienen el reloj hasta que respondas.' },
 ]
 const keys = [
+  ['F', 'Familia'], ['V', 'Ver la cuadra'], ['C', 'Tránsito y señal'],
   ['Enter', 'Comenzar'], ['Espacio', 'Pausa o marcha'], ['1 · 2 · 4', 'Velocidad'],
   ['T', 'Teléfono'], ['U', 'Unifilar'], ['R', 'Radio'], ['L', 'Sectores'], ['M', 'Sonido'], ['Esc', 'Cerrar ventana'],
 ]
@@ -163,8 +168,11 @@ watch(view, sync, { flush: 'post' })
           <div class="bo-guide">
             <MapPin :size="19" /><div><h3>Recorré el mapa</h3><p>Arrastrá para moverte. Usá la rueda, los botones de zoom o dos dedos para acercarte. Tocá un sector para operarlo o una referencia para conocer el lugar.</p></div>
           </div>
-          <div class="bo-guide"><Radio :size="19"/><div><h3>Tu palabra al aire</h3><p>Una vez por guardia, desde un sector sin avería que esté cortado o limitado, podés prometer que en una hora tendrá luz plena. Tu palabra vale ocho puntos de confianza.</p></div></div>
+          <div v-if="game.family" class="bo-guide"><MessagesSquare :size="19"/><div><h3>Hay un mensaje de casa</h3><p>Tu familia vive en el Sur. En el teléfono podés contestar, avisar que se organicen o dar tu palabra. En una hora comprueban si volvió la luz. El vínculo familiar es independiente de la confianza pública. Tocá un sector y elegí Ver la cuadra para mirar desde la calle.</p></div></div>
+          <div v-if="game.crisis" class="bo-guide"><Siren :size="19"/><div><h3>Anticipá las demoras</h3><p>Con un corte de 10 minutos fallan los semáforos. A los 35 se demoran los mensajes y a los 75 hay protestas. Desde Tránsito y señal podés abrir un corredor durante 45 minutos antes de enviar a los equipos. La luz plena normaliza la situación por etapas.</p></div></div>
+          <div v-if="game.crews[0]?.team" class="bo-guide"><Truck :size="19"/><div><h3>Elegí quién va</h3><p>Compará los tiempos de los especialistas o usá el envío rápido. El apoyo de Don Cacho cubre una sola salida. Las horas extra aceleran la tarea pero cansan. En Cuadrillas, un descanso de 20 minutos recupera al equipo.</p></div></div>
           <div class="bo-guide"><Smartphone :size="19"/><div><h3>Escuchá a los vecinos</h3><p>En el teléfono tenés llamadas, noticias, radio y pronóstico. Una cuadra puede seguir apagada aunque el sector figure con luz. Mandá un equipo a verificar. Si hay daño puntual, se queda para repararlo.</p></div></div>
+          <div v-if="city.id==='tucuman'" class="bo-guide"><Newspaper :size="19"/><div><h3>Tres miradas sobre la guardia</h3><p>En Teléfono → Prensa elegí entre La Garcheta, el tucumeño y Sintexto Tucumán. Compará las tapas, repreguntá en las entrevistas y consultá el archivo real. Tocá la ilustración para ir al sector. En el informe de cierre también podés cambiar de diario.</p></div></div>
           <div class="bo-guide"><Radio :size="19"/><div><h3>Tu palabra al aire</h3><p>Una vez por turno podés prometer luz plena en una hora desde la ficha de un sector restringido. La confianza sube 8 puntos si cumplís y baja 8 si fallás.</p></div></div>
           <div class="bo-guide"><Network :size="19"/><div><h3>Operación avanzada</h3><p>Elegila en Campaña. Abrí el unifilar con U. Si una estación se calienta, transferí un sector o usá el generador. Tras un disparo, esperá que enfríe, rearmala y reconectá por etapas.</p></div></div>
           <div class="bo-keys"><span v-for="key in keys" :key="key[0]"><kbd>{{ key[0] }}</kbd> {{ key[1] }}</span></div>
@@ -174,6 +182,8 @@ watch(view, sync, { flush: 'post' })
         <template v-else-if="view === 'menu' || view === 'options'">
           <p v-if="!intro" class="current-turn">{{numberOf(chapter)}} · {{story.title}}<br>{{run.classic?'Edición original':labels[run.difficulty]+' · '+(run.advanced?'Avanzado':'Simple')+' · Semilla '+run.seed}}</p>
           <div class="bo-links">
+            <button v-if="!intro&&game.family" @click="emit('show','family')"><MessagesSquare :size="18"/><span>La familia<small>Mamá, Fede y vos · Sur</small></span><ChevronRight :size="16"/></button>
+            <button v-if="!intro&&game.crisis" @click="emit('show','crisis')"><Siren :size="18"/><span>Tránsito y señal<small>Cruces, antenas y desvíos</small></span><ChevronRight :size="16"/></button>
             <button v-if="!intro" @click="emit('show','phone')"><Smartphone :size="18"/><span>Teléfono de guardia<small>Vecinos, llamados, FM del Parque y noticias</small></span><ChevronRight :size="16"/></button>
             <button v-if="!intro&&game.grid" @click="emit('show','grid')"><Network :size="18"/><span>Diagrama unifilar</span><ChevronRight :size="16"/></button>
             <button role="switch" :aria-checked="enabled" aria-label="Sonido" @click="sound.toggle">
@@ -215,7 +225,7 @@ watch(view, sync, { flush: 'post' })
             </div>
           </div>
           <div class="bo-guide">
-            <AudioLines :size="20" /><div><h3>Sonido</h3><p>Ambiente y micros de la radio generados con Sound. Señales de la consola sintetizadas en el navegador.</p></div>
+            <AudioLines :size="20" /><div><h3>Sonido</h3><p>Ambiente, festejo de la cuadra y micros de la radio generados con Sound. Señales de la consola sintetizadas en el navegador.</p></div>
           </div>
           <div class="bo-guide">
             <Sparkles :size="20" /><div><h3>Interfaz</h3><p>Íconos de <a href="https://lucide.dev/license" target="_blank" rel="noopener noreferrer">Lucide</a>. Tipografías Barlow Condensed, Inter e IBM Plex Mono.</p></div>
@@ -287,12 +297,7 @@ watch(view, sync, { flush: 'post' })
           </div>
           <Replay v-if="replay" :game="game" :city="city" :story="story"/>
           <template v-else>
-          <article class="bo-paper">
-            <div><b>{{ profile?.newspaper || city.name }}</b><span>Edición de cierre</span></div>
-            <h3>{{ report.headline }}</h3>
-            <p>{{ report.summary }}</p>
-            <p class="closing-neighbor" v-if="closing">{{closing}}</p>
-          </article>
+          <ClosingPress :s="s" :neighbor="closing"/>
           <div class="bo-result">
             <div class="bo-grade">
               <div :style="{ '--arc': report.score * 3.6 + 'deg' }"><strong>{{ report.score }}</strong><span>de 100</span></div>
@@ -312,6 +317,11 @@ watch(view, sync, { flush: 'post' })
             <div v-if="game.pledge"><dt><Radio :size="15"/> Palabra al aire · {{zoneNames[game.pledge.zone]}}</dt><dd>{{game.pledge.status==='kept'?'Cumplida':'Incumplida'}}</dd></div>
             <div><dt><ClipboardList :size="15" /> Cortes automáticos</dt><dd>{{ game.stats.trips }}</dd></div>
           </dl>
+          <div class="ur-after" v-if="game.family||game.crisis">
+            <p v-if="game.family"><House :size="16"/>{{familySummary(game)}}</p>
+            <p v-if="game.crews[0]?.team"><Truck :size="16"/>{{teamSummary(game)}}</p>
+            <p v-if="game.crisis"><Siren :size="16"/>Pico de sectores con demoras · {{game.crisis.stats.peak}} de {{city.zones.length}}. Corredores abiertos · {{game.crisis.stats.corridors}}. Protestas · {{game.crisis.stats.protests}}.</p>
+          </div>
           </template>
           <div class="bo-actions">
             <button class="bo-secondary" @click="emit('home')"><House :size="16" /> Volver al inicio</button>

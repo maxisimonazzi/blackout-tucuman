@@ -1,11 +1,11 @@
 # BLACKOUT · ¿A vos ya te volvió?
 
-**Guía principal de diseño y desarrollo · Edición Tucumán · v2 · Campaña**  
+**Guía principal de diseño y desarrollo · Edición Tucumán · v3 · Del tablero a la vereda**  
 **Ciudad** San Miguel de Tucumán y Yerba Buena · **Campaña** Seis guardias · **Formato** Juego web individual, en español rioplatense, con pausa y guardado local.
 
 > «Acá en la otra vereda volvió. En esta cuadra todavía estamos a oscuras».
 
-Quien reciba este documento tiene que poder explicar una partida, programar sus reglas y decidir si un cambio ayuda al juego. Las secciones 1 a 13 explican el juego base y la primera guardia. Las secciones 14 a 19 amplían sus reglas para la campaña y tienen prioridad si algo cambia. Las cifras del escenario sirven para jugar. El juego no representa el funcionamiento efectivo de empresas, instalaciones ni personas reales.
+Quien reciba este documento tiene que poder explicar una partida, programar sus reglas y decidir si un cambio ayuda al juego. Las secciones 1 a 13 explican el juego base y la primera guardia. Las secciones 14 a 19 presentan la campaña. Las secciones 20 a 26 definen la tercera edición y tienen prioridad si algo cambia. Las cifras del escenario sirven para jugar. El juego no representa el funcionamiento efectivo de empresas, instalaciones ni personas reales.
 
 ## 1. El papel del jugador
 
@@ -245,3 +245,79 @@ En el inicio se accede al selector de episodios con sus fechas, argumento, confi
 - `src/campaign.ts` enlaza semilla, historia, opciones, reclamo y relevo. `session.ts` administra reloj, pausa y guardado. `Root.vue` reemplaza la sesión al cambiar de capítulo.
 - `src/core/` mantiene el modelo de energía, la red avanzada, la verificación de cuadras y las promesas. `src/phone/` contiene las conversaciones, la radio y la prensa.
 - `docs/HISTORIAS.md`, `docs/RED.md`, `docs/TELEFONO.md` y `docs/MOTOR.md` detallan los contratos. El proyecto se entrega con mapas y audios locales. Se regenera con `npm ci`, `npm test` y `npm run build`.
+
+## 20. Del tablero a la vereda · tercera edición
+
+El jugador puede reconocer su propia casa dentro de la ciudad que administra. El costo de favorecerla se ve en la demora de otra cuadrilla o en el margen que falta para el hospital. El objetivo sigue siendo brindar un servicio justo durante las seis guardias. El chat es opcional y las herramientas principales siguen disponibles en pausa. Mantener las veinte decisiones de campaña y sus relevos. Quedan para otra edición la carrera con inversiones, el desafío diario y el multijugador.
+
+**Ejemplo de partida.** En la previa del clásico, la familia pregunta si va a poder ver el partido en casa. Se corta la luz. Al acercarse al mapa, se ven las reposeras en la vereda. Los semáforos apagados hacen más lento un viaje. El jugador puede facilitar el paso, responderle a su mamá y decidir si reconecta de a poco o usa todo el margen ahora. Una hora después la familia recuerda lo que le contestó. En el informe importa quién esperó y qué sucedió con los equipos.
+
+## 21. La ciudad cobra vida
+
+La vista general conserva el plano real. Al acercarse se descubren escenas ilustradas y animadas ligadas al estado del sector. Deben poder encontrarse también desde su ficha, sin adivinar un nivel de zoom. Las escenas cuentan una historia pequeña antes, durante y después de un corte. Las reposeras y vecinos en la vereda, la luz de los comercios, el generador de respaldo, el tránsito en cruces con semáforos, los estadios durante el clásico y las tormentas sobre San Javier permiten reconocer la hora y el lugar.
+
+Con **V**, los binoculares, la miniatura al acercar el mapa o **Ver la cuadra** se abre la vista de calle. Las flechas y el gesto horizontal recorren los siete sectores sin que avance la guardia. Hay nueve ilustraciones. Durante el clásico, el Monumental y la pantalla de La Ciudadela ocupan el lugar de la guardia hospitalaria y la sanguchería. El resto de la ciudad conserva el pasaje del Sur, el cruce céntrico, el café de Marcos Paz, la ladera de San Javier y el lago del parque.
+
+Al volver a suministro pleno las ventanas se encienden por tandas. Se escucha el festejo del barrio y aparece «¡Volvió!» en el tablero si no hay una alerta de mayor prioridad. El audio deja pasar al menos 11,5 segundos entre festejos, respeta el silencio del juego y se omite al cargar. Se puede detener la animación de la cuadra y se respeta la preferencia de movimiento reducido. Las fachadas son ilustraciones representativas de cada sector.
+
+## 22. El grupo de la familia
+
+El teléfono incluye un grupo familiar ficticio con Mamá, Fede, tu hermano, y vos. Tiene la naturalidad de un chat de WhatsApp, con identidad gráfica propia, sin conexión a la aplicación real, contactos, cuentas ni mensajes externos. La tecla **F** abre el grupo. Tocá **Casa · Sur** para encontrar tu barrio en el mapa.
+
+Hay dos conversaciones opcionales por guardia. Cada pregunta admite dos respuestas durante una hora a partir de su recepción. Una hora después de que la familia recibe tu respuesta, revisa lo que pasó. El vínculo empieza en 60 por episodio. Sube 7 al acordar un plan alternativo o 13 al cumplir una promesa de luz plena. Si falta luz a la hora pactada, baja 10. El efecto se aplica cuando llega el mensaje de seguimiento. Dejar pasar la pregunta no tiene penalización. Los compromisos públicos en FM tienen su propia cuenta.
+
+Cada episodio tiene texto propio. La familia reacciona a la hora, a los cortes, a los retornos y a las respuestas. Usar modismos con medida y detalles concretos, por ejemplo la comida que está por descongelarse, el partido o la noche en la galería. Se puede contestar con alternativas, ver después una consecuencia y dejar el teléfono cerrado sin bloquear la partida. La confianza familiar es independiente de la confianza pública. Darle luz a casa se hace con los mismos comandos y el mismo costo que en el resto de la ciudad. La pantalla de cierre recuerda cómo les fue. Una demora de señal se explica y se conserva al guardar.
+
+## 23. Cuadrillas con personalidad
+
+Hay dos móviles titulares. El Turco y Pablito se destacan al reparar. La Colo y Ramón tienen ventaja en emergencias. Don Cacho conoce los atajos y cubre una salida de apoyo por guardia. Las fichas muestran nombres, especialidad, experiencia, cansancio y estado. La voz de cada equipo se reconoce en los partes. Los titulares pueden descansar 20 minutos o hacer horas extra para acelerar un trabajo a cambio de 25 puntos adicionales de cansancio. Desde 80 de cansancio se bloquean las horas extra.
+
+Al asignar una tarea, comparar los tiempos estimados de los equipos, incluidos el clima y las dificultades del trayecto. Hay una opción rápida y otra de elección explícita. El trabajo sostenido acumula cansancio, que empeora el rendimiento. El descanso recupera al equipo mientras lo retira del servicio. Las horas extra tienen un beneficio visible y un costo posterior. Evitar que un equipo quede ocupado dos veces, que una espera se borre al recargar o que el jugador pierda un móvil sin explicación. La previsión que se acepta fija los tiempos del trabajo.
+
+## 24. Crisis encadenadas
+
+Con **C** se abre Tránsito y señal. Un sector que parte sin problemas y permanece apagado cruza tres umbrales a los 10, 35 y 75 minutos. Primero se suman 6 minutos al viaje de las cuadrillas. Después los mensajes no urgentes pueden tardar hasta 12 minutos por trayecto. Por último una protesta agrega 12 minutos de desvío, 18 en total. **Abrir corredor** permite evitar esas demoras viales en un solo sector por 45 minutos o hasta el final del episodio. La recuperación de las antenas depende de la energía.
+
+Un apagón sostenido altera el sector, aunque la potencia de la ciudad alcance. Los semáforos sin servicio agregan minutos de viaje. Si se agota el respaldo de las antenas se demoran mensajes no urgentes. Un corte prolongado puede provocar protestas y desvíos. Las alertas operativas, decisiones, avisos de seguridad y partes de las cuadrillas siempre llegan. Mostrar el origen, el impacto, la recuperación y el tiempo que falta para el próximo problema. Los efectos se revierten de forma gradual cuando mejora el suministro. Un cambio de modo durante la pausa no borra la crisis.
+
+La guardia dispone de un operativo de tránsito para abrir un corredor por tiempo limitado. Hay que elegir qué sector lo aprovecha. El recurso ayuda a los nuevos viajes y no cambia en mitad del trayecto los tiempos ya aceptados. Se conservan la caída de reservas de agua y hospital, las protecciones de red y el pico de consumo de los equipos al reconectar. El 50 % ofrece una salida intermedia con costos físicos y sociales. Revisar los efectos desde un panel accesible tanto en simple como en avanzado.
+
+## 25. Integración y criterios de aceptación
+
+1. Los módulos de ciudad, familia, equipos y crisis se activan mediante configuración. El núcleo acepta ciudades sin componentes tucumanos. El reloj de la simulación es la referencia de todos los plazos.
+2. Guardar y recuperar chats, respuestas, demoras, tareas, descansos y efectos pendientes. Al cargar una partida anterior conservar su avance y respetar las órdenes ya aceptadas. No reproducir mensajes ni celebraciones por duplicado.
+3. Probar hogar con luz, limitado, con avería y a oscuras. Verificar reacciones y efectos de distintas respuestas, llegada con demora, ausencia de favorecimiento automático y noticia de cierre.
+4. Comparar dos especialistas y el apoyo de reserva. Comprobar desplazamiento con y sin desvíos, cansancio, descanso, horas extra y liberación de equipos. Forzar y revertir una cadena de crisis sin perder mensajes.
+5. Comprobar en pantalla grande y angosta la vista de calle, el mapa, el grupo familiar y el despacho. Verificar sonido, silencio y movimiento reducido. Ensayar las seis fechas, los modos simple y avanzado, la edición portátil y la web sin conexión.
+
+## 26. Tres diarios, una misma ciudad
+
+En **Teléfono → Prensa** y al terminar una guardia se pueden comparar tres portadas ficticias. El reloj queda quieto al leerlas. Cada medio trabaja con los mismos hechos públicos del turno, con redacción, jerarquía y diseño propios. La selección de diario no modifica la confianza ni los resultados.
+
+| Medio | Pregunta de la redacción | Diseño |
+| --- | --- | --- |
+| La Garcheta | ¿Qué pasó, dónde y a cuántos usuarios afecta? | Papel claro, cabecera azul, tipografía con serifas y reservas de los servicios. |
+| el tucumeño | ¿Qué le va a responder el Gobierno a la gente del barrio? | Letras geométricas blancas y turquesas sobre petróleo. Compara esperas por sector. |
+| Sintexto Tucumán | ¿Qué imagen de la ciudad se va a compartir en todos los grupos? | Cabecera roja, títulos de impacto y una tribuna de lectores. |
+
+**Cómo se construye una tapa.** Un hecho verificable de la partida determina la zona y los datos. Puede ser un corte, una promesa hecha en la radio, una protesta, un corredor, una reserva agotada o la vuelta de la luz. Durante el clásico importa qué ocurre en el Monumental y en La Ciudadela. La ilustración refleja el estado de esa zona. Desde la noticia se puede ubicar el sector en el tablero. La última llamada resuelta aporta una segunda nota con el titular que corresponde a la decisión elegida.
+
+**El pase de factura.** Es una crónica desplegable dentro de cada tapa. En La Garcheta se cuentan el reparto de responsabilidades y la reserva de agua. En el tucumeño un cronista recorre las ventanillas y sigue sin conseguir una fecha para las obras. En Sintexto una vecina encuentra dos boletas en el cajón de los repasadores. El dato de cobertura se toma siempre del tablero.
+
+**Entrevistas.** Cada medio permite entrevistar al interventor del ERSEPT, al gobernador, a la intendenta y a un legislador opositor. La redacción propone cuatro intercambios por persona. El jugador puede repreguntar, leer la nota completa o cambiar de diario para tratar el mismo asunto desde otro ángulo. Las evasivas sobre el próximo verano conviven con los datos de esta guardia, como la promesa pública, la espera más larga, el margen de la central y la llegada de los móviles. La pregunta sobre el costo de la luz vuelve incluso cuando el suministro está normalizado.
+
+**La bronca de la cuadra.** Sintexto publica intervenciones de lectores inventados. En un corte del Centro se puede leer «¡EDET LA CONCHA DE LA LORA!». Las reacciones cambian con el clásico, los desvíos, la vuelta de la luz y los compromisos incumplidos. En el chat privado, Fede se descarga al primer apagón de casa y Mamá lo reta. Ese intercambio ocurre una vez por guardia, tiene un remate por episodio y no altera el vínculo. Hay lenguaje fuerte en ambas secciones.
+
+**Límites de la ficción.** Las tres cabeceras son parodias con ilustraciones y textos propios. Las entrevistas se rotulan como sátira. No corresponden a declaraciones reales de personas, empresas ni reparticiones. Ninguna redacción conoce el grupo de la familia, los incidentes por venir, el resultado oculto de una inspección ni la opción que descartaste. Las tres tapas y las entrevistas se pueden leer sin internet.
+
+**Archivo real.** Esta sección del teléfono está fuera del reloj de juego. Reúne nueve reseñas de noticias de 2022 a 2026 y permite filtrar por cortes, control o boleta. Los resúmenes se guardan en el juego y los enlaces a las publicaciones originales se abren solo por elección del lector. Los antecedentes ayudan a entender la repetición de los reclamos, los límites de las explicaciones oficiales y las diferencias entre el precio de la energía y lo que paga cada casa. No determinan la responsabilidad por las averías simuladas.
+
+**Prueba de referencia.** Cortá el Centro en pausa, mirá las tres tapas y compará sus cifras. Prometé luz en FM, avanzá una hora y revisá qué publican si cumpliste o fallaste. Repetí con el clásico, un corredor activo y el apagón general. Comprobá las dos respuestas de cada una de las veinte decisiones y que el informe de cierre tenga el mismo puntaje al cambiar de diario.
+
+### Referencias y continuidad
+
+En enero de 2022 la Defensoría pidió ayuda para [medir la duración de los cortes](https://www.eltucumano.com/noticia/279242/defensoria-pueblo-controlara-duracion-cortes-programados-luz.html). En diciembre de 2023 volvieron [los reclamos por interrupciones y baja tensión](https://www.eltucumano.com/noticia/296955/actualidad/van-terminar-quemando-todo-cortes-persistentes-bajas-tension-mucha-bronca-contra-edet.html). La Provincia [anunció una sanción a EDET en abril de 2024](https://www.comunicaciontucuman.gob.ar/noticia/gobernacion/226468/provincia-sanciono-edet-233-millones-incumplir-servicio-energia). Al pronóstico del [ente regulador antes del verano](https://www.eltucumano.com/noticia/actualidad/305724/no-tenemos-prevision-de-cortes-de-luz-por-ahora-en-tucuman) le siguió, en febrero de 2025, [un apagón que afectó al oeste del área metropolitana](https://www.lagaceta.com.ar/nota/1070400/sociedad/record-demanda-falla-sistema-causaron-apagon.html).
+
+Para las preguntas sobre boletas se consultaron [la explicación de los aumentos residenciales de 2026](https://www.lagaceta.com.ar/nota/amp/1148652/economia/pregunta-se-hacen-tucumanos-llego-mas-cara-boleta-luz-pasara-tarifas-proximos-meses.html) y [la bonificación de diciembre para hogares alcanzados por el subsidio](https://www.lagaceta.com.ar/nota/amp/1165135/economia/diciembre-llega-alivio-factura-luz-para-miles-tucumanos-75porciento-costo-energia-estara-subsidiado.html). El [ERSEPT](https://ersept.gob.ar/el-ersept-gestiona-ante-nacion-nuevos-beneficios-energeticos-para-tucuman/) identifica a su titular como interventor. El cruce por [la interrupción del bombeo de agua](https://www.primerafuente.com.ar/noticias/134280/apagon-tucuman-sat-culpo-edet-empresa-se-desligo) y [la sensación térmica registrada el 23 de diciembre](https://www.contextotucuman.com/nota/432288/tucuman-supero-los-50-grados-de-sensacion-termica-mientras-seguia-el-apagon-en-el-noa.html) inspiran dos historias distintas del mismo día.
+
+Los detalles de implementación de esta edición están en [Calle](docs/CALLE.md), [Familia](docs/FAMILIA.md), [Cuadrillas](docs/CUADRILLAS.md), [Crisis](docs/CRISIS.md) y [Teléfono y prensa](docs/TELEFONO.md). Las reglas y la migración se explican en [Motor](docs/MOTOR.md).
