@@ -1,25 +1,27 @@
 import {computed,shallowRef,ref,onMounted,onUnmounted,watch} from 'vue'
-import {createEngine, type Game, type Command} from './core'
-import {episodes} from './content'
+import type {Game,Command} from './core'
+import {scenario, key, bestKey, readSaved, finishRecord, forgetSave, recordKey, type Run} from './campaign'
 import {soundSystem} from './sound'
 import {storageRead,storageWrite} from './ui'
 
-export type Dialog='help'|'menu'|'reset'|'credits'|'log'|'report'|'atlas'|'list'|'options'|'resources'
-export function session(){
- const episode=new URLSearchParams(location.search).get('episodio')
- const {city,story}=episodes.find(p=>p.story.id===episode)??episodes[0]
- const engine=createEngine(city,story)
- const saveKey=city.id+'.'+story.id
- const raw=storageRead(saveKey)
- const stored=shallowRef<Game|null>(raw?engine.load(raw):null)
- const warning=ref(raw&&!stored.value?'No se pudo abrir la guardia guardada. Podés iniciar una nueva.':'')
- const game=shallowRef(engine.createGame())
+export type Dialog='help'|'menu'|'reset'|'credits'|'log'|'report'|'atlas'|'list'|'options'|'resources'|'campaign'|'phone'|'grid'
+export function session(run:Run){
+ const {chapter}=run
+ const {city,story,engine,forecast,fresh}=scenario(run)
+ const saved=readSaved(chapter)
+ const readId=ref(saved?.readId??0)
+ const saveKey=key(chapter)
+ const stored=shallowRef<Game|null>(saved&&JSON.stringify(saved.run)===JSON.stringify(run)?engine.load(saved.raw):null)
+ const warning=ref(saved&&!stored.value?'Hay una guardia guardada con otra configuración. Confirmá si querés reemplazarla.':'')
+ const game=shallowRef(fresh())
+ const hasSave=ref(!!saved)
+ const savedMinute=saved?Number((()=>{try{return JSON.parse(saved.raw).minute}catch{return 0}})())||0:0
  const metrics=computed(()=>engine.metrics(game.value))
  const report=computed(()=>engine.report(game.value))
  const sound=soundSystem()
  const intro=ref(true), paused=ref(true), speed=ref(1), dialog=ref<Dialog|null>(null)
  const calm=ref(storageRead('calm')?storageRead('calm')==='yes':matchMedia('(prefers-reduced-motion: reduce)').matches)
- const best=ref(Number(storageRead('best.'+saveKey))||0)
+ const best=ref(Number(storageRead(bestKey(run)))||0)
  const previousBest=ref(best.value)
  const active=computed(()=>!paused.value&&!intro.value&&!game.value.finished&&!game.value.decision&&!dialog.value)
  const last=computed(()=>game.value.messages.at(-1))
@@ -27,7 +29,9 @@ export function session(){
  let timer=0,carry=0,prev=performance.now()
  function save(){
    if(intro.value||game.value.finished)return
-   const ok=storageWrite(saveKey,engine.save(game.value))
+   const ok=storageWrite(saveKey,JSON.stringify({run,readId:readId.value,raw:engine.save(game.value)}))
+   hasSave.value=true
+   storageWrite('recent',JSON.stringify(run))
    if(!ok)warning.value='Guardado local no disponible. Mantené esta pestaña abierta para completar la guardia.'
    stored.value=game.value
  }
@@ -35,8 +39,9 @@ export function session(){
    paused.value=true
    previousBest.value=best.value
    best.value=Math.max(best.value,report.value.score)
-   storageWrite('best.'+saveKey,String(best.value))
-   storageWrite(saveKey,null);stored.value=null
+   storageWrite(bestKey(run),String(best.value))
+   storageWrite(recordKey(chapter),JSON.stringify(finishRecord(game.value,report.value.score,run.classic)))
+   forgetSave(chapter);stored.value=null;hasSave.value=false
    dialog.value='report';sound.cue('done')
  }
  function frame(){
@@ -56,7 +61,10 @@ export function session(){
  }
  function play(resume:boolean){
    if(resume&&!stored.value)return
-   game.value=resume?stored.value!:engine.createGame()
+   game.value=resume?stored.value!:fresh()
+   readId.value=resume?Math.min(game.value.messages.length,Math.max(0,readId.value)):0
+   warning.value=''
+   storageWrite('campaign.settings',JSON.stringify({difficulty:run.difficulty,advanced:run.advanced}))
    dialog.value=null;speed.value=1;paused.value=resume;intro.value=false
    carry=0;prev=performance.now()
    void sound.on().then(()=>sound.cue('radio'))
@@ -65,7 +73,7 @@ export function session(){
  function toHome(){
    save()
    intro.value=true;paused.value=true;dialog.value=null
-   game.value=engine.createGame();speed.value=1;sound.sleep()
+   game.value=fresh();speed.value=1;sound.sleep()
  }
  function act(cmd:Command){
    const preview=engine.preview(game.value,cmd)
@@ -101,9 +109,9 @@ export function session(){
    window.addEventListener('pagehide',save)
  })
  onUnmounted(()=>{
-   clearInterval(timer);sound.sleep()
+   clearInterval(timer);sound.dispose()
    document.removeEventListener('visibilitychange',visibility)
    window.removeEventListener('pagehide',save)
  })
- return {engine,city,story,game,metrics,report,stored,active,warning,sound,calm,intro,paused,speed,dialog,best,previousBest,last,timeText,play,toHome,act,setSpeed,save}
+ return {run,chapter,forecast,readId,hasSave,savedMinute,engine,city,story,game,metrics,report,stored,active,warning,sound,calm,intro,paused,speed,dialog,best,previousBest,last,timeText,play,toHome,act,setSpeed,save}
 }

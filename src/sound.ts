@@ -5,19 +5,20 @@ import {ref} from 'vue'
 export function soundSystem(){
  const enabled=ref(storageRead('sound')!=='off')
  let audio:AudioContext|undefined, room:AudioBufferSourceNode|undefined,gain:GainNode|undefined
- let loading=false
+ let loading=false,disposed=false
  async function on(){
-   if(!enabled.value||document.hidden)return
+   if(disposed||!enabled.value||document.hidden)return
    try {
      audio??=new AudioContext()
      if(audio.state!=='running')await audio.resume()
-     if(room||loading)return
+     if(disposed||room||loading)return
      loading=true
      gain=audio.createGain()
      gain.gain.value=.10
      gain.connect(audio.destination)
      const bytes=await resource('central.mp3')
      const buffer=await audio.decodeAudioData(bytes.buffer)
+     if(disposed)return
      room=audio.createBufferSource();room.buffer=buffer;room.loop=true
      room.connect(gain);room.start()
    }catch{ /* Los controles también dan respuesta visual. */ }
@@ -46,5 +47,10 @@ export function soundSystem(){
    if(type==='done')pip(490,1000,.24,.06)
    if(type==='cut')pip(245,59,.37,.095)
  }
- return {enabled,toggle,on,sleep,cue}
+ function dispose(){
+   disposed=true
+   room?.stop()
+   if(audio&&audio.state!=='closed')void audio.close()
+ }
+ return {enabled,toggle,on,sleep,cue,dispose}
 }
