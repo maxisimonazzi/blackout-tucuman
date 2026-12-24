@@ -58,7 +58,7 @@ async function load(read=resource):Promise<Atlas>{
 }
 
 export const tucumanMap:CityMap = {
-  region:'NOA', places:['San Miguel de Tucumán','Yerba Buena'], newspaper:'La Hora del Norte',
+  region:'NOA', places:['San Miguel de Tucumán','Yerba Buena'], newspaper:'La Garcheta',
   links:[
     { name:'Distritos del Presupuesto Participativo de San Miguel de Tucumán', url:'https://presupuestoparticipativo.smt.gob.ar/distritos' },
     { name:'Área central · Cuaderno Urbano, UNNE', url:'https://www.arq.unne.edu.ar/cuaderno-urbano-nro-30-3/' },

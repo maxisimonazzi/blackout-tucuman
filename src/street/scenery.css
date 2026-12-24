@@ -1,0 +1,73 @@
+.st-panorama {
+  display:block; width:100%; height:100%; overflow:hidden; isolation:isolate;
+  --st-zenith:#148aba; --st-sky:#99d9d5; --st-haze:#ffdd80;
+  --st-cloud:#fff9ce; --st-cloudtop:#609ab4;
+  --st-peak:#7b90b1; --st-ridge:#536e96; --st-wall:#516790;
+  --st-architecture:#50547d; --st-shadow:#31395b; --st-glass:#334368;
+  --st-bark:#372136; --st-leaf:#103c40; --st-midleaf:#267260; --st-leaflit:#80a442;
+  --st-plaster:#e57f48; --st-paint:#ffca6e; --st-road:#55516b; --st-walk:#df8854;
+  --st-light:#fff0a0; --st-beam:.54; --st-river:#0893ab;
+  --st-dark:#111730; --st-hot:#f3452e; --st-screen:#81d9e5;
+}
+.st-panorama.dusk{
+  --st-zenith:#843368; --st-sky:#ff7b49; --st-haze:#ffdc76;
+  --st-cloud:#ffa34b;--st-cloudtop:#59265e;
+  --st-peak:#af4860;--st-ridge:#703256; --st-wall:#6b395a;
+  --st-architecture:#492548; --st-shadow:#361d44; --st-glass:#301938;
+  --st-leaf:#102637; --st-midleaf:#175154; --st-leaflit:#608d57;
+  --st-plaster:#a44440; --st-paint:#ff9553; --st-road:#3c304b; --st-walk:#c86748;
+  --st-light:#ffd86d; --st-beam:.8; --st-river:#be4a62;
+}
+.st-panorama.night,.st-panorama.wet{
+  --st-zenith:#07102f; --st-sky:#20558a; --st-haze:#e77182;
+  --st-cloud:#2c5481; --st-cloudtop:#142049;
+  --st-peak:#23416c;--st-ridge:#212951; --st-wall:#202446;
+  --st-architecture:#323866; --st-shadow:#0e1633; --st-glass:#0a1226;
+  --st-bark:#10152c; --st-leaf:#031726; --st-midleaf:#073847; --st-leaflit:#166267;
+  --st-plaster:#314163; --st-paint:#816072; --st-road:#252742; --st-walk:#5a4963;
+  --st-light:#ffd36c; --st-beam:1; --st-river:#0a426f;
+  --st-dark:#070e22; --st-hot:#dc4736;
+}
+.st-panorama.wet{
+  --st-zenith:#0c1744; --st-sky:#556aab; --st-haze:#a2dfda; --st-cloud:#8199c4; --st-cloudtop:#24254a;
+  --st-peak:#4b6795; --st-ridge:#2e5177; --st-road:#282d51; --st-river:#315884;
+}
+.st-panorama.wet.night{
+  --st-zenith:#070c27; --st-sky:#223260; --st-haze:#7792ba; --st-cloud:#2e5170; --st-cloudtop:#101434;
+  --st-peak:#263f67; --st-ridge:#1b3059; --st-river:#0b3459;
+}
+.st-panorama.off:is(.night,.wet){
+  --st-architecture:#182646; --st-wall:#0f1b37; --st-paint:#445177;
+  --st-plaster:#202e49; --st-shadow:#0a152d; --st-walk:#343b5e; --st-road:#121c38;
+}
+.st-panorama.off{--st-beam:0;--st-unlit:var(--st-glass)}
+.st-panorama .st-bulb{fill:var(--st-unlit,var(--st-light))}
+.st-panorama .st-powered{opacity:var(--st-beam)}
+.st-panorama.off .st-powered,.st-panorama.limited .st-powered.st-b{opacity:0}
+.st-panorama.off .st-bulb,.st-panorama.limited .st-bulb.st-b{fill:var(--st-glass)}
+.st-panorama.rekindle :is(.st-powered,.st-bulb){animation:st-return .52s cubic-bezier(.1,.5,.25,1) calc(.05s + var(--st-offset)) backwards}
+.st-panorama.rekindle :is(.st-powered,.st-bulb).st-b{animation-delay:calc(1.98s + var(--st-offset))}
+.st-panorama.rekindle :is(.st-powered,.st-bulb).st-c{animation-delay:calc(1.05s + var(--st-offset))}
+@keyframes st-return{from{opacity:0}to{}}
+.st-panorama .st-cloud{animation:st-drift 28s ease-in-out infinite alternate}
+.st-panorama .st-leaves{transform-origin:0 49px;animation:st-leaves 4.2s ease-in-out infinite alternate}
+.st-panorama.wet .st-leaves{animation-duration:1.8s}
+.st-panorama .st-downpour{animation:st-rain .69s linear infinite}
+.st-panorama .st-fast{animation-delay:-.12s;animation-duration:.42s}
+.st-panorama .st-lightning{animation:st-strike 11s -2s ease-in-out infinite}
+.st-panorama .st-twinkle{animation:st-twinkle 2.4s ease-in-out infinite alternate}
+@keyframes st-drift{to{transform:translateX(57px)}}
+@keyframes st-leaves{from{transform:skewX(1.5deg)}to{transform:skewX(-3deg) rotate(-1deg)}}
+@keyframes st-rain{to{transform:translate(-165px,345px)}}
+@keyframes st-strike{0%,33%,49%,100%{opacity:0}36%{opacity:1}42%{opacity:.45}44%{opacity:.6}}
+@keyframes st-twinkle{to{opacity:.54}}
+.st-panorama .st-spin{animation:st-spin .86s linear infinite}
+@keyframes st-spin{to{transform:rotate(1turn)}}
+.st-panorama .st-shift{animation:st-shift 3.9s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes st-shift{0%,15%{transform:rotate(-1deg)}80%,100%{transform:rotate(2deg) translateY(-1px)}}
+.st-panorama .st-steam{animation:st-steam 2.8s ease-out infinite;opacity:.5}
+@keyframes st-steam{0%{opacity:0}25%{opacity:.5}100%{opacity:0;transform:translate(7px,-21px)}}
+.st-panorama text{font-family:var(--display),sans-serif;font-weight:800}
+.st-panorama.paused *{animation-play-state:paused!important}
+.st-panorama.calm *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.st-panorama *{animation:none!important}}

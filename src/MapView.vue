@@ -2,6 +2,10 @@
 import {computed, onMounted, onUnmounted, reactive, ref, shallowRef, watch} from 'vue'
 import {Plus,Minus,LocateFixed, Trees,Landmark,MountainSnow,FlagTriangleRight, Amphora, MapPin, X, Goal, Zap, TriangleAlert, Wrench, Droplets, Hospital, MapPinned, ArrowUpRight, Crosshair, RotateCcw} from 'lucide-vue-next'
 import {createTerrain} from './terrain'
+import {Binoculars, House} from 'lucide-vue-next'
+import Panorama from './street/Panorama.vue'
+import {hasStreets,scene} from './street/model'
+import {carryLights,lightWaves,litSince,LIGHT_TIME} from './street/lights'
 import {inside,extent,validateAtlas,type Atlas} from './geo/atlas'
 import {cityMaps} from './geo'
 import type {Point,GeoData} from './geo/types'
@@ -9,9 +13,9 @@ import type {Game,Metrics,City} from './core'
 import {roundMW} from './ui'
 const props=defineProps<{
  city:City; game:Game; metrics:Metrics; intro:boolean; layer:'grid'|'crew'|'places';
- selected:string; explore:boolean; calm:boolean; panel:boolean; storyStart:number
+ selected:string; explore:boolean; calm:boolean; panel:boolean; storyStart:number; paused?:boolean
 }>()
-const emit=defineEmits<{select:[id:string]; ready:[]; explore:[]; close:[]; credit:[]}>()
+const emit=defineEmits<{select:[id:string];street:[id:string];ready:[];explore:[];close:[];credit:[]}>()
 const board=ref<HTMLDivElement>()
 const canvas=ref<HTMLCanvasElement>()
 const atlas=shallowRef<Atlas>()
@@ -45,6 +49,43 @@ const styles=(p:Point)=>{const [x,y]=position(p);return {left:x+'px',top:y+'px'}
 const mapZone=(p:Point)=>Object.entries(atlas.value?.polygons??{}).find(([,poly])=>inside(p,poly))?.[0]??''
 const captionCase=(style:string)=>'geo-label geo-'+style
 const stationNames=computed(()=>Object.fromEntries(props.city.zones.map(z=>[z.id,z.name])))
+const local=computed(()=>hasStreets(props.game.cityId))
+const streetAccess=computed(()=>local.value&&!showPlaces.value)
+const nearestStreet=computed(()=>{
+  if(props.selected)return props.selected
+  const near=camera.z>1.4?mapZone([camera.cx,camera.cy]):''
+  return near||props.game.family?.zone||'sur'
+})
+/** Evitar otras etiquetas y la ficha. En pantallas chicas se destaca una sola cuadra. */
+const placesOnScreen=computed(()=>{
+  const a=atlas.value
+  if(!streetAccess.value||!a||camera.z<(mobile.value?2.35:1.62))return []
+  const slim=mobile.value,w=slim?112:150,h=slim?76:99
+  const left=slim?8:345, right=camera.w-(slim?44:74)
+  const top=slim?102:88, bottom=camera.h-(slim?props.panel?camera.h*.52:168:137)
+  const pins=Object.entries(a.centers).map(([id,pt])=>{
+    const [x,y]=position(pt)
+    const d=id===props.selected?-1:Math.hypot(x-(left+right)/2,y-(top+bottom)/2)
+    return {id,x,y,d}
+  }).sort((a,b)=>a.d-b.d)
+  const cards:{id:string;x:number;y:number}[]=[]
+  for(const p of pins){
+    if(p.x<left||p.x>right||p.y<top||p.y>bottom)continue
+    const x=Math.min(right-w/2,Math.max(left+w/2,p.x))
+    for(const y of [p.y-h/2-32,p.y+h/2+36]){
+      if(y<top+h/2||y>bottom-h/2)continue
+      if(pins.some(q=>q!==p&&Math.abs(q.x-x)<w/2+(slim?46:69)&&Math.abs(q.y-y)<h/2+29))continue
+      if(cards.some(q=>Math.abs(q.x-x)<w+8&&Math.abs(q.y-y)<h+10))continue
+      cards.push({id:p.id,x,y})
+      break
+    }
+    if(cards.length>=(slim?1:2))break
+  }
+  return cards
+})
+const views=computed(()=>placesOnScreen.value.map(p=>({
+  ...p,scene:scene(props.game,props.metrics,props.storyStart,p.id),start:litSince(props.game,p.id),
+})))
 const pinInfo=computed(()=>{
  if (!atlas.value || !showPlaces.value) return []
  const used:{x:number,y:number}[]=[]
@@ -240,6 +281,20 @@ function keyboard(e:KeyboardEvent){
 }
 let raf=0,prev=-99,observer:ResizeObserver|undefined
 let destroyed=false,dpr=1
+let animation=2900,followUntil=0,dirty=true
+watch([camera,hover,focus,region,survey,()=>props.layer,()=>props.intro,()=>props.selected,()=>props.calm,()=>props.paused],
+  ()=>{dirty=true},{flush:'sync'})
+watch(()=>props.game,(next,previous)=>{
+  dirty=true
+  if(props.intro||props.calm||!local.value)return
+  const now=performance.now()
+  carryLights(next,previous,now)
+  for(const id of Object.keys(next.zones)){
+    const start=litSince(next,id)
+    if(start!==undefined)followUntil=Math.max(start+LIGHT_TIME+100,followUntil)
+    else if(previous.zones[id]?.mode!==next.zones[id].mode)followUntil=Math.max(now+1000,followUntil)
+  }
+},{flush:'sync'})
 const lit:Record<string,number>={}
 const paths:Record<string,Path2D>={}
 const districtPaths:Record<string,Path2D>={}
@@ -280,6 +335,7 @@ function renderSurvey(ctx:CanvasRenderingContext2D,k:number){
 }
 function resize(){
  if(!canvas.value||!board.value)return
+ dirty=true
  const {width:w,height:h}=board.value.getBoundingClientRect()
  if(w<=0||h<=0)return
  camera.w=w;camera.h=h
@@ -291,10 +347,13 @@ function draw(t:number){
  if(destroyed)return
  raf=requestAnimationFrame(draw)
  if(!canvas.value||!terrain||document.hidden)return
+ const still=props.calm||(!props.intro&&props.paused)
+ if(still&&!dirty&&t>followUntil)return
  if(!dragging.value&&t-prev<(props.calm?90:32)) return
  const ctx=canvas.value.getContext('2d',{alpha:false})
  if(!ctx)return
- const dt=Math.min(1,(t-prev)/1000);prev=t
+ const dt=Math.min(1,(t-prev)/1000);prev=t;dirty=false
+ if(!still)animation+=Math.min(dt*1000,100)
  const k=scale.value,w=camera.w,h=camera.h
  const left=camera.cx-w/(2*k),top=camera.cy-h/(2*k)
  ctx.setTransform(dpr,0,0,dpr,0,0)
@@ -310,7 +369,12 @@ function draw(t:number){
  const hours=((props.game.minute+props.storyStart)/60)%24
  const night=props.intro?1:Math.max(Math.min(1,Math.max(0,(hours-17)/3)),Math.min(1,Math.max(0,(8-hours)/2)))
  ctx.save()
- terrain.draw(ctx,{x:left,y:top,w:w/k,h:h/k,scale:k},lit,props.calm?3:t/1000,night)
+ terrain.draw(ctx,{x:left,y:top,w:w/k,h:h/k,scale:k},lit,animation/1000,night,
+   props.intro?undefined:{
+     zoom:camera.z,
+     crisis:props.game.crisis,
+     lights:props.calm?{}:lightWaves(props.game,t),
+   })
  ctx.restore()
  if(isSurvey.value)renderSurvey(ctx,k)
  if(!showPlaces.value)for(const [id,path] of Object.entries(paths)){
@@ -331,13 +395,13 @@ function draw(t:number){
    const storm=props.metrics.weather==='storm'
    ctx.beginPath()
    for(let i=0;i<(storm?390:160);i++){
-     const x=(i*243.828+t*(.08+i%16*.002))%(w+20)-10
-     const y=(i*i*13.56+t*(.49+i%15*.018))%(h+20)-10
+     const x=(i*243.828+animation*(.08+i%16*.002))%(w+20)-10
+     const y=(i*i*13.56+animation*(.49+i%15*.018))%(h+20)-10
      ctx.moveTo(x,y);ctx.lineTo(x+2,y+9+i%6)
    }
    ctx.lineWidth=.8;ctx.strokeStyle='rgba(172,215,246,.27)';ctx.stroke()
-   if(storm&&t%14900<370){
-     ctx.fillStyle='rgba(156,192,255,'+(0.11*(1-t%14900/370))+')';ctx.fillRect(0,0,w,h)
+   if(!still&&storm&&animation%14900<370){
+     ctx.fillStyle='rgba(156,192,255,'+(0.11*(1-animation%14900/370))+')';ctx.fillRect(0,0,w,h)
    }
  }
  if(loading.value){loading.value=false;emit('ready')}
@@ -407,12 +471,20 @@ onUnmounted(()=>{destroyed=true;observer?.disconnect();cancelAnimationFrame(raf)
      <button v-for="z in city.zones" :key="z.id" class="sector" :class="[shortMode(z.id),{active:selected===z.id,working:metrics.zones[z.id].crew}]"
        :style="styles(atlas.centers[z.id])" :aria-label="z.name+' · '+pointerName(z.id)" :aria-pressed="selected===z.id" @click="select(z.id)"
        @mouseenter="hover=z.id" @mouseleave="hover=''" @focus="focus=z.id" @blur="focus=''">
-      <i><Wrench v-if="metrics.zones[z.id].crew" :size="15"/><TriangleAlert v-else-if="game.zones[z.id].fault" :size="15"/><Droplets v-else-if="z.service==='water'" :size="15"/><Hospital v-else-if="z.service==='hospital'" :size="15"/><Zap v-else :size="14" fill="currentColor"/></i>
+      <i><Wrench v-if="metrics.zones[z.id].crew" :size="15"/><TriangleAlert v-else-if="game.zones[z.id].fault" :size="15"/><House v-else-if="local&&z.id==='sur'" :size="15"/><Droplets v-else-if="z.service==='water'" :size="15"/><Hospital v-else-if="z.service==='hospital'" :size="15"/><Zap v-else :size="14" fill="currentColor"/></i>
       <b>{{z.name}}</b>
       <small v-if="metrics.zones[z.id].crew">{{metrics.zones[z.id].crew!.end-game.minute}} min</small>
       <small v-else-if="game.zones[z.id].fault">Avería</small>
       <small v-else-if="game.zones[z.id].mode!=='full'||layer==='crew'">{{pointerName(z.id)}}</small>
       <small v-else>{{roundMW(metrics.zones[z.id].load)}} MW</small>
+     </button>
+     <button v-for="v in views" :key="'vista-'+v.id"
+       class="street-preview" :style="{left:v.x+'px',top:v.y+'px'}"
+       :aria-label="'Ver la cuadra de '+stationNames[v.id]+' · '+v.scene.short" @click="emit('street',v.id)">
+       <span class="street-thumb">
+         <Panorama :scene="v.scene" mini :calm="calm" :paused="paused" :start="v.start"/>
+       </span>
+       <span>{{v.scene.short}} <ArrowUpRight :size="13"/></span>
      </button>
     </template>
    </div>
@@ -443,6 +515,10 @@ onUnmounted(()=>{destroyed=true;observer?.disconnect();cancelAnimationFrame(raf)
        <button class="icon" aria-label="Alejar" title="Alejar" @click="zoom(1/1.35)"><Minus :size="18"/></button>
      </div>
      <button class="icon" aria-label="Centrar el mapa" title="Centrar el mapa" @click="fit"><LocateFixed :size="18"/></button>
+     <button v-if="streetAccess" class="icon street-tool" :aria-label="'Ver la cuadra en '+stationNames[nearestStreet]"
+       :title="'Ver la cuadra en '+stationNames[nearestStreet]+' (V)'" @click="emit('street',nearestStreet)">
+       <Binoculars :size="19"/>
+     </button>
    </div>
    <div v-if="intro||layer==='places'" class="scale-mark">
     <span class="coord">{{viewCoords}}</span><span class="distance" :style="{width:barWidth}">{{km>=1?km+' km':km*1000+' m'}}</span>
@@ -460,3 +536,20 @@ onUnmounted(()=>{destroyed=true;observer?.disconnect();cancelAnimationFrame(raf)
   </template>
  </div>
 </template>
+
+<style scoped>
+.map-tools .street-tool{color:var(--gold);border-color:#ffc5337d}
+.street-preview{
+ display:flex;flex-direction:column;gap:0;pointer-events:auto;width:150px;height:99px;
+ border:1px solid #ffdd8fbc;border-radius:12px;box-shadow:0 5px 20px #000a;
+ background:#0b1725;overflow:hidden;font-size:11px;font-weight:680;color:#fff1cf;
+}
+.street-preview:hover,.street-preview:focus-visible{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 5px 15px #000b}
+.street-preview>span{width:100%;display:flex;align-items:center;justify-content:space-between;padding:0 9px;height:24px}
+.street-preview>span.street-thumb{height:73px;padding:0}
+@media(max-width:760px){
+ .street-preview{width:112px;height:76px;border-radius:9px;font-size:10px}
+ .street-preview>span{height:21px;padding-inline:5px}
+ .street-preview>span.street-thumb{height:53px}
+}
+</style>
