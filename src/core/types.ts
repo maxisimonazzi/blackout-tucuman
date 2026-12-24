@@ -37,6 +37,11 @@ export interface Message {
   mode?: Mode
   /** Hito de la promesa en la radio, independiente del texto mostrado. */
   pledge?: Pledge['status'] | 'reminder'
+  /** Hitos para evaluar el turno independientemente del texto de los partes. */
+  incident?: 'trip' | 'hospital' | 'hospitalBack'
+  /** En guardados viejos, primer minuto de recuperación demostrable por el historial. */
+  recoveredAt?: number
+  hydro?: HydroPlan | 'reminder' | 'end'
   /** Hora de redacción de un mensaje que llegó con demora. */
   sentAt?: number
 }
@@ -160,6 +165,7 @@ export interface Pledge {
 }
 
 export interface EngineOptions {
+  sources?: boolean
   teams?: readonly TeamSpec[]
   urban?: boolean
   family?: boolean
@@ -189,7 +195,14 @@ export type GridCommand =
   | { type: 'generator'; at: Bus | null }
   | { type: 'resetGrid'; station: Bus }
 
+export type HydroPlan = 'peak' | 'steady'
+export interface Sources {
+  /** Una autorización por turno. Se conserva incluso una vez vencida. */
+  hydro: null | { plan: HydroPlan; at: number; until: number }
+}
+
 export interface Game {
+  sources?: Sources
   crisis?: CrisisState
   family?: FamilyState
   version: number
@@ -228,6 +241,7 @@ export type DispatchOrder =
   | { type: 'inspect'; crewId?: number; overtime?: boolean }
 
 export type Command =
+  | { type: 'hydro'; plan: HydroPlan }
   | { type: 'family'; id: string }
   | { type: 'corridor'; zone: string }
   | { type: 'mode'; zone: string; mode: Mode }

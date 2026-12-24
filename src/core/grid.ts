@@ -191,7 +191,7 @@ export function advanceGrid(g: Game, net: Network, m: Metrics, send: Notify) {
       state.trips++
       g.stats.trips++
       g.trust = Math.max(0, g.trust - 3)
-      send(g, 'alert', 'Protección térmica', `${bus.name} quedó fuera por calentamiento de ${component(branch.tripped)}. Rearme en ${cooling(branch)} min.`)
+      send(g, 'alert', 'Protección térmica', `${bus.name} quedó fuera por calentamiento de ${component(branch.tripped)}. Rearme en ${cooling(branch)} min.`, undefined, undefined, 'trip')
     } else if (!wasHot && Math.max(branch.transformer, branch.line) >= 55) {
       send(g, 'alert', 'Unifilar', `${bus.name} se calienta. Transferí carga a otra estación o conectá el grupo local.`)
     }

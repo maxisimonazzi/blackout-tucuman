@@ -1,7 +1,7 @@
-import type { ClaimSpec, ClaimState, Crew, Game, MessageKind, Mode, Sector } from './types'
+import type { ClaimSpec, ClaimState, Crew, Game, Message, MessageKind, Mode, Sector } from './types'
 import { CHECK_MINUTES, crewName } from './teams'
 
-export type Notify = (g: Game, kind: MessageKind, from: string, text: string, zone?: string, mode?: Mode) => void
+export type Notify = (g: Game, kind: MessageKind, from: string, text: string, zone?: string, mode?: Mode, incident?: Message['incident']) => void
 const extraMinutes = (spec: ClaimSpec) => spec.repair ?? 24
 
 function pending(spec: ClaimSpec): ClaimState {

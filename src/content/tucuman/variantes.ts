@@ -139,6 +139,11 @@ export function vary(story: Story, seed: number, difficulty: Difficulty): Foreca
   }
 
   if (story.id === 'guardia-diciembre') firstShift(story)
+  // Insertar tras el sorteo conserva el clima, las averías y los viajes de semillas antiguas.
+  if (story.id === 'navidad') {
+    const i=story.supply.findIndex(([t])=>t===312)
+    story.supply.splice(i+1,0,[342,story.supply[i][1]+90])
+  }
   const jitter = story.id === 'cerro' ? 12 : 7
   const randomFault = (e: Extract<Event, { type: 'fault' }>) => {
     e.at += random(-jitter, jitter)

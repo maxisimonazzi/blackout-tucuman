@@ -1,5 +1,6 @@
 import type { City, Game, Metrics, Mode, Point, Report, Sector, Story, ZoneMetrics, ZoneState } from './types'
 import { generation } from './grid'
+import { current, hydroPower } from './sources'
 import { claimSummary } from './claim'
 import { available as crewAvailable, teamSummary } from './teams'
 
@@ -12,12 +13,6 @@ export const clamp = (n: number) => Math.max(0, Math.min(n, 100))
 export function formatTime(story: Story, minute: number): string {
   const t = Math.floor(story.start + minute)
   return [Math.floor((t % 1440) / 60), t % 60].map(n => String(n).padStart(2, '0')).join(':')
-}
-
-function current<T>(table: [number, T][], t: number): T {
-  let i = 0
-  while (i + 1 < table.length && table[i + 1][0] <= t) i++
-  return table[i][1]
 }
 
 function linear(table: Point[], t: number): number {
@@ -48,7 +43,8 @@ export function read(city: City, story: Story, game: Game): Metrics {
   const weather = current(story.weather, t)
   const temperature = linear(story.temperature, t)
   const heat = Math.max(0.8, Math.min(1.35, 1 + (temperature - 28) * 0.014))
-  const upstream = Math.max(0, current(story.supply, t) + game.bonuses.reduce((sum, b) => sum + b.mw, 0))
+  const supply = current(story.supply, t)
+  const upstream = Math.max(0, supply + game.bonuses.reduce((sum, b) => sum + b.mw, 0)) + hydroPower(game, supply)
   const zones: Record<string, ZoneMetrics> = {}
   let users = 0
   let offline = 0

@@ -7,10 +7,12 @@ import { travelDelay, signalDelay, createCrisis, copyCrisis, stepCrisis, enqueue
 import { canReply, createFamily, replyFamily, updateFamily } from '../family/engine'
 import { advancePledge, openPledge, PLEDGE_MINUTES } from './pledge'
 import { isCommand, restore, validate, VERSION } from './validation'
+import { HYDRO, advanceHydro, current, hydroBlock, startHydro } from './sources'
 
 export type * from './types'
 export { validate } from './validation'
 export { formatTime } from './model'
+export { HYDRO } from './sources'
 export { available as crewAvailable, spent as crewSpent, REST_MINUTES, EXTRA_FATIGUE } from './teams'
 export { PLEDGE_MINUTES, PLEDGE_TRUST } from './pledge'
 export { timeline } from './timeline'
@@ -19,6 +21,7 @@ export type { GridMetrics } from './grid'
 function copy(g: Game): Game {
   return {
     ...g,
+    ...(g.sources ? { sources: { hydro: g.sources.hydro && { ...g.sources.hydro } } } : {}),
     ...(g.grid ? { grid: copyGrid(g.grid) } : {}),
     ...(g.claim ? { claim: { ...g.claim } } : {}),
     ...(g.pledge ? { pledge: { ...g.pledge } } : {}),
@@ -35,8 +38,8 @@ function post(g: Game, message: Omit<Message, 'id' | 'minute'>) {
   g.messages.push({ id: g.messages.length + 1, minute: g.minute, ...message })
 }
 
-function send(g: Game, kind: MessageKind, from: string, text: string, zone?: string, mode?: Mode) {
-  post(g, { kind, from, text, ...(zone ? { zone } : {}), ...(mode ? { mode } : {}) })
+function send(g: Game, kind: MessageKind, from: string, text: string, zone?: string, mode?: Mode, incident?: Message['incident']) {
+  post(g, { kind, from, text, ...(zone ? { zone } : {}), ...(mode ? { mode } : {}), ...(incident ? { incident } : {}) })
 }
 
 const names: Record<Mode, string> = { full: 'pleno', limited: 'limitado al 50 %', off: 'interrumpido' }
@@ -55,6 +58,13 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
   const services = (service: Service) => city.zones.filter(s => s.service === service)
   const pumps = services('water')
   const hospitals = services('hospital')
+
+  function hospitalChange(g: Game, before: number) {
+    if (before > 0 && g.hospital === 0)
+      send(g, 'alert', 'Guardia', 'Se agotó el respaldo sanitario. Recuperá el servicio cuanto antes.', hospitals[0]?.id, undefined, 'hospital')
+    if (before === 0 && g.hospital > 0)
+      send(g, 'success', 'Guardia', 'El hospital volvió a tener reserva. Cuidá el respaldo hasta el relevo.', hospitals[0]?.id, undefined, 'hospitalBack')
+  }
 
   function events(g: Game) {
     if (options.claim?.at === g.minute) openClaim(g, options.claim, send)
@@ -83,6 +93,7 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
     const game: Game = {
       version: VERSION, cityId: city.id, storyId: story.id, minute: 0, finished: false,
       ...(net ? { grid: createGrid(net) } : {}),
+      ...(options.sources ? { sources: { hydro: null } } : {}),
       ...(options.urban ? {crisis:createCrisis(city)} : {}),
       ...(options.blackout ? { blackout: true as const } : {}),
       zones: Object.fromEntries(city.zones.map(s => [s.id, initial()])),
@@ -116,6 +127,15 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       return result
     }
     if (g.decision) return fail('Respondé primero al llamado de radio.')
+    // Sin cupo regional no hay red que absorba el déficit transitorio.
+    // El grupo local solo puede sostener la carga de su propia rama.
+    const isolated = g.blackout && g.sources && current(story.supply,g.minute) === 0
+    if (cmd.type === 'hydro') {
+      const reason = hydroBlock(story, g, cmd.plan)
+      if (reason) return fail(reason)
+      const { mw, minutes } = HYDRO[cmd.plan]
+      return { ...result, margin: m.margin + mw, minutes }
+    }
     if (cmd.type === 'family') return canReply(g, cmd.id) ? result : fail('Esa conversación ya terminó.')
     if (cmd.type === 'corridor') {
       const reason=corridorBlock(g, cmd.zone)
@@ -139,6 +159,8 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       const reason = blocked(g.grid, cmd)
       if (reason) return fail(reason)
       result.margin = metrics({ ...g, grid: gridAfter(g.grid!, cmd) }).margin
+      if (isolated && result.margin < Math.min(0,m.margin))
+        return fail('Hay sectores que dependen del grupo. Cortalos o esperá el enlace regional.')
       return result
     }
     const z = g.zones[cmd.zone]
@@ -157,6 +179,10 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       const next = metrics({ ...g, zones: { ...g.zones, [cmd.zone]: switchTo(z, cmd.mode) } })
       result.deltaMW = next.load - m.load
       result.margin = next.margin
+      if (isolated && next.margin < Math.min(0,m.margin))
+        return { ...result, ok:false, reason:g.grid
+          ? 'Sin enlace solo podés conectar lo que cubra el grupo en su rama.'
+          : 'Esperá la vuelta del enlace regional para reconectar.' }
     }
     return result
   }
@@ -169,6 +195,8 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       g.zones[cmd.zone] = switchTo(g.zones[cmd.zone], cmd.mode)
       const warn = expected.margin < 0 ? ' El margen está en negativo.' : ''
       send(g, 'system', sectors[cmd.zone].name, `Suministro ${names[cmd.mode]}.${warn}`, cmd.zone, cmd.mode)
+    } else if (cmd.type === 'hydro') {
+      startHydro(g,cmd.plan,post)
     } else if (cmd.type === 'family') {
       replyFamily(g,cmd.id,signalDelay(g,g.family!.zone))
     } else if (cmd.type === 'corridor') {
@@ -194,6 +222,7 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       g.trust = clamp(g.trust + (c.trust ?? 0))
       g.water = clamp(g.water + (c.water ?? 0))
       g.hospital = clamp(g.hospital + (c.hospital ?? 0))
+      hospitalChange(g, game.hospital)
       if (c.bonus) g.bonuses.push({ mw: c.bonus.mw, until: g.minute + c.bonus.minutes })
       g.decision = null
       send(g, 'radio', d.from, c.result)
@@ -224,10 +253,8 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       g.stats.dryMinutes++
     }
     if (g.hospital <= 30) g.stats.lowHospitalMinutes++
-    if (g.hospital === 0) {
-      if (hospital > 0) send(g, 'alert', 'Guardia', 'Se agotó el respaldo sanitario. Recuperá el servicio cuanto antes.', hospitals[0]?.id)
-      g.stats.emergencyMinutes++
-    }
+    hospitalChange(g, hospital)
+    if (g.hospital === 0) g.stats.emergencyMinutes++
     const recovered = m.coverage > 99.99 && m.margin >= 0 ? 0.055 : 0
     const lost = (100 - m.coverage) * 0.0032 + (g.water <= 30 ? 0.065 : 0) + (g.hospital <= 30 ? 0.09 : 0)
     g.trust = clamp(g.trust + recovered - lost)
@@ -243,7 +270,7 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
     g.zones[sector.id].mode = 'off'
     g.stats.trips++
     g.trust = clamp(g.trust - 3)
-    send(g, 'alert', 'Protección', `Corte automático en ${sector.name} por sobrecarga. Podés reconectar cuando haya margen.`, sector.id, 'off')
+    send(g, 'alert', 'Protección', `Corte automático en ${sector.name} por sobrecarga. Podés reconectar cuando haya margen.`, sector.id, 'off', 'trip')
   }
 
   function step(game: Game): Game {
@@ -280,6 +307,7 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
         send(g, 'system', 'Despacho', `Terminó el acuerdo temporal. ${bonus.mw > 0 ? 'Se retiraron' : 'Volvieron'} ${Math.abs(bonus.mw)} MW de margen.`)
     }
     g.bonuses = g.bonuses.filter(b => b.until > g.minute)
+    advanceHydro(g, post)
     events(g)
     if(g.family)updateFamily(g,signalDelay(g,g.family.zone))
     if (g.pledge?.status === 'pending') advancePledge(g, story, sectors[g.pledge.zone], post)

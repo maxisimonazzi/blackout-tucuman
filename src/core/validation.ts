@@ -6,6 +6,7 @@ import { checkPledge } from './pledge'
 import { createCrisis, signalDelay, validCrisis } from './crisis'
 import { createFamily, validFamily } from '../family/engine'
 import { LIMIT } from './model'
+import { isPlan, restoreSources } from './sources'
 
 export const VERSION = 1
 const kinds = ['alert', 'radio', 'system', 'success', 'neighbor']
@@ -79,6 +80,7 @@ export function validate(city: City, story: Story, options: EngineOptions = {}):
 }
 
 export function isCommand(city: City, command: Command): boolean {
+  if (command?.type === 'hydro') return isPlan(command.plan)
   if (command?.type === 'family') return id(command.id)
   if (command?.type === 'corridor') return city.zones.some(z=>z.id===command.zone)
   if (command?.type === 'rest') return integer(command.crewId, 1)
@@ -91,6 +93,43 @@ export function isCommand(city: City, command: Command): boolean {
     ? id(command.id)
     : (command.type === 'promise' || (command.type === 'mode' && ['full', 'limited', 'off'].includes(command.mode)))
     && city.zones.some(z => z.id === command.zone))
+}
+
+/** Antes de 4.0 se registraba el agotamiento, pero no la recuperación del respaldo.
+ * Si el único hospital tuvo un minuto entero a pleno después de quedar a cero,
+ * ya tenía reserva al terminar ese minuto. Dos órdenes en pausa no bastan.
+ * Conservamos los mensajes, sus tiempos, los identificadores y el índice de lectura. */
+function restoreIncidents(g: Game, city: City, legacy: boolean) {
+  const hospitals = city.zones.filter(z => z.service === 'hospital')
+  const zone = hospitals.length === 1 ? hospitals[0].id : undefined
+  let empty: Game['messages'][number] | undefined
+  let fullSince: number | undefined
+  function checkRecovery(before: number) {
+    if (!empty || fullSince === undefined || before <= fullSince) return true
+    if (legacy && empty.recoveredAt === undefined) empty.recoveredAt = fullSince + 1
+    if (empty.recoveredAt !== undefined && empty.recoveredAt !== fullSince + 1) return false
+    empty = undefined
+    return true
+  }
+  for (const m of g.messages) {
+    if (!checkRecovery(m.minute)) return false
+    if (m.incident !== undefined) {
+      if (!['trip','hospital','hospitalBack'].includes(m.incident)
+        || m.kind !== (m.incident === 'hospitalBack' ? 'success' : 'alert')) return false
+    } else if (m.kind === 'alert') {
+      if ((m.from === 'Protección' && m.mode === 'off' && m.text.startsWith('Corte automático en '))
+        || (m.from === 'Protección térmica' && m.text.includes(' quedó fuera por calentamiento de '))) m.incident = 'trip'
+      if (m.from === 'Guardia' && m.text.startsWith('Se agotó el respaldo sanitario.')) m.incident = 'hospital'
+    }
+    if (m.recoveredAt !== undefined && (m.incident !== 'hospital' || !integer(m.recoveredAt,m.minute+1,g.minute))) return false
+    if (m.incident === 'hospital' || m.incident === 'hospitalBack') {
+      if (empty?.recoveredAt !== undefined) return false
+      empty = m.incident === 'hospital' ? m : undefined
+      fullSince = undefined
+    }
+    if (empty && zone && m.zone === zone && m.mode) fullSince = m.mode === 'full' ? m.minute : undefined
+  }
+  return checkRecovery(g.minute) && empty?.recoveredAt === undefined
 }
 
 /** Sólo se exponen partidas compatibles. Las opciones y sus efectos provienen siempre del episodio instalado. */
@@ -143,7 +182,8 @@ export function restore(city: City, story: Story, raw: string, options: EngineOp
         && (i === 0 || m.minute >= g.messages[i - 1].minute)
         && (m.mode === undefined || (m.zone && ['full','limited','off'].includes(m.mode)))
         && (m.zone === undefined || Object.hasOwn(g.zones, m.zone)))) return null
-    if (!checkPledge(g, story)) return null
+    if (!checkPledge(g, story) || !restoreIncidents(g,city,!!options.sources && !g.sources)
+        || !restoreSources(g, story, !!options.sources)) return null
     // Las ediciones anteriores no tenían señal, tránsito ni chat privado.
     // Los nuevos contadores empiezan al retomar, sin inventar lo que pasó antes.
     if (previous && options.urban) g.crisis = createCrisis(city)

@@ -2,16 +2,16 @@ import type { Story } from '../../core/types'
 import { call, fault, neighbor, radio, reply } from './voces'
 
 export const blackout: Story = {
-  id: 'blackout', title: 'BLACKOUT', date: '14 de febrero',
-  intro: 'La ciudad entera está a oscuras. Esperá el primer cupo y reconstruí el servicio por etapas. Tenés hasta las 06:00 para entregar la última guardia del verano.',
+  id: 'blackout', title: 'BLACKOUT · La caída de El Bracho', date: '14 de febrero',
+  intro: 'Falló el enlace de El Bracho. Las dos ciudades están a oscuras. Recuperá los siete sectores por etapas y sostené la red hasta las 06:00.',
   start: 20 * 60, duration: 600,
   supply: [[0, 0], [12, 149], [63, 290], [111, 390], [167, 490], [217, 526], [262, 295], [324, 341], [392, 402], [452, 447], [504, 530]],
   temperature: [[0, 39], [83, 37], [232, 35], [296, 30], [406, 28], [600, 26]],
   weather: [[0, 'cloud'], [150, 'clear'], [213, 'cloud'], [255, 'storm'], [318, 'rain'], [393, 'cloud'], [515, 'clear']],
   events: [
-    radio(0, 'vero', 'Se apagó todo. Seguimos acá. En cuanto llegue el primer cupo, probá devolver el Norte o el Oeste. Podés arrancar a la mitad para cuidar las dos reservas.', 'alert'),
+    radio(0, 'vero', 'Se cayó el enlace de El Bracho. Afuera se sigue generando, pero acá todavía no llega. A las 20:12 entra el primer cupo. Prepará el Norte y el Oeste.', 'alert'),
     radio(5, 'lili', 'Soy Lili. El grupo de la guardia arrancó. Ya repartimos las linternas y tengo el cuaderno de direcciones de enero.', 'radio', 'norte'),
-    radio(12, 'region', 'Primer cupo disponible. Elegí un sector, compará el costo de arranque con el margen y reconectá por etapas.', 'success'),
+    radio(12, 'region', 'Volvió el enlace. Ya podés pedir la reserva hidráulica en Origen de la energía. Probá devolver por mitades el hospital y las bombas.', 'success'),
     neighbor(24, 'beto', 'Hoy mi vieja armó una lista en el almacén. Anotamos en qué cuadra vuelve y en cuál hay que insistir.'),
     call(35, 'prioridad', 'defensa', 'Una sola reserva móvil',
       'Tenemos un equipo móvil en el cruce de la Mate de Luna. Podemos sostener las bombas por un rato o cargar el tanque de la guardia mientras reconstruís la red.',
@@ -32,7 +32,7 @@ export const blackout: Story = {
     radio(217, 'region', 'Se amplió el cupo. Conviene llegar al cambio de día con reservas de agua y combustible.', 'success'),
     neighbor(240, 'beto', 'Ya es mañana. En el almacén nos turnamos para atender el teléfono. Mi vieja escribió el número de la guardia atrás de cada boleta.'),
     fault(253, 'yerba', 38, 'La lluvia bloqueó un acceso hacia El Corte. El sector del pie del cerro quedó fuera de servicio.'),
-    radio(262, 'region', 'Perdimos parte del aporte recuperado. Volvé a mirar el margen antes de seguir con las reconexiones.', 'alert'),
+    radio(262, 'region', 'Otra restricción en El Bracho. Cayó el aporte en plena tormenta. Protegé lo que ya recuperaste y revisá el margen.', 'alert'),
     call(265, 'prestamo', 'comercio', 'Marta juntó las llaves',
       'La gente de la galería ofrece sus generadores. Pueden bajar las persianas y prestar todos o dejar uno para que el barrio venga a cargar teléfonos y buscar agua.',
       reply('todos', 'Pedir todos los equipos', 'Marta guardó el manojo de llaves en un frasco y dejó un papelito con la hora de devolución.', { supply: [65, 95], trust: -5 }),
@@ -51,7 +51,7 @@ export const blackout: Story = {
     neighbor(442, 'guille', 'En la puerta del parque hay dos filas. Una para cargar el celular y otra para contarle a la radio en qué cuadra hay luz y en cuál falta.', 'limited'),
     neighbor(442, 'guille', 'Seguimos sin luz junto al parque. La gente se reunió alrededor de mi bici para escuchar la radio. Me quedan pilas para una hora más.', 'off'),
     radio(452, 'region', 'El aporte volvió a subir. Conservá una cuadrilla libre si terminaste con las averías grandes.', 'success'),
-    radio(504, 'vero', 'Llegó el último bloque de potencia. Revisá las reparaciones, mirá el pico y devolvé lo que falta. Queda tiempo para comprobar los reclamos.', 'success'),
+    radio(504, 'vero', 'Es el último cupo del verano. Terminemos de encender las dos ciudades. Si una cuadra sigue esperando aunque el tablero esté en verde, hay que ir igual.', 'success'),
     neighbor(532, 'marta', 'En el pizarrón ya anotamos a quién le toca pasar a buscar cada cosa. El lunes lo volvemos a usar para los precios.'),
     neighbor(549, 'rocio', 'Se despejó. Desde casa veo de nuevo el Cristo. Y en el techo del vecino quedó la remera que perdí en enero.'),
     radio(571, 'lili', 'Acaba de llegar mi relevo. Me llevo una copia del cuaderno para llamar a los que quedaron anotados. Gracias por atender.', 'radio', 'norte'),
