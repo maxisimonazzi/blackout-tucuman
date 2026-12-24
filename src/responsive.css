@@ -1,0 +1,257 @@
+/* Notebook, landscape y pantallas con poca altura */
+.opening .geo-hill{display:none}
+@media(min-width:761px) and (max-width:1150px){
+ .shell{--hud:15px;--panel:273px;--inset:4vw}
+ .opening .coverGradient{background:linear-gradient(90deg,#040e18fa 0%,#050e18ed 22%,#06101bbf 33%,transparent 52%)}
+ .logo.title{font-size:78px}
+ .welcome{width:306px}
+ .geo-city{font-size:12px;letter-spacing:.10em}
+ .gamebar{gap:15px}
+ .time small,.conditions small{display:none}
+ .clock{gap:12px}
+ .conditions{display:flex}
+ .conditions span{font-size:14px}
+ .conditions svg{width:18px}
+ .sector{column-gap:5px;grid-template-columns:21px auto;padding:6px 7px}
+ .sector i svg{width:13px}
+ .sector b{font-size:11px}
+ .sector small{font-size:9px}
+ .sector:after{width:4px;height:4px;bottom:-7px;margin-left:-2px}
+ .layers{left:calc(50% + 150px)}
+ .layers button{padding:10px;font-size:11px;gap:6px}
+ .radio{width:318px;padding:11px;gap:10px}
+ .speech{font-size:11.5px}
+ .radio .broadcast{width:28px;height:28px}
+ .broadcast svg{width:16px}
+ .map-tools .icon{width:33px;height:35px}
+ .overview{padding:14px 14px 0}
+ .notices{gap:5px}
+ .notice{font-size:11px;gap:5px;padding:7px 10px}
+ .selected-data{padding:13px 14px 9px}
+}
+@media(min-width:761px) and (max-width:925px){
+ .game-title span,.gamebar .mute{display:none}
+ .sector{display:flex;flex-direction:column;padding:4px;gap:0;border:none;background:#0d1c27db;border-radius:4px}
+ .sector i{width:17px}
+ .sector b{font-size:10px}
+ .sector small{font-size:9px}
+ .geo-city{font-size:10px}
+ .opening .geo-city{letter-spacing:.035em}
+ .opening .place{width:24px;height:24px}
+ .opening .place svg{width:13px}
+ .opening .welcome{width:280px}
+ .logo.title{font-size:72px}
+ .teaser p{max-width:19em}
+ .meta{font-size:11px;gap:10px}
+ .titlebar .station{font-size:10px}
+ .notices{flex-direction:column}
+ .layers{left:auto;right:15px;transform:none}
+ .radio{max-width:38vw}
+}
+@media (max-height:790px) and (min-width:761px){
+ .shell{--hud:16px;--top:62px}
+ .welcome{top:50%}
+ .title{font-size:min(7.65vw,13.6vh)}
+ .subbrand{margin-top:9px}
+ .teaser{margin-top:4.8vh}
+ .teaser h1{font-size:32px;margin:9px 0}
+ .teaser p{line-height:1.48;font-size:14px;max-width:25em}
+ .entrance{margin-top:4.1vh}
+ .meta{margin-top:14px}
+ .begin{min-height:49px}
+ .sub-actions{margin-top:8px}
+ .opening-footer{bottom:22px}
+ .ops{max-height:calc(100dvh - var(--top) - 151px)}
+ .selected-data,.overview{padding-top:12px}
+ .double{margin-top:9px;padding:8px 0}
+ .selected-data p{margin:7px 0 9px;font-size:11.5px;line-height:1.35}
+ .margin,.service{margin:9px 0}
+ .panel-section{padding:7px 16px}
+ .selected-data .panel-section{padding:9px 0 0}
+ .mode-row{min-height:41px;padding:4px 10px}
+ .bonus{margin-bottom:0}
+ .sector-title h2{font-size:27px}
+ .radio{bottom:26px;min-height:81px}
+ .power-line{margin-top:8px}
+ .big{font-size:35px}
+ .served{margin:12px 0}
+ .small-metrics{padding:10px 0}
+ .list-row{min-height:39px}
+ .assignment .quiet{padding-bottom:5px}
+ .assignment .crew-row{padding:4px 16px}
+ .assignment .panel-section{padding:8px 16px}
+ .layers{bottom:26px}
+}
+@media(min-width:761px) and (max-height:645px){
+ .titlebar{top:14px}
+ .opening-footer,.teaser .edition,.opening .map-tools .explore{display:none}
+ .welcome{max-height:calc(100dvh - 95px);top:62px;transform:none;overflow-y:auto;width:clamp(306px,32vw,410px)}
+ .subbrand{font-size:12px}
+ .teaser,.entrance{margin-top:19px}
+ .teaser p{font-size:13px}
+ .teaser h1{font-size:27px}
+ .title{font-size:74px}
+ .radio{width:var(--panel);max-height:72px;min-height:65px;padding:9px}
+ .speech>span:last-child{-webkit-line-clamp:2;font-size:11px}
+ .radio>svg{display:none}
+ .ops{max-height:calc(100dvh - var(--top) - 122px)}
+ .gamebar{--top:53px}
+}
+@media(max-width:760px){
+ .shell{--hud:13px;--top:57px;--inset:6.5vw;--panel:100%}
+ .titlebar{left:18px;top:max(14px,env(safe-area-inset-top));right:16px;z-index:7}
+ .titlebar .group,.gamebar .group{gap:6px}
+ .titlebar .icon,.gamebar .icon{width:34px;height:35px}
+ .station{font-size:10px;gap:8px;letter-spacing:.05em}
+ .station-mark{width:24px;height:24px}
+ .station-mark svg{width:16px}
+ .opening .coverGradient{background:linear-gradient(#05101a96 0%,transparent 16%,#06111a00 31%,#06101ae6 50%,#060e17 64%)}
+ .welcome{width:auto;left:var(--inset);right:var(--inset);top:auto;bottom:max(26px,calc(18px + env(safe-area-inset-bottom)));transform:none;margin:auto;max-width:385px;pointer-events:none}
+ .welcome button{pointer-events:auto}
+ .logo.title{font-size:clamp(61px,min(21vw,10.5dvh),99px)}
+ .subbrand{font-size:14px;letter-spacing:.4em;margin-top:9px;width:100%}
+ .teaser{margin-top:clamp(17px,3.6dvh,28px)}
+ .edition{font-size:10px}
+ .teaser h1{font-size:clamp(26px,8vw,35px);margin:8px 0}
+ .teaser p{font-size:14px;line-height:1.42;max-width:26em}
+ .meta{margin-top:13px;gap:16px;font-size:11px}
+ .meta svg{width:14px}
+ .entrance{margin-top:clamp(16px,3dvh,28px);width:100%}
+ .begin{min-height:48px}
+ .sub-actions{margin-top:9px}
+ .sub-actions .text-action{font-size:12px}
+ .opening-footer,.opening .scale-mark,.opening .map-tools,.coord,.playing .attribution{display:none}
+ .attribution{font-size:9px;bottom:5px;gap:4px}
+ .attribution button{font-size:9px}
+ .geo-city{font-size:clamp(8px,2.35vw,12px);letter-spacing:.065em}
+ .place{width:24px;height:24px}
+ .place>span{font-size:10px}
+ .map-tools{top:auto;bottom:96px;transform:none}
+ .map-tools .icon{width:32px;height:34px}
+ .map-tools .steps .icon{width:30px}
+ .scale-mark{bottom:34px}
+ .explore-help{left:12px;bottom:31px;font-size:10px;padding:9px;gap:5px}
+ .explore-help svg{width:14px}
+ .exploring .text-action.glass{min-height:36px;padding:0 11px;gap:7px;font-size:12px}
+ .landmark,.playing .landmark{bottom:80px;left:12px;width:calc(100% - 24px);padding:15px 17px;z-index:9}
+ .opening .landmark{top:68px;bottom:auto}
+ .gamebar{gap:10px;justify-content:space-between;padding:0 11px}
+ .game-title{margin:0;gap:2px}
+ .game-title b{font-size:21px}
+ .game-title svg{width:17px}
+ .game-title span,.gamebar .conditions small,.time small,.gamebar .mute,.celsius{display:none}
+ .conditions{display:flex;gap:5px;justify-content:center}
+ .conditions>span{font-size:12px}
+ .conditions svg{width:17px}
+ .clock{gap:10px;margin-right:0}
+ .time strong{font-size:25px}
+ .speed{gap:1px;padding:2px}
+ .speed button{width:28px;height:28px;font-size:11px}
+ .ops:not(.detail):not(.assign){display:contents}
+ .overview,.ops.assign .assignment{background:var(--glass);border:1px solid var(--line);border-radius:9px}
+ .overview{position:absolute;top:calc(var(--top) + 8px);left:9px;right:9px;display:flex;align-items:center;gap:9px;height:44px;padding:0 11px;z-index:4;justify-content:space-between}
+ .overview .status-head,.overview .power-line,.overview .ends,.overview .gauge,
+ .overview .bonus,.overview .served,.small-metrics small,.ops>.list-row,.ops.assign .overview{display:none}
+ .compact-head{display:flex;align-items:center;gap:6px;font-size:10px;color:#b7c7d4;cursor:pointer}
+ .compact-head strong{font:500 12px var(--mono);color:var(--green)}
+ .compact-head>svg:first-child{color:var(--gold)}
+ .small-metrics{width:auto;display:flex;gap:9px;border:none;padding:0}
+ .small-metrics>span{flex-direction:row;gap:4px}
+ .small-metrics span+span{border:none}
+ .small-metrics b{font:500 10px var(--mono)}
+ .small-metrics svg{width:13px;height:14px;margin-bottom:0}
+ .ops.detail,.ops.assign{position:absolute;left:8px;right:8px;width:auto;top:auto;bottom:max(9px,env(safe-area-inset-bottom));max-height:52dvh;border-radius:13px;z-index:9}
+ .ops.assign{max-height:43dvh}
+ .panel-section{padding:7px 15px}
+ .selected-data{padding:12px 15px 8px}
+ .sector-title h2{font-size:26px}
+ .selected-data p{font-size:11.5px;margin:6px 0;line-height:1.35}
+ .double{padding:6px 0;margin-top:8px}
+ .double>div{flex-direction:row;gap:9px;align-items:baseline}
+ .double b{font-size:13px}
+ .margin,.service{margin:7px 0}
+ .selected-data .panel-section{padding:8px 0 0}
+ .mode-row{min-height:40px;padding:4px 10px;margin-top:6px}
+ .selected-data .explain{font-size:11px}
+ .quick{position:absolute;right:9px;top:calc(var(--top) + 97px);display:flex;flex-direction:column;gap:6px;z-index:4}
+ .quick .icon{width:33px;height:34px}
+ .notices{left:8px;top:calc(var(--top) + 57px);right:8px;gap:4px;flex-wrap:nowrap}
+ .expanded .notices{top:calc(var(--top) + 9px)}
+ .notice{font-size:10px;padding:7px;gap:4px}
+ .alarm{padding:6px}
+ .layers{left:50%;bottom:max(11px,env(safe-area-inset-bottom));border-radius:8px;padding:4px;gap:3px;width:calc(100% - 18px);justify-content:space-around}
+ .layers button{padding:10px 7px;gap:5px;font-size:11.5px;flex-grow:1}
+ .layers svg{width:14px}
+ .radio{width:calc(100% - 18px);min-height:72px;left:9px;bottom:72px;z-index:3;gap:10px;padding:10px 11px}
+ .speech{font-size:11.5px;gap:3px}
+ .speech>span:last-child{-webkit-line-clamp:2}
+ .broadcast{width:28px;height:28px}
+ .broadcast svg{width:16px}
+ .radio>svg{width:15px}
+ .expanded .radio,.expanded .layers,.expanded .map-tools{display:none}
+ .playing .map-tools{bottom:160px;right:9px}
+ .sector{display:flex;flex-direction:column;border-radius:5px;gap:0;padding:4px 5px;background:#091725e8;line-height:1.1}
+ .sector b{font-size:10px}
+ .sector i{width:15px;height:15px;background:transparent}
+ .sector i svg{width:12px;height:13px}
+ .sector small{font:500 9px var(--mono)}
+ .sector:after{bottom:-5px;width:4px;height:4px;left:50%;margin-left:-2px}
+ .playing .landmark{bottom:69px}
+ .playing .map-ink .place{width:27px;height:27px}
+ .playing .map-ink .place svg{width:15px}
+}
+@media(max-width:480px){
+ .game-title b{display:none}
+ .game-title svg{width:20px;height:22px}
+ .gamebar .conditions{gap:3px}
+ .time strong{font-size:24px}
+ .clock{gap:11px}
+ .opening .place{width:21px;height:21px}
+ .opening .place svg{width:12px}
+ .geo-city{font-size:9px;letter-spacing:.05em}
+ .compact-head>svg{display:none}
+ .small-metrics{gap:8px}
+ .ops .mode-row,.ops .list-row{min-height:41px}
+ .playing .sector b{font-size:9.5px}
+ .playing .sector small{font-size:8px}
+}
+@media(max-width:390px){
+ .compact-head{font-size:9px;gap:3px}
+ .compact-head strong{font-size:11px}
+ .small-metrics{gap:6px}
+ .small-metrics span{gap:2px}
+ .small-metrics b{font-size:9px}
+ .meta{font-size:10px;gap:9px}
+ .sub-actions .text-action{font-size:11px;gap:6px}
+ .gamebar{gap:6px;padding:0 7px}
+ .layers button{font-size:10px;gap:3px}
+ .station{gap:6px;font-size:9px}
+ .exploring .text-action span{display:none}
+ .clock{gap:6px}
+ .double>div{gap:5px}
+ .double span{font-size:10px}
+}
+@media(max-width:760px) and (max-height:735px){
+ .teaser{margin-top:17px}
+ .teaser p{font-size:12px}
+ .teaser h1{font-size:26px;margin:7px 0}
+ .meta{margin-top:9px}
+ .entrance{margin-top:15px}
+ .subbrand{font-size:12px;margin-top:6px}
+ .welcome{bottom:24px}
+ .sub-actions{margin-top:3px}
+ .ops.detail{max-height:60dvh}
+ .radio{min-height:64px}
+ .playing .map-tools{bottom:148px}
+ .playing .quick{top:calc(var(--top) + 91px)}
+}
+@media(max-height:565px) and (max-width:760px){
+ .welcome{bottom:22px;max-height:calc(100dvh - 87px);pointer-events:auto;overflow:auto}
+ .logo.title{font-size:55px}
+ .teaser .edition,.opening .map-ink,.opening .station,.radio,.playing .conditions,.playing .map-tools{display:none}
+ .titlebar{justify-content:space-between}
+ .opening .titlebar{justify-content:end}
+ .layers{bottom:6px}
+ .ops.detail,.ops.assign{max-height:60dvh}
+}
+@media(prefers-reduced-motion:reduce){*,*:after{transition:none!important;animation:none!important}}

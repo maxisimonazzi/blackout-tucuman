@@ -1,0 +1,206 @@
+<script setup lang="ts">
+import {computed,ref,onMounted,nextTick,onUnmounted,watch} from 'vue'
+import {
+  ArrowLeft,ArrowRight,Activity,BookOpen,Check,ChevronRight,Clock3,Cloud,CloudLightning,CloudRain,
+  Info,List,Map as MapIcon,MapPin,Menu,Moon,Pause,Play,Radio,RotateCcw,SlidersHorizontal,Sun,TriangleAlert,Truck,Users,Volume2,VolumeX,X,Zap
+} from 'lucide-vue-next'
+import MapView from './MapView.vue'
+import Operations from './Operations.vue'
+import Dialogs from './Dialogs.vue'
+import {session,type Dialog} from './session'
+import {decimal,temps,type Layer} from './ui'
+import {formatTime,type Command} from './core'
+import {cityMaps} from './geo'
+import {episodes} from './content'
+
+const s=session()
+const {
+ city,story,engine,game,metrics:m,stored,warning,sound,calm,intro,paused,speed,dialog,best,last,timeText,play,toHome,act,setSpeed,save
+}=s
+const district=cityMaps[city.id]??{region:city.name,places:[city.name]}
+const chapter=String(episodes.findIndex(e=>e.story===story)+1).padStart(2,'0')
+document.title='BLACKOUT · '+city.name
+const map=ref<InstanceType<typeof MapView>>()
+const loaded=ref(false),explore=ref(false)
+const layer=ref<Layer>('grid'), selected=ref('')
+const enabled=sound.enabled
+const forecast=(cmd:Command)=>engine.preview(game.value,cmd)
+const modes=[{id:'grid',label:'Red eléctrica',icon:Zap},{id:'crew',label:'Cuadrillas',icon:Truck},{id:'places',label:'Lugares',icon:MapPin}] as const
+const weather={sun:Sun,cloud:Cloud,storm:CloudLightning,rain:CloudRain,clear:Moon}
+const icons={system:Activity,alert:TriangleAlert,neighbor:Users,radio:Radio,success:Check}
+const faulty=computed(()=>city.zones.filter(z=>game.value.zones[z.id].fault&&!m.value.zones[z.id].crew))
+const showDecision=computed(()=>!intro.value&&!!game.value.decision)
+const isDialog=computed(()=>!!dialog.value||showDecision.value)
+const end=formatTime(story,story.duration)
+const noted=ref<Dialog|null>(null)
+const hourLabel=computed(()=>m.value.day?'Día '+(m.value.day+1):story.date)
+const alarm=computed(()=>m.value.margin<0?'Déficit de '+decimal(-m.value.margin)+' MW · Protección en '+m.value.tripIn+' min':
+ faulty.value.length?faulty.value.length+' '+(faulty.value.length===1?'avería pendiente':'averías pendientes')+' · '+m.value.freeCrews+' equipos libres':'')
+function start(resume=false){
+ if(!loaded.value)return
+ if(!resume&&stored.value&&dialog.value!=='reset'){open('reset');return}
+ explore.value=false;selected.value='';layer.value='grid';play(resume)
+ map.value?.fit()
+}
+function home(){
+ noted.value=null;selected.value='';layer.value='grid';explore.value=false;toHome()
+}
+function open(name:Dialog){
+ if(showDecision.value)return
+ noted.value=dialog.value==='menu'&&name!=='menu'?'menu':null
+ dialog.value=name
+ if(!intro.value) save()
+ sound.cue('key')
+}
+function back(){
+ if(showDecision.value)return
+ if(dialog.value==='report'){home();return}
+ dialog.value=noted.value;noted.value=null
+}
+function select(id:string){
+ if(intro.value||!id||game.value.finished)return
+ selected.value=id
+ if(layer.value==='places')layer.value='grid'
+ dialog.value=null;noted.value=null
+ sound.cue('key')
+ void nextTick(()=>map.value?.locate(id))
+}
+function changeLayer(l:Layer){
+ layer.value=l;selected.value='';sound.cue('key')
+ if(l==='places')map.value?.fit()
+}
+function showPlace(i:number){
+ dialog.value=null
+ if(intro.value)explore.value=true
+ changeLayer('places')
+ void nextTick(()=>map.value?.focusLandmark(i))
+}
+function toggleExplore(){
+ selected.value='';explore.value=!explore.value
+ layer.value=explore.value?'places':'grid'
+}
+function key(e:KeyboardEvent){
+ if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
+ const k=e.key.toLowerCase()
+ if(isDialog.value)return
+ if(k==='escape'){
+   if(explore.value)toggleExplore()
+   else if(selected.value)selected.value=''
+   else if(layer.value!=='grid')changeLayer('grid')
+   else if(!intro.value)open('menu')
+ }
+ if(k==='m')sound.toggle()
+ if(k==='?')open('help')
+ if(intro.value&&k==='enter'&&!explore.value&&!(e.target instanceof HTMLButtonElement||e.target instanceof HTMLAnchorElement)){
+   e.preventDefault()
+   start(!!stored.value)
+ }
+ if(intro.value)return
+ if(k===' '){
+   if(e.target instanceof HTMLButtonElement&&e.target.matches(':focus-visible')&&e.target.matches('.sector,.place,.mode-row,.list-row'))return
+   e.preventDefault();setSpeed()
+ }
+ if(['1','2','4'].includes(k))setSpeed(Number(k))
+ if(k==='r')open('log')
+ if(k==='l')open('list')
+}
+watch(loaded,ok=>{if(ok&&new URLSearchParams(location.search).get('mapa')==='1')toggleExplore()})
+onMounted(()=>window.addEventListener('keydown',key))
+onUnmounted(()=>window.removeEventListener('keydown',key))
+</script>
+
+<template>
+<div class="shell" :class="{opening:intro&&!explore,playing:!intro,exploring:explore,calm,expanded:!!selected||layer==='crew',details:!!selected}">
+ <MapView ref="map" :city="city" :story-start="story.start" :intro="intro" :game="game" :metrics="m" :calm="calm" :selected="selected" :layer="layer" :panel="!!selected" :explore="explore"
+   @ready="loaded=true" @close="selected=''" @select="select" @explore="toggleExplore" @credit="open('credits')"/>
+ <div v-if="intro" class="coverGradient"></div>
+ <header v-if="intro" class="titlebar">
+   <button v-if="explore" class="text-action glass" @click="toggleExplore"><ArrowLeft :size="16"/> Volver al inicio</button>
+   <div v-else class="station"><span class="station-mark"><Zap fill="currentColor" :size="20" :stroke-width="2.4"/></span>Centro de control <i></i> <b>{{district.region}}</b></div>
+   <div class="group">
+     <button v-if="!explore&&stored" class="icon" aria-label="Explorar mapa" title="Explorar mapa" @click="toggleExplore"><MapIcon :size="18"/></button>
+     <button v-if="explore" class="text-action glass" aria-label="Lugares de referencia" @click="open('atlas')"><List :size="17"/> <span>Lugares</span></button>
+     <button class="icon" :aria-label="enabled?'Silenciar':'Activar sonido'" :title="enabled?'Silenciar (M)':'Activar sonido (M)'" @click="sound.toggle"><Volume2 v-if="enabled" :size="18"/><VolumeX v-else :size="18"/></button>
+     <button class="icon" aria-label="Ajustes" title="Ajustes" @click="open('options')"><SlidersHorizontal :size="18"/></button>
+   </div>
+ </header>
+ <template v-if="intro&&!explore">
+   <main class="welcome">
+     <div class="logo title" aria-label="Blackout"><span>BLACK</span><span>OUT</span><svg viewBox="0 0 49 128" aria-hidden="true"><path d="M41 0 5 67h14L6 127l40-76H31Z" fill="currentColor"/></svg></div>
+     <div class="subbrand">{{city.name}}</div>
+     <div class="teaser">
+       <div class="edition"><span class="dot"></span> Escenario {{chapter}} <span class="hair"></span> {{story.date}}</div>
+       <h1>{{story.title}}</h1>
+       <p>{{story.intro}}</p>
+       <div class="meta">
+        <span><Clock3 :size="15"/>{{formatTime(story,0)}} – {{end}}</span>
+        <span><Sun :size="16"/>{{Math.round(m.temperature)}} °C</span>
+        <span><MapPin :size="15"/>{{city.zones.length}} sectores</span>
+       </div>
+     </div>
+     <div class="entrance">
+      <button class="gold begin" :disabled="!loaded" @click="start(!!stored)">
+       <Play v-if="loaded" :size="18" fill="currentColor"/><span v-else class="spin"></span>
+       {{!loaded?'Preparando ciudad':stored?'Continuar guardia':'Iniciar guardia'}}
+       <small v-if="stored&&loaded">{{formatTime(story,stored.minute)}}</small><ArrowRight v-else :size="20"/>
+      </button>
+      <div class="sub-actions">
+       <button v-if="stored" class="text-action" @click="start(false)"><RotateCcw :size="16"/>Nueva guardia</button>
+       <button class="text-action" @click="open('help')"><BookOpen :size="16"/>Cómo jugar</button>
+       <button v-if="!stored" class="text-action" @click="toggleExplore"><MapIcon :size="16"/>Explorar mapa</button>
+      </div>
+     </div>
+   </main>
+   <div class="opening-footer">
+     <span v-if="best">Mejor guardia · {{best}}/100</span>
+     <span v-else><template v-for="(place,i) in district.places" :key="place"><i v-if="i"></i>{{place}}</template></span>
+   </div>
+ </template>
+ <div v-if="intro&&explore" class="explore-help glass">
+   <MapPin :size="17"/><span>{{map?.atlas?.geo.landmarks.length}} referencias · Seleccioná un ícono</span>
+ </div>
+
+ <template v-if="!intro">
+ <header class="gamebar">
+   <div class="game-title"><Zap fill="currentColor" :size="23"/><b>BLACKOUT</b><span>{{city.name}}</span></div>
+   <div class="clock">
+    <div class="time"><strong>{{timeText}}</strong><small>{{hourLabel}}</small></div>
+    <div class="speed">
+     <button :class="{on:paused}" :aria-label="paused?'Reanudar':'Pausar'" title="Pausa · Espacio" @click="setSpeed()"><Play v-if="paused" :size="15" fill="currentColor"/><Pause v-else :size="15" fill="currentColor"/></button>
+     <button v-for="v in [1,2,4]" :key="v" :aria-label="'Velocidad ' + v" :class="{on:!paused&&speed===v}" @click="setSpeed(v)">{{v}}×</button>
+    </div>
+   </div>
+   <div class="conditions">
+     <component :is="weather[m.weather]" :size="23"/><span>{{Math.round(m.temperature)}}°<span class="celsius">C</span></span><small>{{temps[m.weather]}}</small>
+   </div>
+   <div class="group">
+    <button class="icon mute" :aria-label="enabled?'Silenciar':'Activar sonido'" @click="sound.toggle"><Volume2 v-if="enabled" :size="17"/><VolumeX v-else :size="17"/></button>
+    <button class="icon" aria-label="Menú de guardia" @click="open('menu')"><Menu :size="19"/></button>
+   </div>
+   <span class="progress"><i :style="{width:100*game.minute/story.duration+'%'}"></i></span>
+ </header>
+ <Operations :city="city" :story="story" :game="game" :metrics="m" :selected="selected" :layer="layer" :preview="forecast"
+  @act="act" @select="select" @close="selected=''" @list="open('list')" @resources="open('resources')" @show-atlas="open('atlas')" @change-layer="changeLayer" @locate="map?.frameRegion($event)"/>
+ <div class="notices" aria-live="polite">
+   <button v-if="paused" class="notice pause" @click="setSpeed()"><Play :size="13" fill="currentColor"/>En pausa · Reanudar</button>
+   <button v-if="alarm" class="notice alarm" @click="m.margin<0?open('list'):changeLayer('crew')"><TriangleAlert :size="15"/>{{alarm}} <ChevronRight :size="13"/></button>
+ </div>
+ <nav class="layers glass" aria-label="Capas del mapa">
+   <button v-for="mode in modes" :key="mode.id" :aria-pressed="layer===mode.id" :class="{current:layer===mode.id}" @click="changeLayer(mode.id)">
+    <component :is="mode.icon" :size="16"/>{{mode.label}}<i v-if="mode.id==='crew'&&faulty.length">{{faulty.length}}</i>
+   </button>
+ </nav>
+ <div class="quick">
+   <button class="icon" aria-label="Sectores" @click="open('list')"><List :size="17"/></button>
+   <button class="icon" aria-label="Historial de radio" @click="open('log')"><Radio :size="17"/></button>
+   <button v-if="layer==='places'" class="icon" aria-label="Índice de lugares" @click="open('atlas')"><MapPin :size="17"/></button>
+ </div>
+ <button v-if="last" :key="last.id" class="radio glass" :class="last.kind" aria-label="Abrir registro de radio" @click="open('log')">
+   <span class="broadcast"><component :is="icons[last.kind]" :size="21"/></span>
+   <span class="speech"><span><b>{{last.from}}</b><time>{{formatTime(story,last.minute)}}</time></span><span>{{last.text}}</span></span><ChevronRight :size="17"/>
+ </button>
+ </template>
+ <div v-if="warning" class="warning glass" role="alert"><Info :size="19"/>{{warning}}<button aria-label="Cerrar aviso" class="plain" @click="warning=''"><X :size="16"/></button></div>
+ <Dialogs :s="s" :landmarks="map?.atlas?.geo.landmarks||[]" @close="back" @show="open" @select="select" @place="showPlace" @home="home" @reset="start(false)"/>
+</div>
+</template>

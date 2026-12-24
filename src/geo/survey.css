@@ -1,0 +1,48 @@
+.survey-switch{
+ position:absolute;z-index:6;bottom:32px;left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;gap:3px;padding:5px;border-radius:10px;
+}
+.survey-switch button{white-space:nowrap;border-radius:6px;font-size:12px;font-weight:600;color:#cfdae6;padding:10px 15px}
+.survey-switch button[aria-pressed=true]{background:var(--gold);color:#0c1720}
+.survey-switch button[aria-pressed=false]:hover{background:#35556f50}
+.survey-pin,.survey-inner{pointer-events:auto;white-space:nowrap;background:#0c1a26f5;border:1px solid #cde9fa9c;font-size:13px;font-weight:670;padding:7px 12px;box-shadow:0 2px 10px #0007;border-radius:6px}
+.survey-pin:hover,.survey-pin.selected{border-color:var(--gold);color:var(--gold)}
+.survey-pin.numbered{color:white;width:30px;height:30px;border-radius:50%;font:500 12px var(--mono)}
+.survey-pin.numbered:hover,.survey-pin.numbered.selected{background:var(--gold);color:#0a1723}
+.survey-inner{pointer-events:none;border-color:#7cdde9;color:#a5fbf3;letter-spacing:.03em}
+.survey-note{position:absolute;top:88px;left:var(--hud);width:282px;padding:18px 19px;z-index:3}
+.survey-note .eyebrow{font-size:10px}
+.survey-note h3{font:700 26px/1.1 var(--display);margin:13px 0 7px}
+.survey-note p{font-size:13px;line-height:1.53;color:#c4d4df;margin-top:7px}
+.survey-note p b{color:#8ff4f4;font-weight:650}
+.survey-note a{margin-top:12px;color:#a0d1e8;display:block;font-size:11px;line-height:1.45}
+.survey-note .close{position:absolute;top:10px;right:10px}
+.survey-note .link{margin-top:15px}
+.exploring:has(.survey-switch) .explore-help{display:none}
+.exploring:has(.survey-note) .map-tools{z-index:4}
+.survey-road{background:#111c27e8;color:#ffe498;font-weight:500;font-size:11px}
+@media(max-width:1100px){
+ .exploring .coord{display:none}
+ .survey-note{width:232px;padding:15px}
+ .survey-note p{font-size:12px}
+ .survey-note .eyebrow{font-size:9px;letter-spacing:0}
+ .survey-note:not(.chosen){background:#0a1420cf;left:12px;top:72px;width:202px}
+ .survey-note:not(.chosen) h3{font-size:21px;margin:6px 0}
+ .survey-note:not(.chosen) p{display:none}
+}
+@media(max-width:760px){
+ .survey-switch{bottom:25px}
+ .survey-switch button{padding:9px 12px;font-size:11px}
+ .survey-note,.survey-note:not(.chosen){top:auto;left:12px;right:12px;bottom:83px;width:auto;max-width:440px;margin:auto;padding:12px 15px;max-height:30dvh;overflow:auto}
+ .survey-note:not(.chosen){max-width:276px;text-align:center;pointer-events:none}
+ .survey-note h3{font-size:19px;margin:0 0 5px}
+ .survey-note .eyebrow,.survey-note:not(.chosen) .eyebrow,.survey-note .link,.exploring .scale-mark{display:none}
+ .survey-note p,.survey-note:not(.chosen) p{font-size:11px;line-height:1.4;margin-top:5px}
+ .survey-note:not(.chosen) h3{font:600 12px Inter,sans-serif;margin:0}
+ .survey-note .close{top:6px}
+ .survey-note a{font-size:10px;margin-top:4px;pointer-events:auto}
+ .survey-pin,.survey-inner{font-size:10px;padding:5px}
+ .survey-pin.numbered{width:21px;height:21px;font-size:9px}
+ .survey-road{font-size:8.5px;letter-spacing:0}
+ .exploring:has(.survey-note) .map-tools{top:75px;bottom:auto}
+}

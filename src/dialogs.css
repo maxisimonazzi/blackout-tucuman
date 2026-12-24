@@ -1,0 +1,346 @@
+/* Ventanas de la central. El navegador gestiona el foco y la capa modal. */
+.bo-dialog {
+  --sheet-width: 570px;
+  --space: 25px;
+  --tone: #101c27;
+  --soft: rgba(157, 197, 220, .075);
+  --shade: #c7d2db;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  margin: auto;
+  width: min(var(--sheet-width), calc(100vw - 32px));
+  max-width: none;
+  height: fit-content;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  padding: 0;
+  color: var(--text);
+  border: 1px solid rgba(171, 202, 225, .22);
+  border-radius: 15px;
+  background: var(--tone);
+  box-shadow: 0 24px 100px #01070cbd, 0 6px 25px #01070c7a, inset 0 1px 0 #ffffff0d;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.45;
+  color-scheme: dark;
+}
+.bo-dialog:not([open]) { display: none }
+.bo-dialog.bo-menu, .bo-dialog.bo-options, .bo-dialog.bo-reset { --sheet-width: 438px }
+.bo-dialog.bo-report { --sheet-width: 630px }
+.bo-replay-nav { display:flex;align-items:stretch;gap:3px;background:#09141f;padding:4px;border-radius:8px;margin-bottom:13px }
+.bo-replay-nav button { flex:1 0 auto;border-radius:5px;font-size:12px;font-weight:600;color:var(--shade);min-height:32px;padding:3px 6px }
+.bo-replay-nav button[aria-pressed=true] { color:var(--gold);background:#293c4b }
+.bo-replay-nav button[aria-pressed=false]:hover { color:var(--gold) }
+@media(max-width:380px){.bo-replay-nav button {font-size:11px}}
+.bo-dialog::backdrop { background: rgba(2, 8, 15, .72); backdrop-filter: blur(4px) }
+.bo-dialog[open]:not(.bo-calm) { animation: bo-appear .16s ease-out }
+@keyframes bo-appear { from { opacity: 0; transform: translateY(7px) } }
+.bo-dialog .bo-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 36px);
+  max-height: calc(100dvh - 36px);
+  background: linear-gradient(110deg, #20314155 0, transparent 40%);
+}
+.bo-dialog .bo-scroll {
+  padding: 0 var(--space) var(--space);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #516375 transparent;
+  min-height: 0;
+}
+.bo-dialog :is(h2,h3,p,dl,dt,dd,article) { margin: 0 }
+.bo-dialog svg { flex: none; stroke-width: 1.85 }
+.bo-dialog button:not(.gold,.icon,.bo-tab) {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  font-size: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  line-height: 1.4;
+  transition: background-color .13s, color .13s, border-color .13s;
+}
+.bo-dialog :is(button,a):focus-visible { outline: 2px solid var(--gold); outline-offset: -2px }
+.bo-dialog a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #9eaebb9c }
+.bo-dialog a:hover { color: var(--gold) }
+.bo-dialog .bo-head { flex: none; position: relative; padding: var(--space); padding-bottom: 18px }
+.bo-dialog .bo-head h2 {
+  color: var(--text);
+  font: 700 clamp(29px, 4.5vw, 36px)/1.08 var(--display);
+  letter-spacing: .01em;
+  padding-right: 31px;
+  margin-top: 6px;
+  text-transform: uppercase;
+  outline: none;
+}
+.bo-dialog .bo-dismiss { position: absolute; right: 16px; top: 17px }
+.bo-dialog .bo-label, .bo-dialog .bo-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font: 500 11px/1.45 var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.bo-dialog .bo-kicker { color: var(--gold); padding-right: 36px }
+.bo-dialog .bo-kicker time { border-left: 1px solid #63717e; padding-left: 10px; color: var(--muted) }
+.bo-dialog .bo-lead { color: #d8e2e9; line-height: 1.6; text-wrap: pretty }
+.bo-dialog .bo-caption { color: var(--shade); font-size: 13px; line-height: 1.55 }
+.bo-dialog .bo-full { width: 100%; margin-top: 20px }
+.bo-dialog .bo-actions { display: flex; gap: 10px; margin-top: 20px }
+.bo-dialog .bo-actions button { justify-content: center; flex: 1; min-height: 44px; gap: 8px }
+.bo-dialog button.bo-secondary { border: 1px solid #435461; font-weight: 600; border-radius: 8px }
+.bo-dialog button.bo-secondary:hover { border-color: var(--muted); background: var(--soft) }
+
+/* Decisiones por radio */
+.bo-dialog.bo-decision { border-top-color: var(--gold) }
+.bo-decision .bo-head { background: radial-gradient(ellipse at top right,#ffcb3815,transparent 65%) }
+.bo-decision .bo-head h2 { padding-right: 0 }
+.bo-dialog .bo-readings {
+  display: grid;
+  grid-template-columns: 1.25fr repeat(3, 1fr);
+  padding-block: 14px;
+  margin: 20px 0;
+  border-block: 1px solid var(--line);
+  gap: 12px;
+}
+.bo-readings span { display: flex; align-items: center; gap: 5px; font-weight: 520; font-size: 12px; color: var(--muted) }
+.bo-readings b { display: block; font: 500 15px/1.3 var(--mono); margin-top: 6px; white-space: nowrap }
+.bo-dialog .bo-warn :is(b,strong,h3 span,svg) { color: var(--red) }
+.bo-dialog .bo-choices { display: grid; gap: 9px; margin-top: 12px }
+.bo-dialog button.bo-answer {
+  width: 100%;
+  gap: 14px;
+  padding: 16px 15px;
+  border: 1px solid #425360;
+  border-radius: 9px;
+  background: var(--soft);
+}
+.bo-dialog button.bo-answer :is(.bo-letter,svg) { color: var(--gold) }
+.bo-answer svg { margin-left: auto }
+.bo-answer .bo-letter { min-width: 27px; line-height: 27px; border: 1px solid #ffcb3866; border-radius: 6px; font: 500 15px/27px var(--mono); text-align: center }
+.bo-dialog button.bo-answer:hover, .bo-dialog button.bo-answer:focus-visible { background: #ffcb3810; border-color: var(--gold) }
+.bo-answer strong { display: block; font-size: 15px; font-weight: 670 }
+.bo-dialog .bo-answer small { display: block; font-size: 12.5px; line-height: 1.45; margin-top: 3px; color: var(--shade) }
+.bo-dialog .bo-answer .bo-estimate { color: var(--muted); font: 400 11.5px/1.5 var(--mono) }
+
+/* Manual, créditos y menú */
+.bo-dialog .bo-guide {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 13px;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.bo-guide > svg { color: var(--gold); margin-top: 1px }
+.bo-guide h3 { font-size: 14px; line-height: 1.45; font-weight: 650; letter-spacing: -.01em }
+.bo-dialog .bo-guide p { font-size: 13px; line-height: 1.55; color: var(--shade); margin-top: 4px }
+.bo-dialog .bo-guide p[lang] { color: var(--muted); font-size: 12px }
+.bo-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 15px; margin-top: 21px; padding-top: 18px; border-top: 1px solid var(--line) }
+.bo-keys span { font-size: 12px; display: flex; align-items: center; gap: 9px; color: var(--shade) }
+.bo-keys kbd {
+  display: inline-block;
+  min-width: 56px;
+  text-align: center;
+  color: var(--text);
+  padding: 3px 7px;
+  background: var(--soft);
+  box-shadow: 0 1px #ffffff3b;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: 500 11px/1.4 var(--mono);
+}
+.bo-dialog .bo-links button, .bo-dialog .bo-columns, .bo-dialog .bo-message {
+  width: 100%;
+  gap: 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 14px 3px;
+}
+.bo-dialog .bo-links button { font-weight: 575; min-height: 50px }
+.bo-links button svg:first-child { color: var(--muted) }
+.bo-links button svg:last-child, .bo-links .bo-switch { color: var(--muted); margin-left: auto }
+.bo-links button small { font-size: 12px; font-weight: 430; display: block; margin-top: 3px; color: var(--muted) }
+.bo-dialog .bo-links button:hover, .bo-dialog button.bo-columns:hover, .bo-dialog button.bo-message:hover { background: var(--soft) }
+.bo-dialog .bo-links button:hover svg, .bo-dialog button.bo-columns:hover svg { color: var(--gold) }
+.bo-links .bo-switch {
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 21px;
+  background: #455462;
+  border-radius: 20px;
+  padding: 3px;
+}
+.bo-switch::after { content: ''; display: block; width: 15px; height: 15px; border-radius: 50%; background: #e4edf5; transition: transform .15s }
+.bo-links button[aria-checked="true"] .bo-switch { background: var(--gold) }
+.bo-links button[aria-checked="true"] .bo-switch::after { background: #152331; transform: translateX(15px) }
+.bo-dialog .bo-atlas-items { margin-top: 10px }
+.bo-dialog .bo-atlas-items button { padding: 12px 6px }
+
+/* Radio, sectores y servicios */
+.bo-dialog .bo-message { display: flex; align-items: flex-start; gap: 12px; padding-block: 15px }
+.bo-dialog button.bo-message { align-items: flex-start }
+.bo-dialog .bo-label + .bo-message { margin-top: 14px }
+.bo-message > span { flex: 1 }
+.bo-message > svg { margin-top: 2px; color: var(--muted) }
+.bo-message.bo-msg-alert :is(svg,strong) { color: var(--red) }
+.bo-message.bo-msg-radio > svg { color: var(--gold) }
+.bo-message.bo-msg-success > svg { color: var(--green) }
+.bo-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 10px }
+.bo-meta time { color: var(--muted); font: 500 12px var(--mono) }
+.bo-meta strong { font-weight: 640; font-size: 13px }
+.bo-message .bo-body { display: block; font-size: 13px; line-height: 1.55; color: var(--shade); margin-top: 4px }
+.bo-dialog span.bo-goto, .bo-dialog button.bo-goto {
+  color: var(--gold);
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 560;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  margin-top: 7px;
+}
+.bo-dialog button.bo-goto { min-height: 31px; margin-top: 3px }
+.bo-dialog button.bo-goto:hover { text-decoration: underline; text-underline-offset: 4px }
+.bo-dialog .bo-columns, .bo-dialog button.bo-columns {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0,1fr) 100px 92px 18px;
+  gap: 12px;
+  font: 500 13px var(--mono);
+  padding-block: 10px;
+}
+.bo-columns > span:not(:first-child) { text-align: right; white-space: nowrap }
+.bo-columns .bo-short { display: none }
+.bo-columns strong { font: 620 14px/1.25 'Inter Variable',Inter,sans-serif; display: block }
+.bo-columns small { display: block; margin-top: 3px; color: var(--green); font-size: 11px }
+.bo-columns small.bo-off { color: var(--red) }
+.bo-columns small.bo-half { color: var(--gold) }
+.bo-columns svg { color: var(--muted) }
+.bo-dialog .bo-column-labels {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  padding-top: 20px;
+  border-top: 0;
+}
+.bo-balance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px }
+.bo-balance strong { font: 500 22px var(--mono); color: var(--green) }
+.bo-dialog .bo-warning { color: var(--red); font-size: 13px; padding-top: 9px }
+.bo-dialog .bo-values { display: grid; gap: 9px; font-size: 13px; margin-top: 14px; color: var(--shade) }
+.bo-values > div { display: flex; gap: 15px; justify-content: space-between; align-items: baseline }
+.bo-values dt { display: inline-flex; gap: 8px; align-items: center }
+.bo-values dd { color: var(--text); font: 500 13px var(--mono); white-space: nowrap }
+.bo-resource h3 { display: flex; justify-content: space-between; gap: 12px }
+.bo-resource h3 span { font: 500 14px/1.4 var(--mono) }
+.bo-dialog progress { display: block; width: 100%; height: 5px; overflow: hidden; appearance: none; border: 0; border-radius: 5px; background-color: #2a3b49; --ink: var(--gold) }
+.bo-dialog progress::-webkit-progress-bar { background: #2a3b49 }
+.bo-dialog progress::-webkit-progress-value { background: var(--ink); border-radius: 5px }
+.bo-dialog progress::-moz-progress-bar { background: var(--ink); border-radius: 5px }
+.bo-resource progress { --ink: var(--green); margin-block: 8px }
+.bo-resource.bo-warn progress { --ink: var(--red) }
+
+/* La tapa del diario es la devolución narrativa de la guardia. */
+.bo-dialog .bo-paper {
+  background: repeating-linear-gradient(0deg, #32260905, #32260905 1px, transparent 1px, transparent 3px), #efe9d9;
+  color: #192326;
+  border-radius: 4px;
+  padding: 12px 18px 17px;
+  box-shadow: inset 0 0 40px #745e2118;
+}
+.bo-paper > div { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; flex-wrap: wrap; border-bottom: 3px double currentColor; padding-bottom: 6px }
+.bo-paper > div b { font: 700 italic 19px/1.1 Georgia,serif; letter-spacing: -.04em }
+.bo-paper > div span { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .08em }
+.bo-dialog .bo-paper h3 { font: 700 clamp(22px,3vw,28px)/1.08 Georgia,serif; letter-spacing: -.03em; margin: 10px 0 7px; text-wrap: balance }
+.bo-paper p { font: 400 15px/1.36 Georgia,serif }
+.bo-result { display: grid; grid-template-columns: 134px 1fr; gap: 24px; align-items: center; padding-block: 21px; border-bottom: 1px solid var(--line) }
+.bo-grade { display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center }
+.bo-grade > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 102px;
+  height: 102px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--tone) 89%, transparent 91%), conic-gradient(var(--gold) var(--arc), #354554 0);
+}
+.bo-grade strong { font: 700 47px/.96 var(--display); font-variant-numeric: tabular-nums; color: var(--text) }
+.bo-grade > span { display: flex; align-items: center; gap: 6px; color: var(--gold); font-size: 12px; font-weight: 620 }
+.bo-grade > div span, .bo-grade small { color: var(--muted); font: 500 11px var(--mono); text-transform: uppercase }
+.bo-breakdown { display: grid; gap: 10px }
+.bo-breakdown > div { display: grid; align-items: center; grid-template-columns: minmax(122px,1fr) 1fr 53px; gap: 12px; font-size: 12px; color: var(--shade) }
+.bo-breakdown b { text-align: right; font: 500 12px var(--mono); white-space: nowrap; color: var(--text) }
+.bo-summary svg { color: var(--muted) }
+
+@media (max-width: 560px) {
+  .bo-dialog { --space: 18px; width: calc(100vw - 20px); max-height: calc(100dvh - 22px); border-radius: 12px }
+  .bo-dialog .bo-sheet { max-height: calc(100dvh - 26px) }
+  .bo-dialog .bo-dismiss { right: 10px; top: 10px }
+  .bo-dialog .bo-head { padding-bottom: 14px }
+  .bo-dialog .bo-keys { grid-template-columns: 1fr 1fr; gap: 8px }
+  .bo-dialog .bo-keys span { font-size: 11px; gap: 6px }
+  .bo-dialog .bo-keys kbd { min-width: 41px; font-size: 10px; padding-inline: 4px }
+  .bo-dialog .bo-columns, .bo-dialog button.bo-columns { grid-template-columns: minmax(0,1fr) 71px 65px 13px; gap: 8px; font-size: 11px }
+  .bo-columns .bo-short { display: inline }
+  .bo-columns .bo-long { display: none }
+  .bo-columns strong { font-size: 13px }
+  .bo-dialog .bo-columns.bo-column-labels { font-size: 10px }
+  .bo-dialog .bo-values { font-size: 12px }
+  .bo-dialog .bo-values dd { font-size: 11px }
+  .bo-dialog .bo-actions button { font-size: 13px; padding-inline: 8px; gap: 5px }
+  .bo-dialog .bo-readings { grid-template-columns: 1fr 1fr; gap: 9px 17px; margin-block: 15px; padding-block: 11px }
+  .bo-dialog .bo-readings > div { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; flex-wrap: wrap }
+  .bo-dialog .bo-readings b { margin: 0; font-size: 12px }
+  .bo-dialog .bo-readings span { font-size: 11px }
+  .bo-dialog .bo-readings svg { display: none }
+  .bo-dialog button.bo-answer { padding: 13px 11px; gap: 10px }
+  .bo-answer strong { font-size: 14px }
+  .bo-dialog .bo-answer small { font-size: 12px }
+  .bo-dialog .bo-answer .bo-estimate { font-size: 11px }
+  .bo-dialog .bo-answer .bo-letter { min-width: 23px; font-size: 13px; line-height: 23px }
+  .bo-dialog .bo-letter + span { min-width: 0 }
+  .bo-dialog .bo-answer > svg { display: none }
+  .bo-dialog .bo-paper { padding: 11px 14px 13px }
+  .bo-paper > div span { font-size: 9px }
+  .bo-dialog .bo-result { grid-template-columns: 1fr; gap: 14px; padding-block: 15px }
+  .bo-grade { display: grid; grid-template-columns: auto 1fr; gap: 3px 15px; align-items: center; text-align: left }
+  .bo-grade > div { grid-row: span 2; width: 70px; height: 70px }
+  .bo-grade strong { font-size: 33px }
+  .bo-grade > span { align-self: end }
+  .bo-grade small { align-self: start }
+  .bo-grade small:nth-child(2) { align-self: center; grid-row: span 2 }
+  .bo-breakdown > div { grid-template-columns: minmax(108px,1fr) 1fr 50px; gap: 9px; font-size: 11px }
+  .bo-breakdown b { font-size: 11px }
+  .bo-breakdown { gap: 7px }
+}
+@media (max-width: 380px) {
+  .bo-dialog { --space: 14px }
+  .bo-dialog .bo-actions { flex-direction: column-reverse }
+  .bo-dialog .bo-readings span { font-size: 10px }
+  .bo-dialog .bo-keys { grid-template-columns: 1fr }
+  .bo-dialog .bo-columns, .bo-dialog button.bo-columns { gap: 6px; padding-inline: 0 }
+}
+@media (max-height: 450px) {
+  .bo-dialog .bo-head { padding: 12px var(--space) }
+  .bo-dialog .bo-head h2 { font-size: 24px; margin-top: 2px }
+  .bo-dialog .bo-dismiss { top: 9px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bo-dialog[open]:not(.bo-calm) { animation: none }
+  .bo-dialog button, .bo-switch::after { transition: none }
+}
