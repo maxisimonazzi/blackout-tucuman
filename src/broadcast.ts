@@ -35,6 +35,12 @@ export const broadcasts=[
     "text": "Se apagó la ciudad. Seguimos al aire con el grupo de emergencia. Beto, si nos estás escuchando allá en el sur, avisame cuando se prenda la primera ventana.",
     "file": "fm-6.mp3",
     "duration": 11.27
+  },
+  {
+    "title": "Hasta la próxima, Tucumán",
+    "text": "Son las seis de la mañana. Desde la vereda ya se ve el cerro. A quienes pasaron el verano de guardia, gracias por quedarse del otro lado. Esto fue FM del Parque. Hasta la próxima, Tucumán.",
+    "file": "fm-cierre.mp3",
+    "duration": 17.5
   }
 ]
 let context:AudioContext|undefined

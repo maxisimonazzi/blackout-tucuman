@@ -25,6 +25,7 @@
     "src/**/*.ts",
     "src/**/*.vue",
     "tests/**/*.ts",
+    "tools/balance.ts",
     "vite.config.ts"
   ]
 }

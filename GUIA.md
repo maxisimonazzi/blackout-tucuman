@@ -1,11 +1,11 @@
 # BLACKOUT · ¿A vos ya te volvió?
 
-**Guía principal de diseño y desarrollo · Edición Tucumán · v3.1 · Del tablero a la vereda**  
+**Guía principal de diseño y desarrollo · Edición Tucumán · v4.0 · Un verano entero**
 **Ciudad** San Miguel de Tucumán y Yerba Buena · **Campaña** Seis guardias · **Formato** Juego web individual, en español rioplatense, con pausa y guardado local.
 
 > «Acá en la otra vereda volvió. En esta cuadra todavía estamos a oscuras».
 
-Quien reciba este documento tiene que poder explicar una partida, programar sus reglas y decidir si un cambio ayuda al juego. Las secciones 1 a 13 explican el juego base y la primera guardia. Las secciones 14 a 19 presentan la campaña. Las secciones 20 a 26 definen la tercera edición y tienen prioridad si algo cambia. Las cifras del escenario sirven para jugar. El juego no representa el funcionamiento efectivo de empresas, instalaciones ni personas reales.
+Quien reciba este documento tiene que poder explicar una partida, programar sus reglas y decidir si un cambio ayuda al juego. Las secciones 1 a 13 explican el juego base y la primera guardia. Las secciones 14 a 19 presentan la campaña. Las secciones 20 a 26 definen la tercera edición. **Las secciones 27 a 32 describen la v4.0 y tienen prioridad sobre las versiones anteriores.** Las cifras del escenario sirven para jugar. El juego no representa el funcionamiento efectivo de empresas, instalaciones ni personas reales.
 
 ## 1. El papel del jugador
 
@@ -325,3 +325,55 @@ En enero de 2022 la Defensoría pidió ayuda para [medir la duración de los cor
 Para las preguntas sobre boletas se consultaron [la explicación de los aumentos residenciales de 2026](https://www.lagaceta.com.ar/nota/amp/1148652/economia/pregunta-se-hacen-tucumanos-llego-mas-cara-boleta-luz-pasara-tarifas-proximos-meses.html) y [la bonificación de diciembre para hogares alcanzados por el subsidio](https://www.lagaceta.com.ar/nota/amp/1165135/economia/diciembre-llega-alivio-factura-luz-para-miles-tucumanos-75porciento-costo-energia-estara-subsidiado.html). El [ERSEPT](https://ersept.gob.ar/el-ersept-gestiona-ante-nacion-nuevos-beneficios-energeticos-para-tucuman/) identifica a su titular como interventor. El cruce por [la interrupción del bombeo de agua](https://www.primerafuente.com.ar/noticias/134280/apagon-tucuman-sat-culpo-edet-empresa-se-desligo) y [la sensación térmica registrada el 23 de diciembre](https://www.contextotucuman.com/nota/432288/tucuman-supero-los-50-grados-de-sensacion-termica-mientras-seguia-el-apagon-en-el-noa.html) inspiran dos historias distintas del mismo día.
 
 Los detalles de implementación de esta edición están en [Calle](docs/CALLE.md), [Familia](docs/FAMILIA.md), [Cuadrillas](docs/CUADRILLAS.md), [Crisis](docs/CRISIS.md) y [Teléfono y prensa](docs/TELEFONO.md). Las reglas y la migración se explican en [Motor](docs/MOTOR.md).
+
+## 27. Versión 4.0 · Un verano entero
+
+La edición 4.0 conserva las seis historias, el modo simple, el avanzado y el guardado por capítulo. Las secciones 27 a 32 precisan la experiencia de principio a fin. El juego se abre con doble clic y funciona sin conexión. La partida empieza en el área metropolitana. Los aportes de fuera del mapa se explican en el despacho, sin agrandar los polígonos urbanos.
+
+## 28. Misiones y estrellas
+
+Antes del turno, la ficha de campaña anuncia un objetivo. En el tablero hay que poder consultar su estado, su plazo y el motivo del resultado. Al cierre se otorga una estrella por completar el turno, otra por resolver la misión y la tercera por cumplir ambas condiciones y entregar la red con servicio pleno y al menos 85 puntos. La mejor cantidad de estrellas se conserva al repetir. El resultado más reciente sigue determinando el relevo. Se permite entrar a cualquier guardia.
+
+| Guardia | Misión | Cómo se comprueba |
+| --- | --- | --- |
+| La guardia de diciembre | La siesta de las 14:25 | Atravesar la primera restricción hasta la recuperación de las 15:48 sin disparos automáticos. Un disparo posterior no borra el logro. |
+| Navidad a oscuras | El brindis | Llegar a las 00:00 con al menos 90 % de los usuarios con servicio. Vale el suministro efectivo, incluida la mitad atendida en modo limitado. El resultado queda fijado al pasar la medianoche. |
+| El cerro desapareció | Después de la lluvia | Reparar las averías de sector y entregar los siete sectores con luz plena al terminar la guardia. |
+| El partido del año | Hasta el silbato | Evitar el apagón total y sostener la reserva del hospital por encima de cero durante el partido, de 19:00 a 20:45. |
+| La madrugada | La última cuadra | Despachar la inspección del aviso de Lili, verificarlo y resolver el daño si lo hay. Una revisión sin daño también cuenta. |
+| BLACKOUT | Antes del amanecer | Llegar al relevo de las 06:00 con los siete sectores en servicio pleno y sin déficit. |
+
+Con **G** se abre la misión y se pausa el reloj. Una partida guardada durante una prueba conserva su avance. Los informes anteriores se conservan sin inventar logros históricos. Los resultados se evalúan con el reloj de la simulación y el estado del motor. Si se dan dos órdenes sobre el mismo sector en pausa, solo la última consume tiempo. En Navidad llega un cupo extra de 90 MW a las 23:42, vigente hasta las 00:16. Hace posible preparar el brindis y absorber el pico de arranque. El juego calcula la cobertura al terminar el minuto anterior a las doce.
+
+## 29. Origen de la energía
+
+En Simple y Avanzado, **E** abre el esquema de aportes a San Miguel y Yerba Buena. El enlace de El Bracho reúne la generación térmica de ese complejo y la potencia que llega de la red nacional. Ese subtotal ya está incluido en el cupo regional, junto con Independencia, Escaba, El Cadillal y Pueblo Viejo. El clima modifica el reparto entre las fuentes. El cupo total de base depende del episodio, la dificultad y la semilla. Los apoyos, los acuerdos temporales y el grupo local avanzado modifican el margen de la guardia. Los valores durante la partida son ficticios. Los nombres reales sitúan la historia y las conexiones de juego son abstractas.
+
+**Reserva hidroeléctrica.** El despacho puede solicitar un único refuerzo de 5 MWh por guardia cuando las condiciones de la red lo permiten. Se elige entre 15 MW por 20 minutos para enfrentar el pico de reconexión y 5 MW por 60 minutos para sostener un sector. Mostrar el efecto previsto, la disponibilidad, el vencimiento y el motivo de los bloqueos. No puede usarse para restituir el primer enlace durante el apagón. Pausar, guardar o recargar no repone el cupo. El grupo a combustible sigue siendo otro recurso.
+
+Las referencias de escala son [YPF Luz](https://www.ypfluz.com/Noticias/NoticiaCompleta/141), el [IDEP Tucumán](https://idep.gov.ar/guia-de-oferta-exportable/perfil-exportador-de-tucuman/infraestructura-energetica/), la [Central Independencia](https://www.albanesi.com.ar/en_central_termica_independencia.php) e [Hidroeléctrica Tucumán](https://hidrotuc.com.ar/info_esc.html). Sobre Escaba, la concesionaria publica 24 MW y la [ficha nacional](https://www.argentina.gob.ar/node/147875) informa 18 MW. No se interpreta ninguna cifra como una garantía de entrega. El [apagón del 23 de diciembre](https://www.lagaceta.com.ar/nota/1168206/sociedad/masivo-corte-luz-afecta-tucuman-otras-provincias-noa-se-sabe-situacion.html) aporta contexto para la ficción.
+
+## 30. BLACKOUT · La caída de El Bracho
+
+El 14 de febrero a las 20:00 la ciudad queda a oscuras. En la ficción falla el enlace regional de El Bracho. Vero explica por qué queda generación fuera del área que todavía no se puede aprovechar. El primer cupo llega a las 20:12. Hay que reconstruir el servicio por etapas y sostener las reservas del Norte y del Oeste. La tormenta y una segunda reducción obligan a revisar las prioridades. El relevo es a las 06:00.
+
+En Simple las órdenes de reposición esperan el primer cupo. En Avanzado se puede usar el grupo local si cubre toda la carga de su rama incluido el arranque. No se puede retirar ese apoyo mientras deje usuarios encendidos sin respaldo. El panel de misión sigue el cupo de la región y el porcentaje de suministro en el Norte y el Oeste. Vero adapta sus consejos según las averías, las restricciones y las decisiones tomadas.
+
+La pantalla distingue la espera del enlace, la reposición parcial, la recaída y la entrega final. Después de la segunda restricción, al estabilizar los siete sectores a pleno, se encienden las luces en cadena y aplauden los vecinos. El festejo respeta los controles de sonido y movimiento. Si todavía falta alguna zona, el cierre refleja las pendientes. El resultado queda fijado al amanecer.
+
+## 31. Práctica y despedida
+
+**Práctica con Vero.** Desde el inicio se ofrece una guardia optativa de unos tres minutos. El jugador reconoce la diferencia entre consumo y disponibilidad, limita carga, despacha una cuadrilla, espera la reparación y recupera el servicio en etapas para evitar el pico de arranque. Recibe indicaciones concretas en cada paso. La práctica se puede abandonar y repetir sin tocar las partidas, las notas ni las estrellas.
+
+**Fin del verano.** Al completar las seis guardias se abre una despedida que también se puede volver a ver en Campaña. El cuaderno de Lili, los titulares de las tres redacciones, el último parte de FM del Parque y el grupo de Mamá y Fede cuentan cómo se vivieron las decisiones. Cinco desenlaces posibles distinguen la gestión excelente, la respuesta institucional, la espera de Yerba Buena, el sacrificio de la cuadra familiar y la crisis general. Cada uno se apoya en resultados medidos. Cuando falta un dato en una partida anterior, se usa un texto que no lo dé por hecho.
+
+Campaña suma las mejores estrellas por episodio. El relato toma el informe más reciente de cada uno. Lograr las 18 estrellas en esos seis informes da prioridad al desenlace de campaña perfecta. El final se puede volver a leer sin gastar recursos ni generar un turno nuevo.
+
+## 32. Pruebas de cierre
+
+- Recorrer las seis misiones en las tres dificultades y los dos modos. Comparar un turno activo con otro sin intervención. Revisar en especial las averías que pueden coincidir con el brindis, la carga de arranque y la segunda restricción del capítulo final.
+- Comprobar los minutos anteriores y posteriores a cada hito, el guardado durante una misión, el vencimiento del refuerzo y la protección del mejor resultado.
+- Verificar que practicar, volver a leer el final y cambiar de diario no alteren el reloj ni el historial. Validar partidas anteriores, accesibilidad por teclado, pantallas pequeñas, movimiento reducido y silencio.
+- Recorrer la edición portátil y la web sin conexión. Distinguir el balance medido en simulaciones de lo que todavía merece una prueba con jugadores nuevos.
+
+Los detalles y resultados están en [Práctica con Vero](docs/PRACTICA.md), [Origen de la energía](docs/FUENTES.md), [Fin del verano](docs/FINAL.md) y [Balance y pruebas de la v4.0](docs/BALANCE.md). El último documento incluye el comando para reproducir las 720 guardias simuladas.

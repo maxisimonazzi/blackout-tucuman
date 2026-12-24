@@ -1,0 +1,79 @@
+.sub-actions .practice-open{gap:6px}
+.sub-actions .practice-open svg{color:var(--gold)}
+.practice-open span{font:500 10px var(--mono);background:#98b0ca1a;border-radius:4px;padding:3px 6px;color:#c1d6e8}
+.dispatch-strip{display:grid;grid-template-columns:1.12fr 1fr;gap:1px;border-top:1px solid var(--line);background:var(--line)}
+.dispatch-strip button{display:flex;justify-content:flex-start;align-items:center;gap:8px;background:#132434;color:var(--gold);min-width:0;padding:11px;text-align:left}
+.dispatch-strip button+button{color:#8ad7ff}
+.dispatch-strip button:hover{background:#1c3548}
+.dispatch-strip .won{color:var(--green)}
+.dispatch-strip .lost{color:#ff9e86}
+.dispatch-strip span{min-width:0;flex:1}
+.dispatch-strip b,.dispatch-strip small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.dispatch-strip b{font:670 12.5px/1.3 Inter,sans-serif}
+.dispatch-strip small{font:500 10.5px/1.5 Inter,sans-serif;color:#bfd0de;margin-top:2px}
+.dispatch-strip button>svg{flex:none}
+.dispatch-strip button>svg:last-child{color:#93a9bc}
+.season-task{display:flex;gap:11px;background:#192d3b;border:1px solid #86b2c72b;color:#ffd26a;border-radius:9px;padding:12px 13px;align-items:start;text-align:left;font-size:13px;line-height:1.35;margin:10px 0 13px}
+.season-task p{color:#e1edf7;font-size:12px;margin-top:3px;text-wrap:pretty}
+.season-task svg{flex:none;margin-top:2px}
+.season-task span{padding-left:10px;border-left:1px solid var(--line);font-size:10px;text-align:center;margin-left:auto;align-self:center;color:#cddfea}
+.season-task span b{display:block;white-space:nowrap;font:700 17px var(--display);color:var(--gold)}
+.season-replay{display:flex;align-items:center;justify-content:center;gap:9px;background:#ffd45d14;color:#ffda77;border:1px solid #fdd05d59;border-radius:8px;padding:11px 12px;font:650 13px Inter,sans-serif;margin:0 0 12px;width:100%}
+.season-replay:hover{background:#ffd45d26}
+.notices .notice.summer-lit{display:flex;align-items:center;gap:10px;background:#18352f;color:#fce3a1;border-color:#ffdf8d82;border-radius:12px;padding:9px 12px}
+.summer-lit b,.summer-lit small{display:block;text-align:left;line-height:1.35}
+.summer-lit small{font-size:11px;font-weight:500;color:#f1f1dd}
+@keyframes sunrise-glow{0%{box-shadow:0 0 0 0 #ffcd4c65}75%,100%{box-shadow:0 0 16px 17px transparent}}
+@keyframes lights-back{35%{box-shadow:0 0 10px 3px #ffcf63cc,0 0 34px 10px #ffd77d80;border-color:#fff5ad;background:#4b391e}}
+@media(prefers-reduced-motion:no-preference){
+ .shell:not(.calm) .summer-lit{animation:sunrise-glow 1.9s 3}
+ .shell.relit:not(.calm) .sector{animation:lights-back 1.8s ease-out}
+ .shell.relit:not(.calm) .sector:nth-of-type(2){animation-delay:.16s}
+ .shell.relit:not(.calm) .sector:nth-of-type(3){animation-delay:.32s}
+ .shell.relit:not(.calm) .sector:nth-of-type(4){animation-delay:.48s}
+ .shell.relit:not(.calm) .sector:nth-of-type(5){animation-delay:.64s}
+ .shell.relit:not(.calm) .sector:nth-of-type(6){animation-delay:.8s}
+ .shell.relit:not(.calm) .sector:nth-of-type(7){animation-delay:.96s}
+}
+@media(max-width:1150px){
+ .dispatch-strip button{padding:9px;gap:6px}
+ .dispatch-strip button>svg:last-child{display:none}
+}
+@media(max-width:760px){
+ .summer-lit+.notice.pause{display:none}
+ .cp-list .ep-copy .medals{gap:1px}
+ .cp-list .ep-copy .medals svg{width:10px;height:10px}
+ .cp-list button{padding:7px 5px}
+ .dispatch-strip{position:absolute;left:9px;right:9px;top:calc(var(--top) + 51px);border:1px solid var(--line);border-radius:0 0 9px 9px;overflow:hidden;z-index:4}
+ .dispatch-strip button{padding:0 9px;min-height:34px;gap:5px}
+ .dispatch-strip button>svg{width:14px}
+ .dispatch-strip span{display:flex;align-items:baseline;gap:6px}
+ .dispatch-strip b{font-size:11px;flex:none}
+ .dispatch-strip small{font-size:10px;margin-top:0}
+ .shell:has(.dispatch-strip) .overview{border-radius:9px 9px 0 0}
+ .shell:has(.dispatch-strip) .notices{top:calc(var(--top) + 92px)}
+ .shell:has(.dispatch-strip) .quick{top:calc(var(--top) + 130px)}
+ .shell:has(.dispatch-strip) .promise-flag{top:calc(var(--top) + 132px)}
+ .shell:has(.dispatch-strip):has(.notice.inspection) .promise-flag{top:calc(var(--top) + 162px)}
+ .season-task{padding:10px;gap:7px}
+ .season-task p{font-size:11.5px}
+ .season-task span{padding-left:7px}
+ .practice-open span{font-size:9px}
+}
+@media(max-width:370px){
+ .playing .sector{padding-inline:3px}
+ .playing .sector b{font-size:9px}
+ .dispatch-strip button{padding:0 6px;gap:4px}
+ .dispatch-strip small{font-size:9px}
+ .dispatch-strip span{gap:4px}
+ .dispatch-strip b{font-size:10px}
+ .titlebar .group{gap:5px}
+ .titlebar .icon{width:31px;height:31px}
+ .practice-open span{display:none}
+}
+@media(max-height:520px) and (max-width:760px){
+ .dispatch-strip{left:9px;right:auto;top:calc(var(--top) + 60px);border-radius:7px}
+ .dispatch-strip small{display:none}
+ .shell:has(.dispatch-strip) .notices{left:186px;top:calc(var(--top) + 60px)}
+ .shell:has(.dispatch-strip) .quick{top:calc(var(--top) + 94px)}
+}

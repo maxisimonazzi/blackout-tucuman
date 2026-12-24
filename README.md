@@ -1,4 +1,4 @@
-# BLACKOUT · Tucumán
+# BLACKOUT · Tucumán · v4.0
 
 **¿A vos ya te volvió?** Son las 13:30 del 23 de diciembre. Estás a cargo de la primera de seis guardias entre Yerba Buena y San Miguel de Tucumán. Tenés dos cuadrillas y una salida de refuerzo para siete sectores. Cuidá el agua y el hospital, escuchá a los vecinos y tratá de que los cortes no les toquen siempre a los mismos.
 
@@ -8,6 +8,10 @@ La [guía principal](GUIA.md) explica el argumento, las decisiones de diseño, l
 
 Abrí **[Jugar.html](Jugar.html)** con doble clic en una versión actual de Chrome o Edge. Podés llevarte ese archivo solo. Incluye la ciudad, el programa, los sonidos y las tipografías. Para jugar no hace falta instalar Node, levantar un servidor ni tener internet. El navegador puede guardar el turno y la mejor marca si tiene habilitado el almacenamiento local. Usá el mismo archivo en la misma ubicación y el mismo perfil de navegador para retomar tu guardia.
 
+- Si es tu primera vez, elegí **Práctica con Vero**. Lleva unos tres minutos. Podés repetirla desde el menú de la guardia. El reloj del turno, los puntos y las estrellas quedan intactos.
+- Cada guardia tiene una **Misión** opcional. Ganás una estrella por terminar, dos por lograr la misión y tres si además conseguís 85 puntos o más con todos los sectores a pleno. La campaña conserva las mejores marcas y llega a 18 estrellas.
+- Abrí **Energía** para ver el cupo provincial y pedir un único refuerzo de 5 MWh por turno. Elegí 15 MW durante 20 minutos para un pico o 5 MW durante una hora para sostener la carga. Revisá el margen previsto antes de confirmar.
+- Para jugar directamente el apagón, elegí **Campaña → 06 · BLACKOUT · La caída de El Bracho**. La primera entrega regional llega a las 20:12. Tenés hasta las 06:00 para devolver la luz a los siete sectores y estabilizar el margen.
 - **Explorar mapa → Sectores → Centro** encuadra las cuatro avenidas. La línea celeste discontinua delimita el microcentro. En YB Este se distingue Villa Marcos Paz.
 - **Distritos SMT** muestra los veinte distritos del Presupuesto Participativo de San Miguel. **Lugares** permite buscar los quince puntos de referencia desde el índice.
 - **Iniciar guardia** pone en marcha el reloj. Si el margen se vuelve negativo, pausá y seleccioná una zona. Podés reducir su consumo a la mitad o cortar. Mirá el margen previsto antes de reconectar.
@@ -22,11 +26,12 @@ Abrí **[Jugar.html](Jugar.html)** con doble clic en una versión actual de Chro
 - Si el suministro está cortado o limitado y el sector no tiene averías, podés **prometer luz en una hora**. Vale ocho puntos de confianza y tenés una oportunidad por guardia.
 - Cada episodio dura de 6 a 14 minutos a velocidad normal. Los seis suman 53 minutos a ×1 o 13 minutos y 15 segundos a ×4, más las pausas y las decisiones. El navegador conserva un avance por episodio. Al retomar, la guardia está en pausa.
 - Al terminar abrí **Repetición por sector**. Arrastrá el control o tocá reproducir para seguir los cortes, las reconexiones y los avisos de radio.
-- Con **Siguiente guardia** podés heredar las consecuencias del turno anterior. Para repetir una situación usá los mismos ajustes, la misma semilla y el mismo relevo. Completá las seis fechas y buscá **El cuaderno de Lili** en Campaña.
+- Con **Siguiente guardia** podés heredar las consecuencias del turno anterior. Para repetir una situación usá los mismos ajustes, la misma semilla y el mismo relevo. Al completar las seis fechas se abre uno de cinco desenlaces. En **Campaña → Ver el fin del verano** podés volver al cuaderno de Lili, las tapas, el cierre de FM y el chat familiar. La despedida refleja el último informe de cada fecha.
 
 | Control | Acción |
 | --- | --- |
 | Espacio · 1 · 2 · 4 | Pausar o reanudar · cambiar velocidad |
+| G · E | Misión de guardia · origen de la energía y reserva |
 | T · U | Teléfono · unifilar en modo avanzado |
 | F · V · C | La familia · ver la cuadra · tránsito y señal |
 | R · L | Registro de radio · lista de sectores |
@@ -48,6 +53,7 @@ El servidor de desarrollo escucha en [127.0.0.1:5182](http://127.0.0.1:5182). En
 | Comando | Resultado |
 | --- | --- |
 | `npm test` | Prueba el motor, los recorridos de la historia y las referencias del mapa. |
+| `npm run balance` | Compara dos estrategias en las seis fechas, los dos modos y las tres dificultades. Acepta semillas después de `--`. |
 | `npm run check` | Verifica tipos de TypeScript, Vue y las pruebas. |
 | `npm run build` | Regenera `dist/` y el archivo portátil `Jugar.html`. |
 | `npm run preview` | Sirve la compilación en [127.0.0.1:4182](http://127.0.0.1:4182). |
@@ -65,10 +71,11 @@ Para la edición web hay que servir el contenido de `dist/` en HTTP local o HTTP
 ## Documentación y atribuciones
 
 - [Motor y partidas guardadas](docs/MOTOR.md) · [Pruebas de geometría](tests/geography.test.ts).
+- [Práctica con Vero](docs/PRACTICA.md) · [Origen de la energía](docs/FUENTES.md) · [Fin del verano](docs/FINAL.md) · [Pruebas y balance](docs/BALANCE.md).
 - [Las seis historias y sus variantes](docs/HISTORIAS.md) · [Red avanzada y reclamos](docs/RED.md) · [Teléfono y radio](docs/TELEFONO.md).
 - [Vista de la cuadra](docs/CALLE.md) · [El grupo de la familia](docs/FAMILIA.md) · [Cuadrillas de guardia](docs/CUADRILLAS.md) · [Tránsito y señal](docs/CRISIS.md).
 - [Preparación del plano y fuentes de los límites](tools/geo/README.md) · [Relieve, edificios y tráfico](src/terrain/README.md).
 - [Datos cartográficos y atribución](public/geo/OSM.md) · [Licencias de las bibliotecas y tipografías](dist/LICENCIAS.txt).
-- El ambiente, el festejo de los vecinos y las seis aperturas de FM del Parque se generaron con Sound. Los avisos de la consola se sintetizan localmente. Las llamadas y los chats están escritos.
+- El ambiente, el festejo de los vecinos, las seis aperturas y la despedida de FM del Parque se generaron con Sound. Los avisos de la consola se sintetizan localmente. Las llamadas y los chats están escritos.
 
 La cartografía utiliza calles y contornos geográficos reales. La red eléctrica, las cifras, el personal y el relato son ficticios. Las luces y los edificios se dibujan como parte del juego.

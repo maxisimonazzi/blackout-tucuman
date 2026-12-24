@@ -12,6 +12,8 @@ import {episodes} from './content'
 import {labels,numberOf} from './campaign'
 import {cityMaps} from './geo'
 import Replay from './Replay.vue'
+import MissionPanel from './MissionPanel.vue'
+import {Flag,Waves,GraduationCap,Sunrise} from 'lucide-vue-next'
 import ClosingPress from './phone/ClosingPress.vue'
 import { formatTime } from './core'
 import { count, decimal, duration, signed, zoneMode } from './ui'
@@ -29,6 +31,7 @@ const emit = defineEmits<{
   home: []
   reset: []
   campaign: [index:number]
+  finale: []
 }>()
 const {
   engine, city, story, game, metrics: m, dialog, intro, stored, report, previousBest,
@@ -43,7 +46,7 @@ const replay = ref(false)
 const decision = computed(() => !intro.value ? game.value.decision : null)
 const view = computed(() => {
  const d=dialog.value
- return decision.value?'decision':(d==='phone'||d==='campaign'||d==='grid'||d==='street'||d==='crisis'||d==='family')?null:d
+ return decision.value?'decision':(d==='phone'||d==='campaign'||d==='grid'||d==='street'||d==='crisis'||d==='family'||d==='finale'||d==='training'||d==='generation')?null:d
 })
 const {chapter,run}=props.s
 const later=episodes[chapter+1]
@@ -60,6 +63,7 @@ const closing=computed(()=>{
  return name+' · «'+phrase+'»'
 })
 const titles = {
+  mission: 'Misión de guardia',
   help: 'Cómo jugar',
   menu: 'Menú de guardia',
   options: 'Ajustes',
@@ -73,6 +77,7 @@ const titles = {
   decision: '',
 }
 const symbols = {
+  mission: Flag,
   help: BookOpen, menu: Pause, options: Settings2, reset: RotateCcw, credits: Compass,
   log: Radio, report: Newspaper, atlas: MapPin, list: Layers3, resources: Activity, decision: AudioLines,
 }
@@ -101,6 +106,7 @@ const instructions = [
   { icon: HeartPulse, title: 'Cuidá el agua y el hospital', body: 'Revisá las reservas y repartí las restricciones. Cada minuto al 50 % equivale a medio minuto de corte. Las decisiones por radio detienen el reloj hasta que respondas.' },
 ]
 const keys = [
+  ['G','Misión'], ['E','Origen de la energía'],
   ['F', 'Familia'], ['V', 'Ver la cuadra'], ['C', 'Tránsito y señal'],
   ['Enter', 'Comenzar'], ['Espacio', 'Pausa o marcha'], ['1 · 2 · 4', 'Velocidad'],
   ['T', 'Teléfono'], ['U', 'Unifilar'], ['R', 'Radio'], ['L', 'Sectores'], ['M', 'Sonido'], ['Esc', 'Cerrar ventana'],
@@ -179,9 +185,16 @@ watch(view, sync, { flush: 'post' })
           <button class="gold bo-full" @click="dismiss">Entendido <ArrowRight :size="17" /></button>
         </template>
 
+        <template v-else-if="view==='mission'&&s.goal.value">
+          <MissionPanel :chapter="chapter" :goal="s.goal.value" :record="s.highest.value"/>
+          <button class="gold bo-full" @click="dismiss">Volver al tablero <ArrowRight :size="17"/></button>
+        </template>
         <template v-else-if="view === 'menu' || view === 'options'">
           <p v-if="!intro" class="current-turn">{{numberOf(chapter)}} · {{story.title}}<br>{{run.classic?'Edición original':labels[run.difficulty]+' · '+(run.advanced?'Avanzado':'Simple')+' · Semilla '+run.seed}}</p>
           <div class="bo-links">
+            <button v-if="!intro&&s.goal.value" @click="emit('show','mission')"><Flag :size="18"/><span>Misión de guardia<small>{{s.goal.value.title}}</small></span><ChevronRight :size="16"/></button>
+            <button v-if="!intro&&game.sources" @click="emit('show','generation')"><Waves :size="18"/><span>Origen de la energía<small>Aportes y reserva hidroeléctrica</small></span><ChevronRight :size="16"/></button>
+            <button @click="emit('show','training')"><GraduationCap :size="18"/><span>Práctica con Vero<small>3 min · Tu guardia sigue en pausa</small></span><ChevronRight :size="16"/></button>
             <button v-if="!intro&&game.family" @click="emit('show','family')"><MessagesSquare :size="18"/><span>La familia<small>Mamá, Fede y vos · Sur</small></span><ChevronRight :size="16"/></button>
             <button v-if="!intro&&game.crisis" @click="emit('show','crisis')"><Siren :size="18"/><span>Tránsito y señal<small>Cruces, antenas y desvíos</small></span><ChevronRight :size="16"/></button>
             <button v-if="!intro" @click="emit('show','phone')"><Smartphone :size="18"/><span>Teléfono de guardia<small>Vecinos, llamados, FM del Parque y noticias</small></span><ChevronRight :size="16"/></button>
@@ -297,6 +310,8 @@ watch(view, sync, { flush: 'post' })
           </div>
           <Replay v-if="replay" :game="game" :city="city" :story="story"/>
           <template v-else>
+          <MissionPanel v-if="s.goal.value" :chapter="chapter" :goal="s.goal.value" :stars="s.stars.value" :record="s.highest.value"/>
+          <button v-if="s.complete.value" class="season-replay" data-finale-open @click="emit('finale')"><Sunrise :size="18"/>Volver a ver el fin del verano <ChevronRight :size="15"/></button>
           <ClosingPress :s="s" :neighbor="closing"/>
           <div class="bo-result">
             <div class="bo-grade">

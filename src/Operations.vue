@@ -4,12 +4,14 @@ import { RadioTower, Smartphone, Network, Activity, ArrowLeft, ChevronRight, Cir
 import type {City,Game,Metrics,Command,Preview,Mode,Story} from './core'
 import {crewAvailable,formatTime} from './core'
 import Teams from './Teams.vue'
+import DispatchStrip from './DispatchStrip.vue'
+import type {Mission} from './missions'
 import {Siren,House,Eye} from 'lucide-vue-next'
 import {activeZones,travelDelay} from './core/crisis'
 import './teams.css'
 import {count,decimal,duration,zoneMode,signed,type Layer} from './ui'
-const props=defineProps<{city:City;story:Story;game:Game;metrics:Metrics;layer:Layer;selected:string;preview:(cmd:Command)=>Preview}>()
-const emit=defineEmits<{act:[cmd:Command];select:[id:string]; close:[];grid:[];phone:[];resources:[];list:[];showAtlas:[];changeLayer:[l:Layer];locate:[id:string];urban:[id?:string];family:[];street:[id:string]}>()
+const props=defineProps<{city:City;story:Story;game:Game;goal?:Mission;metrics:Metrics;layer:Layer;selected:string;preview:(cmd:Command)=>Preview}>()
+const emit=defineEmits<{act:[cmd:Command];select:[id:string]; close:[];grid:[];phone:[];resources:[];list:[];showAtlas:[];changeLayer:[l:Layer];locate:[id:string];urban:[id?:string];family:[];street:[id:string];mission:[];generation:[]}>()
 const trouble=computed(()=>activeZones(props.game))
 const road=computed(()=>props.game.crisis?.zones[props.selected])
 const delay=computed(()=>travelDelay(props.game,props.selected))
@@ -29,7 +31,8 @@ const titularCount=computed(()=>props.game.crews.filter(c=>!c.team?.limit&&crewA
 const reserveCount=computed(()=>props.metrics.freeCrews-titularCount.value)
 const roster=computed(()=>!!props.game.crews[0]?.team)
 const repairs=computed(()=>props.city.zones.filter(z=>props.game.zones[z.id].fault&&!props.metrics.zones[z.id].crew))
-const pct=computed(()=>props.metrics.available<=0?100:Math.round(props.metrics.load/props.metrics.available*100))
+const pct=computed(()=>props.metrics.available<=0?(props.metrics.load>0?100:0):Math.round(props.metrics.load/props.metrics.available*100))
+const waiting=computed(()=>props.goal?.recovery?.regional===0)
 const confirming=ref(false)
 const pledgeCmd=computed<Command>(()=>({type:'promise',zone:props.selected}))
 watch([()=>props.selected,()=>state.value?.mode],()=>confirming.value=false)
@@ -46,10 +49,10 @@ const overload=computed(()=>props.metrics.margin<0)
        <span class="eyebrow"><Activity :size="15"/>Estado de la red</span>
        <ChevronRight :size="16"/>
      </button>
-     <button class="compact-head" aria-label="Resumen de la red" @click="emit('resources')"><Activity :size="14"/><strong :class="{bad:overload}">{{signed(metrics.margin)}} MW</strong> de margen <ChevronRight :size="13"/></button>
-     <div :class="['power-line',{bad:overload}]">
+     <button class="compact-head" aria-label="Resumen de la red" @click="emit('resources')"><Activity :size="14"/><strong :class="{bad:overload||waiting}">{{signed(metrics.margin)}} MW</strong> de margen <ChevronRight :size="13"/></button>
+     <div :class="['power-line',{bad:overload||waiting}]">
        <span class="big">{{signed(metrics.margin)}} <small>MW</small></span>
-       <span class="power-state">{{overload?'Déficit':'Margen'}}</span>
+       <span class="power-state">{{overload?'Déficit':waiting?'Sin enlace':'Margen'}}</span>
      </div>
      <div class="gauge" :class="{hot:pct>=90,bad:overload}"><div :style="{width:Math.min(100,pct)+'%'}"></div></div>
      <div class="ends"><span>En uso <b>{{decimal(metrics.load)}}</b></span><span>Disponible <b>{{decimal(metrics.available)}} MW</b></span></div>
@@ -79,6 +82,7 @@ const overload=computed(()=>props.metrics.margin<0)
      <button v-for="s in repairs" class="list-row urgent" :key="s.id" @click="emit('select',s.id)"><TriangleAlert :size="15"/>{{s.name}}<ChevronRight :size="15"/></button>
    </div>
    <template v-else>
+     <DispatchStrip v-if="goal&&game.sources" :game="game" :goal="goal" @mission="emit('mission')" @generation="emit('generation')"/>
      <button v-if="game.crisis" class="list-row urban-shortcut" :class="{urgent:trouble}" aria-label="Tránsito y señal" title="Guardia urbana (C)" @click="emit('urban')"><Siren :size="17"/>Tránsito y señal <b>{{trouble?trouble+(trouble===1?' afectado':' afectados'):'Normal'}}</b><ChevronRight :size="16"/></button>
      <button v-if="game.grid" class="list-row" @click="emit('grid')"><Network :size="17"/>Unifilar <b>{{game.grid.fuel}} min de reserva</b><ChevronRight :size="16"/></button>
      <button class="list-row" @click="emit('list')"><ChartNoAxesColumn :size="17"/>Sectores <b>{{city.zones.length}}</b><ChevronRight :size="16"/></button>
@@ -142,7 +146,8 @@ const overload=computed(()=>props.metrics.margin<0)
        <b>{{signed(preview(choice(m.id)).deltaMW)}} MW</b><small>Quedan {{signed(preview(choice(m.id)).margin)}}</small>
       </span>
      </button>
-     <p v-if="state.mode!=='full'" class="explain">La previsión incluye el pico de arranque. Recuperá por etapas si falta margen.</p>
+     <p v-if="waiting" class="explain">El enlace vuelve a las {{goal?.recovery?.first}}. {{game.grid?'Hasta entonces solo podés conectar lo que cubra el grupo local en su rama.':'Esperá el primer cupo para reconectar.'}}</p>
+     <p v-else-if="state.mode!=='full'" class="explain">La previsión incluye el pico de arranque. Recuperá por etapas si falta margen.</p>
     </template>
     <div class="word" v-if="game.pledge?.zone===sector.id">
       <RadioTower :size="16"/> {{game.pledge.status==='pending'?'Prometiste luz plena a las '+formatTime(story,game.pledge.due):game.pledge.status==='kept'?'Promesa cumplida':'Promesa incumplida'}}

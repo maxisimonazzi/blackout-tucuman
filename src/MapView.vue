@@ -124,8 +124,8 @@ function fit(){
  const intro=props.intro&&!props.explore
  const compact=mobile.value
  const side=compact?0:(intro?Math.max(320,Math.min(w*.325,455)):props.intro?0:Math.max(300,Math.min(w*.255,342)))
- const right=compact?0:70
- const top=compact?(intro?38:props.intro?54:109):props.intro?60:82
+ const right=compact?(!props.intro&&!props.panel&&h<780?38:0):70
+ const top=compact?(intro?38:props.intro?54:props.game.sources&&!props.panel?146:109):props.intro?60:82
  const bottom=compact?(intro?h*.49:props.panel?h*.43:props.intro?42:173):intro?50:props.intro?30:116
  const height=h-top-bottom
  const width=w-side-right

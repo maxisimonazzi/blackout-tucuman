@@ -11,6 +11,19 @@ export interface HandOff {
   helped:boolean
   pledge?:'kept'|'missed'
   classic?:boolean
+  summary?: SummerRecord
+}
+export interface SummerRecord {
+  stars:number
+  offline:number
+  homeOutage:number
+  yerbaOutage:number
+  worstZone:string
+  hospitalMinutes:number
+  trips:number
+  familyTrust?:number
+  waterMinutes:number
+  trust:number
 }
 export interface Run {
   chapter:number
@@ -36,8 +49,19 @@ export const bestKey=(r:Run)=>'best.'+slot(r.chapter)+(r.classic?'':'.'+r.diffic
 const parse=(str:string|null)=>{try{return str?JSON.parse(str):null}catch{return null}}
 export const randomSeed=()=>Math.floor(Math.random()*900000)+100000
 export const recordKey=(i:number)=>'report.'+slot(i)
+export const starsKey=(i:number)=>'stars.'+slot(i)
+export function bestStars(i:number){
+  const value=Number(storageRead(starsKey(i)))
+  return Number.isInteger(value)&&value>=0&&value<=3 ? value : 0
+}
+function validSummary(s:SummerRecord){
+  return !!s&&typeof s.worstZone==='string'&&Number.isInteger(s.stars)&&s.stars>=0&&s.stars<=3
+    &&[s.offline,s.homeOutage,s.yerbaOutage,s.hospitalMinutes,s.trips,s.waterMinutes,s.trust].every(n=>Number.isFinite(n)&&n>=0)
+    &&s.trust<=100&&(s.familyTrust===undefined||Number.isFinite(s.familyTrust)&&s.familyTrust>=0&&s.familyTrust<=100)
+}
 function validHandoff(item:HandOff|null,chapter:number):item is HandOff{
   return !!item&&!!episodes[chapter]&&item.episode===storyId(chapter)&&Number.isInteger(item.score)&&item.score>=0&&item.score<=100
+    &&(item.summary===undefined||validSummary(item.summary))
     &&(item.pledge===undefined||item.pledge==='kept'||item.pledge==='missed')
     &&(item.classic===undefined||chapter===0&&item.classic===true)
     &&typeof item.helped==='boolean'&&!!item.choices&&typeof item.choices==='object'&&!Array.isArray(item.choices)
@@ -145,7 +169,7 @@ export function scenario(run:Run){
  const local=city.id==='tucuman'&&!run.classic
  const engine=createEngine(city,story,{
    advanced:run.advanced,claim,blackout:story.id==='blackout',
-   urban:local,family:local&&Object.hasOwn(familyStories,story.id),
+   sources:local,urban:local,family:local&&Object.hasOwn(familyStories,story.id),
    teams:local?tucumanTeams:undefined,
  })
  function fresh():Game{
@@ -159,10 +183,11 @@ export function scenario(run:Run){
  }
  return {city,story,forecast:pack.forecast,engine,fresh,claim}
 }
-export function finishRecord(game:Game,score:number,classic=false):HandOff{
+export function finishRecord(game:Game,score:number,classic=false,summary?:SummerRecord):HandOff{
  const result=game.pledge?.status
  return {
    episode:game.storyId,score,choices:{...game.choices},helped:['fixed','clear'].includes(game.claim?.status??''),
+   ...(summary?{summary}:{}),
    ...(result==='kept'||result==='missed'?{pledge:result}:{}),...(classic?{classic:true}:{})
  }
 }

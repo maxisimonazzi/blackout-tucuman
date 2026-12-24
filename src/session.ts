@@ -1,10 +1,12 @@
 import {computed,shallowRef,ref,onMounted,onUnmounted,watch} from 'vue'
 import type {Game,Command} from './core'
-import {scenario, key, bestKey, readSaved, finishRecord, forgetSave, recordKey, type Run} from './campaign'
+import {scenario, key, bestKey, readSaved, finishRecord, forgetSave, recordKey, type Run, type HandOff, completed, bestStars, starsKey} from './campaign'
+import {episodes} from './content'
+import {mission,starsFor,summerRecord} from './missions'
 import {soundSystem} from './sound'
 import {storageRead,storageWrite} from './ui'
 
-export type Dialog='help'|'menu'|'reset'|'credits'|'log'|'report'|'atlas'|'list'|'options'|'resources'|'campaign'|'phone'|'grid'|'street'|'crisis'|'family'
+export type Dialog='help'|'menu'|'reset'|'credits'|'log'|'report'|'atlas'|'list'|'options'|'resources'|'campaign'|'phone'|'grid'|'street'|'crisis'|'family'|'training'|'generation'|'mission'|'finale'
 export function session(run:Run){
  const {chapter}=run
  const {city,story,engine,forecast,fresh}=scenario(run)
@@ -18,6 +20,11 @@ export function session(run:Run){
  const savedMinute=saved?Number((()=>{try{return JSON.parse(saved.raw).minute}catch{return 0}})())||0:0
  const metrics=computed(()=>engine.metrics(game.value))
  const report=computed(()=>engine.report(game.value))
+ const goal=computed(()=>run.classic?undefined:mission(city,story,game.value,metrics.value))
+ const stars=computed(()=>starsFor(game.value,goal.value,report.value.score,metrics.value.offline))
+ const highest=ref(bestStars(chapter))
+ const history=shallowRef(episodes.map((_,i)=>completed(i)).filter((r):r is HandOff=>!!r))
+ const complete=computed(()=>history.value.length===episodes.length)
  const sound=soundSystem()
  const intro=ref(true), paused=ref(true), speed=ref(1), dialog=ref<Dialog|null>(null)
  const calm=ref(storageRead('calm')?storageRead('calm')==='yes':matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -42,9 +49,16 @@ export function session(run:Run){
    previousBest.value=best.value
    best.value=Math.max(best.value,report.value.score)
    storageWrite(bestKey(run),String(best.value))
-   storageWrite(recordKey(chapter),JSON.stringify(finishRecord(game.value,report.value.score,run.classic)))
+   const record=finishRecord(game.value,report.value.score,run.classic,goal.value?summerRecord(game.value,metrics.value,report.value,stars.value):undefined)
+   const previous=complete.value
+   history.value=[...history.value.filter(r=>r.episode!==record.episode),record]
+     .sort((a,b)=>episodes.findIndex(p=>p.story.id===a.episode)-episodes.findIndex(p=>p.story.id===b.episode))
+   highest.value=Math.max(stars.value,highest.value,bestStars(chapter))
+   if(!storageWrite(recordKey(chapter),JSON.stringify(record))||!storageWrite(starsKey(chapter),String(highest.value)))
+     warning.value='No se pudo guardar el cierre en este navegador.'
    forgetSave(chapter);stored.value=null;hasSave.value=false
-   dialog.value='report';sound.cue('done')
+   dialog.value=complete.value&&(!previous||chapter===episodes.length-1)?'finale':'report'
+   sound.cue('done')
  }
  function frame(){
    const now=performance.now(),dt=Math.min(1000,now-prev);prev=now
@@ -125,5 +139,5 @@ export function session(run:Run){
    document.removeEventListener('visibilitychange',visibility)
    window.removeEventListener('pagehide',save)
  })
- return {run,chapter,forecast,readId,hasSave,savedMinute,engine,city,story,game,metrics,report,stored,active,warning,sound,calm,intro,paused,speed,dialog,best,previousBest,last,timeText,cheerZone,play,toHome,act,setSpeed,save}
+ return {run,chapter,forecast,readId,hasSave,savedMinute,engine,city,story,game,metrics,report,goal,stars,highest,history,complete,stored,active,warning,sound,calm,intro,paused,speed,dialog,best,previousBest,last,timeText,cheerZone,play,toHome,act,setSpeed,save}
 }

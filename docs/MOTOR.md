@@ -9,6 +9,9 @@ La [guía principal](../GUIA.md) describe la experiencia de juego. Este document
 | [types.ts](../src/core/types.ts) | Contratos públicos para datos, guardado, órdenes y lecturas. |
 | [index.ts](../src/core/index.ts) | Ciclo de vida, reloj de simulación, eventos y validación de órdenes. |
 | [model.ts](../src/core/model.ts) | Curvas, potencias, arranques, tiempos de viaje y puntuación. |
+| [sources.ts](../src/core/sources.ts) | Condiciones del refuerzo hidráulico, aporte, vencimiento y lectura del cupo. |
+| [missions.ts](../src/missions.ts) | Objetivo por fecha, resultado de cada hito, estrellas y memoria del cierre. |
+| [finale/story.ts](../src/finale/story.ts) | Desenlace en función de los últimos informes del verano. |
 | [validation.ts](../src/core/validation.ts) | Compatibilidad de ciudad e historia y lectura de partidas. |
 | [city.ts](../src/content/tucuman/city.ts) | Los siete sectores ficticios del área urbana, sus perfiles, servicios y usuarios. |
 | [guardia.ts](../src/content/tucuman/guardia.ts) | La oferta, el clima, los mensajes, las averías, las decisiones y los titulares. |
@@ -29,7 +32,15 @@ const raw = engine.save(engine.step(start))
 const restored = scenario(run).engine.load(raw)
 ```
 
-El núcleo acepta `createEngine(city, story, {advanced, claim, blackout, teams, urban, family})`. El episodio final registra los cortes de arranque en el minuto cero, de modo que también aparecen en la repetición. La [referencia de red](RED.md) explica los comandos de red, inspección y promesa. Los desenlaces de una guardia alimentan el [relevo](HISTORIAS.md) y el cuaderno final.
+El núcleo acepta `createEngine(city, story, {advanced, claim, blackout, teams, urban, family, sources})`. El episodio final registra los cortes de arranque en el minuto cero, de modo que también aparecen en la repetición. La [referencia de red](RED.md) explica los comandos de red, inspección y promesa. Los desenlaces de una guardia alimentan el [relevo](HISTORIAS.md) y el cuaderno final.
+
+### Opciones de la cuarta edición
+
+La campaña de Tucumán activa `sources`. Los planes `peak` y `steady` se solicitan mediante `engine.order(game, {type:'hydro', plan:'peak'})`. El [despacho](FUENTES.md) suma el apoyo una sola vez. Si el episodio empieza en apagón y todavía no llegó el cupo, la previsión exige que el grupo local cubra cualquier demanda nueva, incluido el pico de arranque.
+
+Los mensajes registran disparos y cambios de disponibilidad del hospital en `incident`. Para recuperar partidas v3.1 se identifican los partes antiguos y, cuando se puede demostrar, el minuto en que volvió el respaldo. Se conservan la secuencia y los identificadores. Un guardado previo sin `sources` y sin pedidos recibe el cupo intacto.
+
+La clave de estrellas de cada episodio conserva la mejor marca. El campo opcional `summary` del informe contiene los datos de la última partida para el [epílogo](FINAL.md). Las partidas de la primera edición en modo clásico mantienen sus reglas. La [práctica](PRACTICA.md) usa una instancia independiente del motor. El [balance](BALANCE.md) detalla la reproducción automática de las seis fechas.
 
 ### Opciones de la tercera edición
 
@@ -103,7 +114,7 @@ Al iniciar una partida se procesan también los eventos del minuto cero. Una car
 factor de calor = acotar(1 + 0,014 × (temperatura − 28), 0,8, 1,35)
 demanda de zona = potencia base × perfil local × factor de calor
 potencia tomada = demanda × fracción atendida + pico
-potencia disponible = máximo(0, aporte regional + ajustes temporales)
+potencia disponible = máximo(0, aporte regional + ajustes temporales) + refuerzo hidráulico efectivo + inyección local
 margen = potencia disponible − suma de potencias tomadas
 ```
 
@@ -111,7 +122,7 @@ El modo `full` atiende el 100 %, `limited` el 50 % y `off` el 0 %. Una falla int
 
 El primer minuto en déficit suma una unidad de sobrecarga. Cada minuto con margen no negativo resta dos hasta llegar a cero. A los 20 minutos acumulados actúa la protección y el contador vuelve a cero. Se prioriza desconectar una zona sin servicios esenciales y con alta carga relativa al tiempo que ya estuvo privada de energía. Un corte de protección se revierte con una orden de suministro. Una avería requiere despacho y reparación antes de poder reconectar.
 
-Los ajustes temporales suman o restan MW de margen. El modelo abstrae tanto generación de emergencia como acuerdos de reducción de consumo mediante esa misma variable. La potencia tomada de un sector, la demanda solicitada y los usuarios con servicio son lecturas distintas.
+Los acuerdos temporales suman o restan MW de margen. La reserva hidráulica y el grupo de emergencia se contabilizan por separado. La inyección del grupo está limitada a la demanda de su rama. La potencia tomada por un sector, la demanda solicitada y los usuarios con servicio son lecturas distintas.
 
 ### Servicios y cuadrillas
 

@@ -9,7 +9,9 @@ Las seis historias transcurren en el mismo mapa, entre San Miguel de Tucumán y 
 | 03 · El cerro desapareció | 6 ene · 15:00–23:00 | Dos frentes de tormenta. Los viajes de base tardan un 18 % más, con redondeo hacia arriba. La lluvia y la tormenta los demoran todavía más. |
 | 04 · El partido del año | 17 ene · 17:00–00:00 | El clásico empieza a las 19:00 en el Monumental. Hay pantalla en La Ciudadela. Después del silbato la demanda se desplaza del Norte y el Oeste a las casas. |
 | 05 · La madrugada | 30 ene · 00:00–06:00 | Partes contradictorios, veredas a oscuras y viajes un 42 % más largos. En seis horas hay que resolver qué merece la atención de cada móvil. |
-| 06 · BLACKOUT | 14 feb · 20:00–06:00 | Los siete sectores arrancan apagados. El primer cupo llega a las 20:12. El suministro vuelve por orden del jugador y otro temporal pone a prueba las reservas. |
+| 06 · BLACKOUT · La caída de El Bracho | 14 feb · 20:00–06:00 | Los siete sectores arrancan apagados. El primer cupo llega a las 20:12. El suministro vuelve por orden del jugador y otro temporal pone a prueba las reservas. |
+
+Cada fecha incorpora una misión opcional y tres estrellas. La [guía principal](../GUIA.md) incluye los seis objetivos y sus plazos. En la [despedida](FINAL.md) importan los resultados y las decisiones de los últimos seis informes, uno por fecha.
 
 ## Quién llama
 
