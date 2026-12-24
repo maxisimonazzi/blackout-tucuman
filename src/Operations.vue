@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import {computed} from 'vue'
-import { Activity, ArrowLeft, ChevronRight, CircleGauge, Droplets, Hospital, MapPin, PowerOff, ShieldCheck, Smile, Users, Wrench, Zap, TriangleAlert, Truck, ChartNoAxesColumn, Clock3, X, BatteryCharging } from 'lucide-vue-next'
+import {computed,ref,watch} from 'vue'
+import { RadioTower, Smartphone, Network, Activity, ArrowLeft, ChevronRight, CircleGauge, Droplets, Hospital, MapPin, PowerOff, ShieldCheck, Smile, Users, Wrench, Zap, TriangleAlert, Truck, ChartNoAxesColumn, Clock3, X, BatteryCharging } from 'lucide-vue-next'
 import type {City,Game,Metrics,Command,Preview,Mode,Story} from './core'
 import {formatTime} from './core'
 import {count,decimal,duration,zoneMode,signed,type Layer} from './ui'
 const props=defineProps<{city:City;story:Story;game:Game;metrics:Metrics;layer:Layer;selected:string;preview:(cmd:Command)=>Preview}>()
-const emit=defineEmits<{act:[cmd:Command];select:[id:string]; close:[];resources:[];list:[];showAtlas:[];changeLayer:[l:Layer];locate:[id:string]}>()
+const emit=defineEmits<{act:[cmd:Command];select:[id:string]; close:[];grid:[];phone:[];resources:[];list:[];showAtlas:[];changeLayer:[l:Layer];locate:[id:string]}>()
 const sector=computed(()=>props.city.zones.find(z=>z.id===props.selected))
 const state=computed(()=>props.game.zones[props.selected])
 const zone=computed(()=>props.metrics.zones[props.selected])
@@ -22,6 +22,13 @@ const send=computed<Command>(()=>({type:'dispatch',zone:props.selected}))
 const dispatch=computed(()=>props.preview(send.value))
 const repairs=computed(()=>props.city.zones.filter(z=>props.game.zones[z.id].fault&&!props.metrics.zones[z.id].crew))
 const pct=computed(()=>props.metrics.available<=0?100:Math.round(props.metrics.load/props.metrics.available*100))
+const confirming=ref(false)
+const pledgeCmd=computed<Command>(()=>({type:'promise',zone:props.selected}))
+watch([()=>props.selected,()=>state.value?.mode],()=>confirming.value=false)
+const inspect={type:'inspect'} as const
+const report=computed(()=>props.game.claim)
+const isChecking=computed(()=>props.game.crews.find(c=>c.kind==='inspection'))
+const blocked=computed(()=>state.value?.mode==='off'&&props.game.grid?.branches[props.game.grid.routes[props.selected]]?.tripped)
 const overload=computed(()=>props.metrics.margin<0)
 </script>
 <template>
@@ -50,14 +57,16 @@ const overload=computed(()=>props.metrics.margin<0)
      <div class="panel-section"><b class="eyebrow"><Truck :size="16"/>Equipos en campo</b><button class="plain" aria-label="Cerrar cuadrillas" @click="emit('changeLayer','grid')"><X :size="17"/></button></div>
      <button v-for="c in game.crews" :key="c.id" :disabled="!c.zone" class="crew-row" @click="c.zone&&emit('select',c.zone)">
        <span class="truck"><Truck :size="17"/></span>
-       <span><b>Equipo {{String(c.id).padStart(2,'0')}}</b><small>{{c.zone?(c.arrive>game.minute?'En viaje · ':'Reparando · ')+mapping[c.zone]:'Disponible'}}</small></span>
+       <span><b>Equipo {{String(c.id).padStart(2,'0')}}</b><small>{{c.zone?(c.arrive>game.minute?'En viaje · ':c.kind==='inspection'&&game.claim?.status==='checking'?'Verificando · ':'Reparando · ')+mapping[c.zone]:'Disponible'}}</small></span>
        <strong v-if="c.zone">{{c.end-game.minute}} min</strong>
      </button>
      <div class="panel-section"><b class="eyebrow">Pendientes · {{repairs.length}}</b></div>
-     <p v-if="!repairs.length" class="quiet">No hay averías sin asignar.</p>
+     <button v-if="report?.status==='pending'" class="list-row urgent" @click="emit('select',report.zone)"><Smartphone :size="16"/>Reclamo · {{mapping[report.zone]}}<ChevronRight :size="15"/></button>
+     <p v-if="!repairs.length&&report?.status!=='pending'" class="quiet">No hay averías sin asignar.</p>
      <button v-for="s in repairs" class="list-row urgent" :key="s.id" @click="emit('select',s.id)"><TriangleAlert :size="15"/>{{s.name}}<ChevronRight :size="15"/></button>
    </div>
    <template v-else>
+     <button v-if="game.grid" class="list-row" @click="emit('grid')"><Network :size="17"/>Unifilar <b>{{game.grid.fuel}} min de reserva</b><ChevronRight :size="16"/></button>
      <button class="list-row" @click="emit('list')"><ChartNoAxesColumn :size="17"/>Sectores <b>{{city.zones.length}}</b><ChevronRight :size="16"/></button>
      <button class="list-row" @click="emit('changeLayer','crew')"><Truck :size="17"/>Cuadrillas <b :class="{bad:repairs.length}">{{metrics.freeCrews}}/{{city.crewCount}} libres</b><ChevronRight :size="16"/></button>
      <button v-if="layer==='places'" class="list-row" @click="emit('showAtlas')"><MapPin :size="16"/>Índice de lugares <ChevronRight :size="16"/></button>
@@ -72,6 +81,16 @@ const overload=computed(()=>props.metrics.margin<0)
    <div class="selected-data">
     <div class="sector-title"><h2>{{sector.name}}</h2><span class="flag" :class="[state.fault?'fault':state.mode]">{{zoneMode(game,sector.id)}}</span></div>
     <p>{{sector.description}}</p>
+    <div v-if="report&&report.zone===sector.id" class="cuadra">
+      <button class="cuadra-link" @click="emit('phone')"><Smartphone :size="15"/> {{report.from}} <ChevronRight :size="14"/></button>
+      <template v-if="report.status==='pending'">
+       <p>{{report.text}}</p>
+       <button class="gold" :disabled="!preview(inspect).ok" @click="emit('act',inspect)"><Truck :size="15"/>Verificar cuadra · {{preview(inspect).minutes}} min</button>
+       <small>{{preview(inspect).ok?'Si hay daño, la cuadrilla se queda a repararlo.':preview(inspect).reason}}</small>
+      </template>
+      <p v-else-if="isChecking">Equipo {{isChecking.id}} · {{report.status==='repairing'?'Reparando en la cuadra':isChecking.arrive>game.minute?'En camino':'Comprobando'}} · {{isChecking.end-game.minute}} min</p>
+      <p v-else>{{report.status==='clear'?'Se resolvió antes de llegar el equipo.':'El equipo reparó la falla puntual.'}} El sector está {{state.mode==='full'?'con luz':state.mode==='limited'?'al 50 %':'cortado'}}.</p>
+    </div>
     <div class="numbers"><span><Users :size="15"/>{{count(sector.users)}} usuarios</span><span><Clock3 :size="15"/>{{duration(state.outage)}} sin luz</span></div>
     <div class="double">
       <div><span>Demanda</span><b>{{decimal(zone.demand)}} MW</b></div>
@@ -83,6 +102,7 @@ const overload=computed(()=>props.metrics.margin<0)
     </div>
     <div v-if="zone.surgeMW>0.01" class="bonus"><Zap :size="13"/>Arranque incluido · +{{decimal(zone.surgeMW)}} MW</div>
     <div class="margin" :class="{bad:overload}"><Activity :size="16"/>Margen de la red <strong>{{signed(metrics.margin)}} MW</strong></div>
+    <button v-if="blocked" class="blocked-grid" @click="emit('grid')"><Network :size="16"/>Rearmá o transferí la estación desde el unifilar <ChevronRight :size="17"/></button>
     <div v-if="state.fault" class="fault-box">
       <h4><Wrench :size="16"/>Avería local</h4>
       <p>{{state.fault.job}}</p>
@@ -108,6 +128,16 @@ const overload=computed(()=>props.metrics.margin<0)
      </button>
      <p v-if="state.mode!=='full'" class="explain">La previsión incluye el pico de arranque. Recuperá por etapas si falta margen.</p>
     </template>
+    <div class="word" v-if="game.pledge?.zone===sector.id">
+      <RadioTower :size="16"/> {{game.pledge.status==='pending'?'Prometiste luz plena a las '+formatTime(story,game.pledge.due):game.pledge.status==='kept'?'Promesa cumplida':'Promesa incumplida'}}
+    </div>
+    <div class="word" v-else-if="!game.pledge&&preview(pledgeCmd).ok">
+     <button v-if="!confirming" @click="confirming=true"><RadioTower :size="16"/>Prometer luz en una hora <ChevronRight :size="14"/></button>
+     <template v-else>
+       <small>Una vez por guardia. Si a las {{formatTime(story,game.minute+60)}} hay luz plena, ganás 8 de confianza. Si no, perdés 8.</small>
+       <div><button class="plain" @click="confirming=false">Cancelar</button><button class="gold" @click="emit('act',pledgeCmd)">Salir al aire</button></div>
+     </template>
+    </div>
     <button class="link other" @click="emit('list')">Comparar sectores <ChevronRight :size="13"/></button>
    </div>
  </section>

@@ -1,11 +1,11 @@
 # BLACKOUT · ¿A vos ya te volvió?
 
-**Guía principal de diseño y desarrollo · Edición Tucumán · v1**  
-**Ciudad** San Miguel de Tucumán y Yerba Buena · **Historia** La guardia de diciembre · **Formato** Juego web individual, en español rioplatense, con pausa y guardado local.
+**Guía principal de diseño y desarrollo · Edición Tucumán · v2 · Campaña**  
+**Ciudad** San Miguel de Tucumán y Yerba Buena · **Campaña** Seis guardias · **Formato** Juego web individual, en español rioplatense, con pausa y guardado local.
 
 > «Acá en la otra vereda volvió. En esta cuadra todavía estamos a oscuras».
 
-Quien reciba este documento tiene que poder explicar una partida, programar sus reglas y decidir si un cambio ayuda al juego. La sección 12 distingue el alcance de la primera entrega de las ampliaciones posibles. Las cifras del escenario sirven para jugar. El juego no representa el funcionamiento efectivo de empresas, instalaciones ni personas reales.
+Quien reciba este documento tiene que poder explicar una partida, programar sus reglas y decidir si un cambio ayuda al juego. Las secciones 1 a 13 explican el juego base y la primera guardia. Las secciones 14 a 19 amplían sus reglas para la campaña y tienen prioridad si algo cambia. Las cifras del escenario sirven para jugar. El juego no representa el funcionamiento efectivo de empresas, instalaciones ni personas reales.
 
 ## 1. El papel del jugador
 
@@ -62,12 +62,13 @@ El guion condensa sucesos de varios días en una sola guardia. Los puntos de gir
 
 ## 4. Ritmo y controles
 
-Un turno tiene **840 minutos simulados**. A velocidad normal pasa un minuto de juego por segundo activo, unos 14 minutos sin contar pausas. Ofrecer pausa, ×1, ×2 y ×4. Una decisión pendiente, un diálogo de ayuda o la pérdida de visibilidad de la pestaña deben detener el avance. Volver de una pausa no puede consumir tiempo atrasado.
+La primera guardia tiene **840 minutos simulados**. A velocidad normal pasa un minuto de juego por segundo activo, unos 14 minutos sin contar pausas. Ofrecer pausa, ×1, ×2 y ×4. Una decisión pendiente, un diálogo de ayuda o la pérdida de visibilidad de la pestaña deben detener el avance. Volver de una pausa no puede consumir tiempo atrasado.
 
 - Arrastrar para mover el mapa. Rueda, gesto de pinza o botones para acercar y alejar. Un mando repone el encuadre de las dos ciudades.
 - Seleccionar una zona desde el plano o desde una lista accesible. El panel identifica su estado, usuarios, carga, costo de reconexión, servicio especial, tiempo sin luz y acciones disponibles.
 - Cambiar de vista para distinguir suministro, intervención de cuadrillas y puntos de referencia. Las capas no cambian el cálculo.
 - Espacio pausa o reanuda. Las teclas 1, 2 y 4 fijan la velocidad. Escape cierra la vista secundaria cuando se puede salir. Respetar el foco de botones y diálogos.
+- T abre el teléfono. U muestra el unifilar en avanzado. L abre los sectores y R, los últimos partes. M conmuta el sonido. Para ver el pronóstico, tocá el paisaje de la bandeja del teléfono.
 - Los cambios de operación se admiten en pausa para planificar. Ningún minuto avanza mientras se elige una respuesta narrativa. No ejecutar una orden bloqueada y explicar el motivo.
 
 ## 5. Reglas de energía y averías
@@ -149,17 +150,17 @@ Guardar versión del formato, ciudad, episodio, minuto, estado de las cuadrillas
 - Una prueba automática cubre déficit, protección, reconexión, despacho, reserva, puntuación y fin de turno. Otra usa datos distintos de los de Tucumán.
 - En el navegador se comprueban el inicio, la cámara, los modos, los controles, el guardado, el informe y una nueva partida. Verificar la pantalla de teléfono y el funcionamiento offline.
 
-## 12. Entrega inicial y evolución
+## 12. Juego base y evolución
 
 **Primera entrega.** Un episodio completo en la zona urbana de San Miguel y Yerba Buena. Siete sectores, dos cuadrillas, cambios de demanda y oferta, servicios, calor, tormenta, decisiones, mapa navegable con referencias, guardado y cierre.
 
 ### Funcionamiento de la versión jugable
 
-Abrir `Jugar.html` directamente en el navegador. El archivo contiene mapa, fuentes, gráficos, programa y sonido. La versión para servidor está en `dist/`. Cada ubicación guarda sus propios avances en el navegador. Iniciar una partida nueva reemplaza la anterior tras confirmar. La mejor guardia se conserva por episodio.
+Abrir `Jugar.html` directamente en el navegador. El archivo contiene mapa, fuentes, gráficos, programa y sonido. La versión para servidor está en `dist/`. Cada ubicación guarda sus propios avances en el navegador. Iniciar una partida nueva reemplaza la anterior tras confirmar. La mejor marca se conserva por episodio, dificultad y modo. Cada fecha tiene su propia partida en curso.
 
-Una guardia reúne cuatro decisiones de dos alternativas, seis averías y cuatro titulares posibles. El primer déficit detiene la simulación si el margen sigue negativo después de elegir. El modo limitado atiende al 50 %. La protección se dispara a los 20 minutos de sobrecarga acumulada. Cada minuto con margen recupera dos de ese contador. El pico máximo es del 25 % y cae a cero en 15 minutos. Tras reparar hay que dar la orden de reconexión. El puntaje y los usuarios pendientes determinan el titular del cierre.
+La primera guardia reúne cuatro decisiones de dos alternativas y cuatro titulares posibles. En campaña se sortean los horarios de averías y puede aparecer una adicional. El primer déficit detiene la simulación si el margen sigue negativo después de elegir. El modo limitado atiende al 50 %. La protección se dispara a los 20 minutos de sobrecarga acumulada. Cada minuto con margen recupera dos de ese contador. El pico máximo es del 25 % y cae a cero en 15 minutos. Tras reparar hay que dar la orden de reconexión. El puntaje y los usuarios pendientes determinan el titular del cierre.
 
-El mapa se dibuja con Canvas 2D y relieve sombreado. Las cuadras, las luces, el tránsito y el clima son una interpretación artística que cambia con la partida. Las voces de la ciudad llegan como mensajes escritos, con un ambiente de central y señales sonoras. En una zona abierta, **Ver límites** la encuadra sin detener la guardia. En el menú, **Explorar mapa → Sectores → Centro** permite identificar las avenidas sin presión de tiempo.
+El mapa se dibuja con Canvas 2D y relieve sombreado. Las cuadras, las luces, el tránsito y el clima son una interpretación artística que cambia con la partida. Las voces de la ciudad llegan como mensajes escritos, con ambiente de central, señales sonoras y una apertura de radio en audio por episodio. En una zona abierta, **Ver límites** la encuadra sin detener la guardia. En el menú, **Explorar mapa → Sectores → Centro** permite identificar las avenidas sin presión de tiempo.
 
 ### Relevo para quien continúe el proyecto
 
@@ -170,10 +171,77 @@ El mapa se dibuja con Canvas 2D y relieve sombreado. Las cuadras, las luces, el 
 
 **El turno visto desde cada sector.** En el informe, abrir **Repetición por sector**. Se puede recorrer minuto a minuto o reproducir el turno acelerado. Cada línea distingue suministro pleno, limitado y cortado. La radio muestra el último aviso de ese momento. El total de la derecha conserva el tiempo equivalente de corte de la guardia entera. Para comparar estrategias, revisar primero el tramo con más rojo, luego la duración de las restricciones del sector más postergado.
 
-**Ampliaciones independientes.** Campaña de varios veranos, inversiones, otras ciudades, parque de generación, radio con voces, edificios icónicos modelados individualmente y rutas de vehículos con tránsito. No son requisitos para terminar la primera guardia.
+**Fuera de alcance por ahora.** Inversiones plurianuales, otras ciudades, edificios icónicos modelados individualmente y recorridos físicos de vehículos de emergencia.
 
 ## 13. Referencias de contexto
 
 La cartografía de control son los planos provinciales de [San Miguel de Tucumán](https://rides.producciontucuman.gob.ar/wp-content/uploads/2025/05/Municipio-de-San-Miguel-de-Tucuman.pdf) y [Yerba Buena](https://rides.producciontucuman.gob.ar/wp-content/uploads/2025/05/Municipio-de-Yerba-Buena-Prov.-de-Tucuman.pdf). Los [distritos del Presupuesto Participativo](https://presupuestoparticipativo.smt.gob.ar/distritos) ofrecen contexto barrial. El mapa de la partida debe acreditar su fuente de geometría efectiva.
 
 Como inspiración narrativa sirven [el corte en el oeste del 19 de diciembre](https://www.lagaceta.com.ar/nota/1167687/sociedad/edet-confirmo-se-restablecio-servicio-electrico-yerba-buena-oeste-capital.html), [los comunicados sobre el apagón regional del 23](https://www.lagaceta.com.ar/nota/1168206/sociedad/colapso-tension-masivo-corte-luz-afectan-tucuman-otras-provincias-noa-se-sabe-situacion.html), [la madrugada sin luz](https://www.eltucumano.com/noticia/actualidad/329814/nuevos-cortes-miles-de-tucumanos-pasaron-gran-parte-de-la-madrugada-de-este-jueves-sin-luz) y [el efecto del corte sobre los pozos de agua](https://www.eltucumano.com/noticia/actualidad/329817/tras-los-cortes-de-luz-la-sat-dio-un-informe-sobre-el-servicio-de-agua-en-san-miguel-de-tucuman). Las causas y responsabilidades reales quedan fuera del argumento.
+
+## 14. Dirección de la campaña · ¿A vos ya te volvió?
+
+La campaña cuenta un verano desde la misma mesa de despacho. La ciudad cambia de ánimo. A la siesta preocupan las heladeras, a la noche las mesas familiares en la vereda y después de la tormenta, el agua que no sube al tanque. Al terminar un episodio, la próxima guardia recibe parte de las consecuencias. Cada episodio también se puede probar por separado.
+
+Una luz en el panel indica lo que sabe la central. Un mensaje acerca lo que vive la cuadra. La tensión entre esas dos cosas sostiene la historia. El jugador debe tener al menos una ocasión de dudar del tablero, atender una denuncia que parecía menor y escuchar después cómo terminó.
+
+| Guardia | Escena y decisión distintiva |
+| --- | --- |
+| 01 · La guardia de diciembre | Calor, restricción regional y tormenta. Aprender a rotar, sostener el agua y responder al primer reclamo. |
+| 02 · Navidad a oscuras | En Nochebuena sube la demanda antes del brindis. Los comerciantes, las familias y las guardias médicas piden prioridades distintas. |
+| 03 · El cerro desapareció | San Javier desaparece detrás de la lluvia. Un pronóstico incierto y demoras de viaje hacen costoso mandar los dos equipos al mismo lado. |
+| 04 · El partido del año | El clásico reparte la atención entre el Monumental y La Ciudadela. La salida y el regreso a casa cambian el consumo. |
+| 05 · La madrugada | Cuadrillas cansadas, pocos testigos y llamadas que contradicen los indicadores. El jugador decide cuándo creerle a una cuadra. |
+| 06 · BLACKOUT | Se pierde el aporte. Hay que reconstruir el servicio por etapas, conservar reservas y cerrar las historias de los vecinos. |
+
+**Personajes.** Beto habla desde el Sur, Rocío desde Marcos Paz y Marta desde las galerías del Centro. Vero despacha, la guardia sanitaria pide combustible, la radio busca un parte y los equipos cuentan lo que vieron. Cada voz debe tener un interés y un modo de hablar propios. Usar voseo argentino, frases cortas y humor de situación. El acento, la pobreza y la necesidad de atención médica nunca son el remate. La Mate de Luna, el cerro, una mesa bajo la galería, el sánguche de milanesa y los dos estadios aparecen cuando aportan información o recuerdan consecuencias. Evitar disfrazar un diálogo genérico con modismos.
+
+## 15. Teléfono, radio y la última cuadra
+
+El teléfono del operador es parte del juego. Abre con un botón y pausa el reloj. Reúne conversaciones de vecinos, reclamos, avisos de las cuadrillas, partes y la radio local. Permite volver a una zona, distinguir novedades, leer una transcripción y reproducir audios. Hay humor gráfico original y noticias que dependen de la situación. Las llamadas con decisiones detienen la partida, ofrecen al menos dos respuestas y muestran sus consecuencias. Los comunicados contradictorios pertenecen a entidades ficticias. Nada se envía a otras personas ni se requiere una cuenta.
+
+**La última cuadra.** Una denuncia entra aunque la central pueda mostrar suministro normal. El punto afectado es más pequeño que un sector. Destinar un equipo para verificarlo ocupa un recurso que puede hacer falta en otra parte. Hasta recibir el parte no se sabe si hubo un problema persistente o si la luz ya volvió. Una falla local puede necesitar más trabajo. La radio debe informar el resultado y el cierre recordar lo que pasó. Si el sector mayor está cortado, la verificación de la cuadra no devuelve el servicio al resto de la zona. Evitar descontar dos veces a los usuarios. Esta mecánica mide atención al reclamo y confianza, separadas del indicador agregado de cobertura.
+
+**Tu palabra al aire.** Una vez por guardia, si queda al menos una hora, en la ficha de un sector cortado o limitado y libre de avería aparece **Prometer luz en una hora**. Al confirmar con **Salir al aire** empieza una cuenta regresiva de 60 minutos simulados. La radio vuelve a avisar a diez minutos del vencimiento. El sector debe estar al 100 % al cumplirse la hora, después de las protecciones y averías de ese minuto. El resultado vale +8 o −8 de confianza. Una reconexión anticipada seguida de un nuevo corte puede hacer fallar la promesa. Una reconexión tardía deja registrado el incumplimiento. La promesa aparece en el plano, el teléfono y el informe.
+
+**FM del Parque.** Cada guardia tiene su propia ilustración y su apertura de unos 6 a 12 segundos. Entrá en **Teléfono → Radio** y tocá reproducir. Se puede leer la transcripción con el sonido apagado. Las llamadas narrativas y los mensajes son texto. La radio ficticia usa audio generado con Sound. Las tomas 02 y 03 tienen un timbre masculino y las demás una locutora. El voseo es argentino y queda por afinar la tonada local.
+
+## 16. Dos niveles de operación
+
+En **simple** se conservan los controles de suministro, la recuperación escalonada, las protecciones generales y el despacho. En **avanzado** se suma un diagrama unifilar jugable de una red inventada. Muestra aportes, líneas, subestaciones, transformadores, carga, estado térmico y equipos de emergencia. Permite transferir carga y activar generación de reserva limitada. El exceso sostenido calienta los equipos. Una protección puede trasladar carga y provocar una segunda desconexión. La interfaz explica la causa, el tiempo de recuperación y las acciones posibles, con avisos antes de perder el control.
+
+La dificultad y el nivel de operación se eligen por separado. El unifilar, los valores, la ubicación funcional de los servicios y los incidentes son una ficción estratégica. Las calles sirven para orientarse. Evitar reconstruir infraestructura eléctrica real o presentar estas reglas como un procedimiento de operación.
+
+## 17. Variación y memoria
+
+Cada nueva guardia se identifica con una semilla reproducible, un episodio, una dificultad y un modo. Para probar una estrategia se puede repetir la misma situación. Una nueva semilla modifica contingencias, tiempos, pronósticos y averías sin quitar los momentos que definen el episodio. Tres dificultades regulan el margen y la presión de las incidencias. El pronóstico expresa incertidumbre. El jugador debe poder planear con la información que tiene, sin acceso a la lista futura de eventos.
+
+**Relevo.** Al terminar se conserva el resultado, las decisiones y el trato dado a la última cuadra. El capítulo siguiente resume qué recibe y aplica consecuencias acotadas. Las elecciones anteriores influyen en el estado inicial o los apoyos y generan respuestas de las personas. Evitar que una partida difícil deje la siguiente sin salida. El informe distingue puntaje, mejor marca, tiempos de corte y resultado social. Se puede consultar la repetición por sector. No exigir una victoria perfecta para avanzar.
+
+**El cuaderno de Lili.** Al registrar las seis guardias, el selector muestra el cierre del verano. La nota de Lili retoma la última decisión de BLACKOUT y las cuadras verificadas. Consigna el puntaje promedio de los últimos cierres, los reclamos comprobados y las promesas cumplidas entre las asumidas. Al repetir una fecha, se reemplaza su cierre, sin sumarla dos veces. Se puede completar la colección en cualquier orden.
+
+## 18. Interfaz y contratos
+
+En el inicio se accede al selector de episodios con sus fechas, argumento, configuración y progreso. El plano mantiene el protagonismo. En partida se priorizan margen, reloj, averías y avisos. La información secundaria se abre a demanda. Teléfono y unifilar deben poder operarse en pantalla angosta. Al restaurar, conservar el mismo guion generado y entrar en pausa. Al cambiar de episodio, proteger los avances existentes.
+
+- La campaña completa dura 53 minutos de reloj activo en ×1 y 13 minutos con 15 segundos en ×4, sin contar pausas. Los capítulos duran 14, 8, 8, 7, 6 y 10 minutos respectivamente.
+- El catálogo declara las historias. Una función determinista prepara el turno con sus parámetros, clima y efectos de la guardia anterior.
+- El motor recibe datos. Los subsistemas de inspección y red avanzada conservan sus propios estados serializables. Los avisos se guardan con hora y origen. Los comandos se validan también en pausa.
+- La interfaz guarda la configuración y los avances localmente. Las transcripciones sobreviven al silencio. La versión portátil incluye los recursos necesarios para jugar sin red.
+- No introducir reglas tucumanas rígidas en el motor. Otro lugar puede definir sus propios personajes, sistema de zonas, temas de radio y eventos.
+
+## 19. Criterios de aceptación de la campaña
+
+1. Completar los seis capítulos, iniciar y retomar una guardia sin variar sus acontecimientos, llegar al próximo episodio y comprobar al menos una consecuencia de una decisión.
+2. Verificar en una misma semilla que el estado se reproduce. Comparar otras semillas y dificultades. El último episodio debe permitir volver a encender la ciudad.
+3. Probar una denuncia real y otra transitoria. Reservar una cuadrilla, impedir la doble asignación, guardar durante la intervención y comprobar el desenlace de atenderla o postergarla.
+4. Provocar y contener una sobrecarga en la red ficticia. Confirmar límites de recursos de emergencia, transferencias y recuperación. El modo simple debe seguir siendo jugable.
+5. Recorrer teléfono, unifilar, informe y mapa con mouse y en pantalla de teléfono. Escuchar la radio y probar el silencio. Verificar el HTML portátil y la recarga web sin conexión.
+6. Probar una promesa cumplida y una incumplida, cruzar la medianoche y volver a cargar antes y después del vencimiento. Confirmar que al cerrar las seis fechas se habilite el cuaderno de Lili.
+
+### Archivos para continuar
+
+- `src/content/tucuman/campania.ts` registra las seis guardias. `variantes.ts` ajusta las curvas y las incidencias. `cuaderno.ts` escribe el epílogo.
+- `src/campaign.ts` enlaza semilla, historia, opciones, reclamo y relevo. `session.ts` administra reloj, pausa y guardado. `Root.vue` reemplaza la sesión al cambiar de capítulo.
+- `src/core/` mantiene el modelo de energía, la red avanzada, la verificación de cuadras y las promesas. `src/phone/` contiene las conversaciones, la radio y la prensa.
+- `docs/HISTORIAS.md`, `docs/RED.md`, `docs/TELEFONO.md` y `docs/MOTOR.md` detallan los contratos. El proyecto se entrega con mapas y audios locales. Se regenera con `npm ci`, `npm test` y `npm run build`.

@@ -2,7 +2,7 @@
 import {computed,ref,onMounted,nextTick,onUnmounted,watch} from 'vue'
 import {
   ArrowLeft,ArrowRight,Activity,BookOpen,Check,ChevronRight,Clock3,Cloud,CloudLightning,CloudRain,
-  Info,List,Map as MapIcon,MapPin,Menu,Moon,Pause,Play,Radio,RotateCcw,SlidersHorizontal,Sun,TriangleAlert,Truck,Users,Volume2,VolumeX,X,Zap
+  Smartphone,Network,Layers3,Info,List,Map as MapIcon,MapPin,Menu,Moon,Pause,Play,Radio,RotateCcw,SlidersHorizontal,Sun,TriangleAlert,Truck,Users,Volume2,VolumeX,X,Zap
 } from 'lucide-vue-next'
 import MapView from './MapView.vue'
 import Operations from './Operations.vue'
@@ -13,12 +13,27 @@ import {formatTime,type Command} from './core'
 import {cityMaps} from './geo'
 import {episodes} from './content'
 
-const s=session()
+import {numberOf,labels,type Playback} from './campaign'
+import Phone from './Phone.vue'
+import Grid from './Grid.vue'
+import Campaign from './Campaign.vue'
+
+const props=defineProps<{playback:Playback}>()
+const emit=defineEmits<{launch:[p:Playback]}>()
+const run=props.playback.run
+const s=session(run)
 const {
  city,story,engine,game,metrics:m,stored,warning,sound,calm,intro,paused,speed,dialog,best,last,timeText,play,toHome,act,setSpeed,save
 }=s
 const district=cityMaps[city.id]??{region:city.name,places:[city.name]}
-const chapter=String(episodes.findIndex(e=>e.story===story)+1).padStart(2,'0')
+const chapter=numberOf(run.chapter)
+const menuChapter=ref(run.chapter)
+const outstanding=computed(()=>Math.max(0,game.value.messages.length-s.readId.value))
+const thermal=computed(()=>engine.grid(game.value)?.alert??'')
+const pendingClaim=computed(()=>game.value.claim?.status==='pending')
+const currentForecast=computed(()=>s.forecast.filter(f=>f.at<=game.value.minute).at(-1)?.text)
+const showCampaign=(index=run.chapter)=>{menuChapter.value=index;open('campaign')}
+function onRead(id:number){s.readId.value=id;save()}
 document.title='BLACKOUT · '+city.name
 const map=ref<InstanceType<typeof MapView>>()
 const loaded=ref(false),explore=ref(false)
@@ -36,9 +51,9 @@ const noted=ref<Dialog|null>(null)
 const hourLabel=computed(()=>m.value.day?'Día '+(m.value.day+1):story.date)
 const alarm=computed(()=>m.value.margin<0?'Déficit de '+decimal(-m.value.margin)+' MW · Protección en '+m.value.tripIn+' min':
  faulty.value.length?faulty.value.length+' '+(faulty.value.length===1?'avería pendiente':'averías pendientes')+' · '+m.value.freeCrews+' equipos libres':'')
-function start(resume=false){
+function start(resume=false,confirmed=false){
  if(!loaded.value)return
- if(!resume&&stored.value&&dialog.value!=='reset'){open('reset');return}
+ if(!resume&&!confirmed&&s.hasSave.value&&dialog.value!=='reset'){open('reset');return}
  explore.value=false;selected.value='';layer.value='grid';play(resume)
  map.value?.fit()
 }
@@ -47,7 +62,7 @@ function home(){
 }
 function open(name:Dialog){
  if(showDecision.value)return
- noted.value=dialog.value==='menu'&&name!=='menu'?'menu':null
+ noted.value=dialog.value==='report'&&name==='campaign'?'report':dialog.value==='menu'&&name!=='menu'?'menu':null
  dialog.value=name
  if(!intro.value) save()
  sound.cue('key')
@@ -102,9 +117,18 @@ function key(e:KeyboardEvent){
  }
  if(['1','2','4'].includes(k))setSpeed(Number(k))
  if(k==='r')open('log')
+ if(k==='t')open('phone')
+ if(k==='u'&&game.value.grid)open('grid')
  if(k==='l')open('list')
 }
-watch(loaded,ok=>{if(ok&&new URLSearchParams(location.search).get('mapa')==='1')toggleExplore()})
+watch(()=>game.value.claim?.status,(next,old)=>{
+ if(!intro.value&&next==='pending'&&!old&&!dialog.value&&!paused.value){paused.value=true;save()}
+})
+watch(loaded,ok=>{
+ if(!ok)return
+ if(props.playback.start)start(props.playback.resume&&!!stored.value,!props.playback.resume)
+ else if(new URLSearchParams(location.search).get('mapa')==='1')toggleExplore()
+})
 onMounted(()=>window.addEventListener('keydown',key))
 onUnmounted(()=>window.removeEventListener('keydown',key))
 </script>
@@ -129,12 +153,12 @@ onUnmounted(()=>window.removeEventListener('keydown',key))
      <div class="logo title" aria-label="Blackout"><span>BLACK</span><span>OUT</span><svg viewBox="0 0 49 128" aria-hidden="true"><path d="M41 0 5 67h14L6 127l40-76H31Z" fill="currentColor"/></svg></div>
      <div class="subbrand">{{city.name}}</div>
      <div class="teaser">
-       <div class="edition"><span class="dot"></span> Escenario {{chapter}} <span class="hair"></span> {{story.date}}</div>
+       <div class="edition"><span class="dot"></span> Guardia {{chapter}} / {{numberOf(episodes.length-1)}} <span class="hair"></span> {{story.date}}</div>
        <h1>{{story.title}}</h1>
        <p>{{story.intro}}</p>
        <div class="meta">
         <span><Clock3 :size="15"/>{{formatTime(story,0)}} – {{end}}</span>
-        <span><Sun :size="16"/>{{Math.round(m.temperature)}} °C</span>
+        <span><component :is="weather[m.weather]" :size="16"/>{{Math.round(m.temperature)}} °C</span>
         <span><MapPin :size="15"/>{{city.zones.length}} sectores</span>
        </div>
      </div>
@@ -143,6 +167,10 @@ onUnmounted(()=>window.removeEventListener('keydown',key))
        <Play v-if="loaded" :size="18" fill="currentColor"/><span v-else class="spin"></span>
        {{!loaded?'Preparando ciudad':stored?'Continuar guardia':'Iniciar guardia'}}
        <small v-if="stored&&loaded">{{formatTime(story,stored.minute)}}</small><ArrowRight v-else :size="20"/>
+      </button>
+      <button class="choose-story" @click="showCampaign()">
+       <Layers3 :size="17"/><strong>Campaña</strong>
+       <span>{{run.classic?'Original':labels[run.difficulty]}} · {{run.advanced?'Avanzado':'Simple'}}</span><ChevronRight :size="16"/>
       </button>
       <div class="sub-actions">
        <button v-if="stored" class="text-action" @click="start(false)"><RotateCcw :size="16"/>Nueva guardia</button>
@@ -170,20 +198,29 @@ onUnmounted(()=>window.removeEventListener('keydown',key))
      <button v-for="v in [1,2,4]" :key="v" :aria-label="'Velocidad ' + v" :class="{on:!paused&&speed===v}" @click="setSpeed(v)">{{v}}×</button>
     </div>
    </div>
-   <div class="conditions">
+   <button class="conditions" :title="currentForecast||temps[m.weather]" aria-label="Pronóstico y teléfono" @click="open('phone')">
      <component :is="weather[m.weather]" :size="23"/><span>{{Math.round(m.temperature)}}°<span class="celsius">C</span></span><small>{{temps[m.weather]}}</small>
-   </div>
+   </button>
    <div class="group">
+    <button v-if="game.grid" class="icon wiring" :class="{urgent:thermal}" aria-label="Unifilar" title="Unifilar (U)" @click="open('grid')"><Network :size="17"/></button>
+    <button class="icon phone-toggle" :class="{attention:pendingClaim}" aria-label="Teléfono" title="Teléfono (T)" @click="open('phone')">
+      <Smartphone :size="18"/><i v-if="outstanding">{{outstanding>9?'9+':outstanding}}</i>
+    </button>
     <button class="icon mute" :aria-label="enabled?'Silenciar':'Activar sonido'" @click="sound.toggle"><Volume2 v-if="enabled" :size="17"/><VolumeX v-else :size="17"/></button>
     <button class="icon" aria-label="Menú de guardia" @click="open('menu')"><Menu :size="19"/></button>
    </div>
    <span class="progress"><i :style="{width:100*game.minute/story.duration+'%'}"></i></span>
  </header>
  <Operations :city="city" :story="story" :game="game" :metrics="m" :selected="selected" :layer="layer" :preview="forecast"
-  @act="act" @select="select" @close="selected=''" @list="open('list')" @resources="open('resources')" @show-atlas="open('atlas')" @change-layer="changeLayer" @locate="map?.frameRegion($event)"/>
- <div class="notices" aria-live="polite">
-   <button v-if="paused" class="notice pause" @click="setSpeed()"><Play :size="13" fill="currentColor"/>En pausa · Reanudar</button>
+  @act="act" @select="select" @close="selected=''" @grid="open('grid')" @phone="open('phone')" @list="open('list')" @resources="open('resources')" @show-atlas="open('atlas')" @change-layer="changeLayer" @locate="map?.frameRegion($event)"/>
+ <button v-if="game.pledge?.status==='pending'" class="promise-flag glass" :class="{soon:game.pledge.due-game.minute<=10}" @click="select(game.pledge.zone)">
+    <Radio :size="14"/> {{city.zones.find(z=>z.id===game.pledge?.zone)?.name}} · {{game.pledge.due-game.minute}} min
+ </button>
+ <div class="notices" aria-live="polite" :class="{multiple:thermal||pendingClaim}">
+   <button v-if="paused&&!(alarm&&(thermal||pendingClaim))" class="notice pause" @click="setSpeed()"><Play :size="13" fill="currentColor"/>En pausa · Reanudar</button>
    <button v-if="alarm" class="notice alarm" @click="m.margin<0?open('list'):changeLayer('crew')"><TriangleAlert :size="15"/>{{alarm}} <ChevronRight :size="13"/></button>
+   <button v-if="thermal" class="notice alarm" @click="open('grid')"><Network :size="14"/>{{thermal}}</button>
+   <button v-if="pendingClaim" class="notice inspection" @click="select(game.claim!.zone)"><Smartphone :size="14"/>Revisar cuadra · {{city.zones.find(z=>z.id===game.claim?.zone)?.name}} <ChevronRight :size="12"/></button>
  </div>
  <nav class="layers glass" aria-label="Capas del mapa">
    <button v-for="mode in modes" :key="mode.id" :aria-pressed="layer===mode.id" :class="{current:layer===mode.id}" @click="changeLayer(mode.id)">
@@ -195,12 +232,15 @@ onUnmounted(()=>window.removeEventListener('keydown',key))
    <button class="icon" aria-label="Historial de radio" @click="open('log')"><Radio :size="17"/></button>
    <button v-if="layer==='places'" class="icon" aria-label="Índice de lugares" @click="open('atlas')"><MapPin :size="17"/></button>
  </div>
- <button v-if="last" :key="last.id" class="radio glass" :class="last.kind" aria-label="Abrir registro de radio" @click="open('log')">
+ <button v-if="last" :key="last.id" class="radio-banner glass" :class="last.kind" aria-label="Abrir registro de radio" @click="open('log')">
    <span class="broadcast"><component :is="icons[last.kind]" :size="21"/></span>
    <span class="speech"><span><b>{{last.from}}</b><time>{{formatTime(story,last.minute)}}</time></span><span>{{last.text}}</span></span><ChevronRight :size="17"/>
  </button>
  </template>
  <div v-if="warning" class="warning glass" role="alert"><Info :size="19"/>{{warning}}<button aria-label="Cerrar aviso" class="plain" @click="warning=''"><X :size="16"/></button></div>
- <Dialogs :s="s" :landmarks="map?.atlas?.geo.landmarks||[]" @close="back" @show="open" @select="select" @place="showPlace" @home="home" @reset="start(false)"/>
+ <Campaign v-if="dialog==='campaign'" :s="s" :initial="menuChapter" @launch="emit('launch',$event)" @close="back"/>
+ <Phone v-else-if="dialog==='phone'" :s="s" @close="back" @select="select" @read="onRead"/>
+ <Grid v-else-if="dialog==='grid'" :s="s" @close="back" @select="select"/>
+ <Dialogs v-else :s="s" @campaign="showCampaign" :landmarks="map?.atlas?.geo.landmarks||[]" @close="back" @show="open" @select="select" @place="showPlace" @home="home" @reset="start(false)"/>
 </div>
 </template>

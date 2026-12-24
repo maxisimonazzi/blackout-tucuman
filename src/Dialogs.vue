@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import {
-  Activity, ArrowRight, ArrowUpRight, AudioLines, BookOpen, ChevronRight, CircleCheck, CircleHelp,
+  Network, Smartphone, PhoneCall, Activity, ArrowRight, ArrowUpRight, AudioLines, BookOpen, ChevronRight, CircleCheck, CircleHelp,
   ClipboardList, Clock3, Compass, Droplets, Gauge, Goal, HeartPulse, House, Landmark, Layers3,
   MapPin, MountainSnow, Newspaper, Pause, Radio, RotateCcw, Settings2, Smile, Sparkles, Trees,
   TriangleAlert, Trophy, Truck, Users, Volume2, VolumeX, X, Zap,
 } from 'lucide-vue-next'
 import type { Dialog, session } from './session'
 import type { GeoData } from './geo/types'
+import {episodes} from './content'
+import {labels,numberOf} from './campaign'
 import {cityMaps} from './geo'
 import Replay from './Replay.vue'
 import { formatTime } from './core'
@@ -22,6 +24,7 @@ const emit = defineEmits<{
   place: [i: number]
   home: []
   reset: []
+  campaign: [index:number]
 }>()
 const {
   engine, city, story, game, metrics: m, dialog, intro, stored, report, previousBest,
@@ -34,7 +37,24 @@ const heading = ref<HTMLHeadingElement>()
 const scroll = ref<HTMLDivElement>()
 const replay = ref(false)
 const decision = computed(() => !intro.value ? game.value.decision : null)
-const view = computed(() => decision.value ? 'decision' : dialog.value)
+const view = computed(() => {
+ const d=dialog.value
+ return decision.value?'decision':(d==='phone'||d==='campaign'||d==='grid')?null:d
+})
+const {chapter,run}=props.s
+const later=episodes[chapter+1]
+const isCall=computed(()=>!!decision.value&&/intend|municip|FM |defensa civil|comercio/i.test(decision.value.from))
+const closing=computed(()=>{
+ const g=game.value
+ const c=g.claim
+ if(!c||!g.finished)return ''
+ const name=c.from.split(' · ')[0]
+ const state=g.zones[c.zone].mode
+ const phrase=c.status==='clear'||c.status==='fixed'?
+   (state==='full'?'Ya hay luz de este lado. Gracias por volver a preguntar.':state==='limited'?'Vino el equipo. Falta que vuelva la otra mitad de la cuadra.':'El equipo hizo su parte. ¿Cuándo le toca volver al barrio?'):
+   c.status==='pending'?'Nos quedamos esperando. ¿Alguien anotó nuestra dirección?':'La camioneta sigue en la esquina. Me quedo hasta que terminen.'
+ return name+' · «'+phrase+'»'
+})
 const titles = {
   help: 'Cómo jugar',
   menu: 'Menú de guardia',
@@ -78,7 +98,7 @@ const instructions = [
 ]
 const keys = [
   ['Enter', 'Comenzar'], ['Espacio', 'Pausa o marcha'], ['1 · 2 · 4', 'Velocidad'],
-  ['R', 'Radio'], ['L', 'Sectores'], ['M', 'Sonido'], ['Esc', 'Cerrar ventana'],
+  ['T', 'Teléfono'], ['U', 'Unifilar'], ['R', 'Radio'], ['L', 'Sectores'], ['M', 'Sonido'], ['Esc', 'Cerrar ventana'],
 ]
 function dismiss() {
   if (!decision.value) emit('close')
@@ -105,8 +125,8 @@ watch(view, sync, { flush: 'post' })
     <section v-if="view" class="bo-sheet">
       <header class="bo-head">
         <div class="bo-kicker">
-          <component :is="symbols[view]" :size="16" />
-          <span>{{ label }}</span>
+          <component :is="isCall?PhoneCall:symbols[view]" :size="16" />
+          <span>{{ isCall?'Llamada · ':'' }}{{ label }}</span>
           <time v-if="!intro">{{ m.time }}</time>
         </div>
         <h2 id="bo-modal-title" ref="heading" tabindex="-1">{{ decision?.title ?? titles[view] }}</h2>
@@ -115,6 +135,7 @@ watch(view, sync, { flush: 'post' })
 
       <div ref="scroll" class="bo-scroll">
         <template v-if="decision">
+          <div v-if="isCall" class="call-band"><span><PhoneCall :size="17"/></span><b>En línea</b><i v-for="k in 30" :key="k" :style="{'--bar':(4+(k*k*11)%18)+'px','animation-delay':(-k*.08)+'s'}"></i></div>
           <p class="bo-lead">{{ decision.text }}</p>
           <div class="bo-readings">
             <div :class="{ 'bo-warn': m.margin < 0 }"><span><Zap :size="13" /> Margen</span><b>{{ signed(m.margin) }} MW</b></div>
@@ -142,12 +163,19 @@ watch(view, sync, { flush: 'post' })
           <div class="bo-guide">
             <MapPin :size="19" /><div><h3>Recorré el mapa</h3><p>Arrastrá para moverte. Usá la rueda, los botones de zoom o dos dedos para acercarte. Tocá un sector para operarlo o una referencia para conocer el lugar.</p></div>
           </div>
+          <div class="bo-guide"><Radio :size="19"/><div><h3>Tu palabra al aire</h3><p>Una vez por guardia, desde un sector sin avería que esté cortado o limitado, podés prometer que en una hora tendrá luz plena. Tu palabra vale ocho puntos de confianza.</p></div></div>
+          <div class="bo-guide"><Smartphone :size="19"/><div><h3>Escuchá a los vecinos</h3><p>En el teléfono tenés llamadas, noticias, radio y pronóstico. Una cuadra puede seguir apagada aunque el sector figure con luz. Mandá un equipo a verificar. Si hay daño puntual, se queda para repararlo.</p></div></div>
+          <div class="bo-guide"><Radio :size="19"/><div><h3>Tu palabra al aire</h3><p>Una vez por turno podés prometer luz plena en una hora desde la ficha de un sector restringido. La confianza sube 8 puntos si cumplís y baja 8 si fallás.</p></div></div>
+          <div class="bo-guide"><Network :size="19"/><div><h3>Operación avanzada</h3><p>Elegila en Campaña. Abrí el unifilar con U. Si una estación se calienta, transferí un sector o usá el generador. Tras un disparo, esperá que enfríe, rearmala y reconectá por etapas.</p></div></div>
           <div class="bo-keys"><span v-for="key in keys" :key="key[0]"><kbd>{{ key[0] }}</kbd> {{ key[1] }}</span></div>
           <button class="gold bo-full" @click="dismiss">Entendido <ArrowRight :size="17" /></button>
         </template>
 
         <template v-else-if="view === 'menu' || view === 'options'">
+          <p v-if="!intro" class="current-turn">{{numberOf(chapter)}} · {{story.title}}<br>{{run.classic?'Edición original':labels[run.difficulty]+' · '+(run.advanced?'Avanzado':'Simple')+' · Semilla '+run.seed}}</p>
           <div class="bo-links">
+            <button v-if="!intro" @click="emit('show','phone')"><Smartphone :size="18"/><span>Teléfono de guardia<small>Vecinos, llamados, FM del Parque y noticias</small></span><ChevronRight :size="16"/></button>
+            <button v-if="!intro&&game.grid" @click="emit('show','grid')"><Network :size="18"/><span>Diagrama unifilar</span><ChevronRight :size="16"/></button>
             <button role="switch" :aria-checked="enabled" aria-label="Sonido" @click="sound.toggle">
               <component :is="enabled?Volume2:VolumeX" :size="18" /><span>Sonido<small>Ambiente de la central y avisos</small></span><span class="bo-switch" />
             </button>
@@ -165,7 +193,7 @@ watch(view, sync, { flush: 'post' })
         </template>
 
         <template v-else-if="view === 'reset'">
-          <p class="bo-lead">Vas a reemplazar la guardia de las {{ formatTime(story, (intro ? stored?.minute : game.minute) ?? 0) }} por una nueva a las {{ formatTime(story,0) }}. Tu mejor puntaje se conserva.</p>
+          <p class="bo-lead">Vas a reemplazar la guardia de las {{ formatTime(story, (intro ? stored?.minute : game.minute) ?? s.savedMinute) }} por una nueva a las {{ formatTime(story,0) }}. Tu mejor puntaje se conserva.</p>
           <div class="bo-actions">
             <button class="bo-secondary" @click="dismiss">Cancelar</button>
             <button class="gold" @click="emit('reset')"><RotateCcw :size="16" /> Reiniciar turno</button>
@@ -187,7 +215,7 @@ watch(view, sync, { flush: 'post' })
             </div>
           </div>
           <div class="bo-guide">
-            <AudioLines :size="20" /><div><h3>Sonido</h3><p>Ambiente de la central generado con Sound. Señales de la consola sintetizadas en el navegador.</p></div>
+            <AudioLines :size="20" /><div><h3>Sonido</h3><p>Ambiente y micros de la radio generados con Sound. Señales de la consola sintetizadas en el navegador.</p></div>
           </div>
           <div class="bo-guide">
             <Sparkles :size="20" /><div><h3>Interfaz</h3><p>Íconos de <a href="https://lucide.dev/license" target="_blank" rel="noopener noreferrer">Lucide</a>. Tipografías Barlow Condensed, Inter e IBM Plex Mono.</p></div>
@@ -263,6 +291,7 @@ watch(view, sync, { flush: 'post' })
             <div><b>{{ profile?.newspaper || city.name }}</b><span>Edición de cierre</span></div>
             <h3>{{ report.headline }}</h3>
             <p>{{ report.summary }}</p>
+            <p class="closing-neighbor" v-if="closing">{{closing}}</p>
           </article>
           <div class="bo-result">
             <div class="bo-grade">
@@ -280,12 +309,14 @@ watch(view, sync, { flush: 'post' })
             <div><dt><Clock3 :size="15" /> Corte promedio por usuario</dt><dd>{{ duration(report.averageOutage) }}</dd></div>
             <div><dt><Users :size="15" /> Mayor espera · {{ zoneNames[report.worstZone] }}</dt><dd>{{ duration(report.worstOutage) }}</dd></div>
             <div><dt><Truck :size="15" /> Averías reparadas</dt><dd>{{ game.stats.repairs }} / {{ game.stats.faults }}</dd></div>
+            <div v-if="game.pledge"><dt><Radio :size="15"/> Palabra al aire · {{zoneNames[game.pledge.zone]}}</dt><dd>{{game.pledge.status==='kept'?'Cumplida':'Incumplida'}}</dd></div>
             <div><dt><ClipboardList :size="15" /> Cortes automáticos</dt><dd>{{ game.stats.trips }}</dd></div>
           </dl>
           </template>
           <div class="bo-actions">
             <button class="bo-secondary" @click="emit('home')"><House :size="16" /> Volver al inicio</button>
-            <button class="gold" @click="emit('reset')"><RotateCcw :size="16" /> Volver a jugar</button>
+            <button class="bo-secondary" @click="emit('reset')"><RotateCcw :size="16" /> Repetir</button>
+            <button class="gold" @click="emit('campaign',later?chapter+1:0)">{{later?'Siguiente guardia':'Ver campaña'}}<ArrowRight :size="16" /></button>
           </div>
         </template>
       </div>

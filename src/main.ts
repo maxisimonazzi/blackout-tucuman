@@ -4,11 +4,12 @@ import '@fontsource/barlow-condensed/latin-700.css'
 import '@fontsource/barlow-condensed/latin-800.css'
 import '@fontsource/barlow-condensed/latin-900.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
-import App from './App.vue'
+import App from './Root.vue'
 import './ui.css'
 import './hud.css'
 import './responsive.css'
 import './geo/survey.css'
+import './campaign.css'
 
 createApp(App).mount('#app')
 if (import.meta.env.PROD && !window.__LOCAL_FILES__ && location.protocol !== 'file:' && 'serviceWorker' in navigator) {
@@ -16,4 +17,3 @@ if (import.meta.env.PROD && !window.__LOCAL_FILES__ && location.protocol !== 'fi
     void navigator.serviceWorker.register('./sw.js').catch(() => { /* private browsing */ })
   })
 }
-

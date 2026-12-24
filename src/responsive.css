@@ -19,9 +19,9 @@
  .sector:after{width:4px;height:4px;bottom:-7px;margin-left:-2px}
  .layers{left:calc(50% + 150px)}
  .layers button{padding:10px;font-size:11px;gap:6px}
- .radio{width:318px;padding:11px;gap:10px}
+ .radio-banner{width:318px;padding:11px;gap:10px}
  .speech{font-size:11.5px}
- .radio .broadcast{width:28px;height:28px}
+ .radio-banner .broadcast{width:28px;height:28px}
  .broadcast svg{width:16px}
  .map-tools .icon{width:33px;height:35px}
  .overview{padding:14px 14px 0}
@@ -46,7 +46,7 @@
  .titlebar .station{font-size:10px}
  .notices{flex-direction:column}
  .layers{left:auto;right:15px;transform:none}
- .radio{max-width:38vw}
+ .radio-banner{max-width:38vw}
 }
 @media (max-height:790px) and (min-width:761px){
  .shell{--hud:16px;--top:62px}
@@ -71,7 +71,7 @@
  .mode-row{min-height:41px;padding:4px 10px}
  .bonus{margin-bottom:0}
  .sector-title h2{font-size:27px}
- .radio{bottom:26px;min-height:81px}
+ .radio-banner{bottom:26px;min-height:81px}
  .power-line{margin-top:8px}
  .big{font-size:35px}
  .served{margin:12px 0}
@@ -91,9 +91,9 @@
  .teaser p{font-size:13px}
  .teaser h1{font-size:27px}
  .title{font-size:74px}
- .radio{width:var(--panel);max-height:72px;min-height:65px;padding:9px}
+ .radio-banner{width:var(--panel);max-height:72px;min-height:65px;padding:9px}
  .speech>span:last-child{-webkit-line-clamp:2;font-size:11px}
- .radio>svg{display:none}
+ .radio-banner>svg{display:none}
  .ops{max-height:calc(100dvh - var(--top) - 122px)}
  .gamebar{--top:53px}
 }
@@ -182,13 +182,13 @@
  .layers{left:50%;bottom:max(11px,env(safe-area-inset-bottom));border-radius:8px;padding:4px;gap:3px;width:calc(100% - 18px);justify-content:space-around}
  .layers button{padding:10px 7px;gap:5px;font-size:11.5px;flex-grow:1}
  .layers svg{width:14px}
- .radio{width:calc(100% - 18px);min-height:72px;left:9px;bottom:72px;z-index:3;gap:10px;padding:10px 11px}
+ .radio-banner{width:calc(100% - 18px);min-height:72px;left:9px;bottom:72px;z-index:3;gap:10px;padding:10px 11px}
  .speech{font-size:11.5px;gap:3px}
  .speech>span:last-child{-webkit-line-clamp:2}
  .broadcast{width:28px;height:28px}
  .broadcast svg{width:16px}
- .radio>svg{width:15px}
- .expanded .radio,.expanded .layers,.expanded .map-tools{display:none}
+ .radio-banner>svg{width:15px}
+ .expanded .radio-banner,.expanded .layers,.expanded .map-tools{display:none}
  .playing .map-tools{bottom:160px;right:9px}
  .sector{display:flex;flex-direction:column;border-radius:5px;gap:0;padding:4px 5px;background:#091725e8;line-height:1.1}
  .sector b{font-size:10px}
@@ -241,14 +241,14 @@
  .welcome{bottom:24px}
  .sub-actions{margin-top:3px}
  .ops.detail{max-height:60dvh}
- .radio{min-height:64px}
+ .radio-banner{min-height:64px}
  .playing .map-tools{bottom:148px}
  .playing .quick{top:calc(var(--top) + 91px)}
 }
 @media(max-height:565px) and (max-width:760px){
  .welcome{bottom:22px;max-height:calc(100dvh - 87px);pointer-events:auto;overflow:auto}
  .logo.title{font-size:55px}
- .teaser .edition,.opening .map-ink,.opening .station,.radio,.playing .conditions,.playing .map-tools{display:none}
+ .teaser .edition,.opening .map-ink,.opening .station,.radio-banner,.playing .conditions,.playing .map-tools{display:none}
  .titlebar{justify-content:space-between}
  .opening .titlebar{justify-content:end}
  .layers{bottom:6px}

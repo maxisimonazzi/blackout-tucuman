@@ -15,6 +15,24 @@ La [guía principal](../GUIA.md) describe la experiencia de juego. Este document
 | [content/index.ts](../src/content/index.ts) | Registro de pares de ciudad e historia. |
 | [engine.test.ts](../tests/engine.test.ts) | Pruebas de reglas y dos recorridos completos de referencia. |
 
+## Sesión de campaña
+
+Para reproducir el turno tal como se juega, usá [scenario](../src/campaign.ts). El método `fresh()` incluye las reservas y la confianza heredadas. Conservar la configuración completa es importante cuando volvés a cargar.
+
+```ts
+import { scenario } from './src/campaign'
+
+const run = { chapter: 5, seed: 42, difficulty: 'normal', advanced: true } as const
+const {engine, fresh} = scenario(run)
+const start = fresh()
+const raw = engine.save(engine.step(start))
+const restored = scenario(run).engine.load(raw)
+```
+
+El núcleo acepta `createEngine(city, story, {advanced, claim, blackout})`. El episodio final registra los cortes de arranque en el minuto cero, de modo que también aparecen en la repetición. La [referencia de red](RED.md) explica los comandos de red, inspección y promesa. Los desenlaces de una guardia alimentan el [relevo](HISTORIAS.md) y el cuaderno final.
+
+La aplicación mantiene un guardado por fecha con `run`, `raw` y `readId`. El primero conserva los efectos recibidos al entrar, el segundo guarda el estado del motor y el último indica hasta qué mensaje se abrió el teléfono. El puntaje máximo se separa por dificultad y modo. La primera guardia admite la partida original y usa su guion sin variaciones para terminarla. El registro de cierre se guarda por separado y al repetir se actualiza. La campaña conserva el último cierre de cada fecha para el promedio.
+
 ## Uso mínimo
 
 ```ts
