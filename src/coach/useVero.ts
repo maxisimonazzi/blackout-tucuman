@@ -1,0 +1,275 @@
+import {computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch, type Ref} from 'vue'
+import type { Command } from '../core'
+import type { session } from '../session'
+import { storageRead, storageWrite, type Layer } from '../ui'
+import { advice, type Advice } from './advice'
+import { idleCoach } from './idle'
+import { exampleZone, guideAdvice, marginChange, tourStep, type Card, type Stage } from './guide'
+
+type Session = ReturnType<typeof session>
+type Prompt = { source:'idle'|'manual'|'live'; key:string; until:number }
+const TOUR='vero.tour.1', AUTO='vero.auto'
+const now=()=>performance.now()
+
+/** Acompañamiento local. Solo observa la guardia y maneja la pausa del recorrido.
+ * Las órdenes se siguen enviando desde los controles originales. */
+export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>void){
+  const {game,metrics,city,story,engine,paused,dialog,intro,run}=s
+  const supported=city.id==='tucuman'&&!run.classic&&!!s.goal.value
+  const identity=[story.id,run.seed,run.advanced,run.difficulty].join('.')
+  const automatic=ref(storageRead(AUTO)!=='off')
+  const stage=ref<Stage>()
+  const zone=ref('')
+  const changed=ref('')
+  const prompt=shallowRef<Prompt>()
+  const response=shallowRef<Card>()
+  const idle=idleCoach()
+  const rotation=ref(0)
+  const hidden=ref(document.hidden)
+  const mobile=ref(window.innerWidth<=760)
+  const seen=new Set<string>()
+  let wasPaused=false, seenTour=false, timer=0, responseUntil=0
+  const board=computed(()=>({game:game.value,metrics:metrics.value,city,selected:selected.value,
+    layer:layer.value,preview:(cmd:Command)=>engine.preview(game.value,cmd)}))
+  const recommendation=computed(()=>supported?advice({...board.value,engine,story,rotation:rotation.value}):undefined)
+  const visible=computed(()=>supported&&!intro.value&&!game.value.finished&&!game.value.decision&&!dialog.value&&!hidden.value)
+  const live=computed(()=>!!stage.value||!!prompt.value||!!response.value)
+  const card=computed<Card|undefined>(()=>{
+    if(!visible.value)return
+    if(stage.value)return tourStep(stage.value,board.value,zone.value,changed.value)
+    if(response.value)return response.value
+    const tip=prompt.value
+    if(!tip)return
+    const current=recommendation.value
+    if(!current||current.key!==tip.key)return
+    const guide=guideAdvice(board.value,current)
+    if(changed.value&&guide.target==='.ops .plain.back')guide.text=changed.value+' '+guide.text
+    if(mobile.value){
+      if(guide.target==='[data-vero-urban]')guide.target='.quick .ur-quick'
+      if(guide.target==='[data-vero-list]')guide.target='.quick [aria-label="Sectores"]'
+    }
+    return {...guide,kind:tip.source==='live'?'live':'hint'}
+  })
+
+  function clear(){
+    if(prompt.value?.key.startsWith('discover:'))rotation.value++
+    prompt.value=undefined
+    response.value=undefined
+    changed.value=''
+  }
+  function progress(value:Stage){
+    stage.value=value
+    // Una ficha abierta vuelve a presentarse desde el mapa al recargar.
+    const save=value==='preview'?'zone':value==='back'?'clock':value
+    storageWrite(TOUR,identity+'|'+save)
+  }
+  function finishTour(skip=false){
+    stage.value=undefined
+    seenTour=true
+    storageWrite(TOUR,'done')
+    if(!skip)rotation.value=2 // La guía ya mostró Misión y Energía. Siguen los móviles.
+    if(skip&&!wasPaused&&paused.value&&!dialog.value&&!game.value.decision&&metrics.value.margin>=0)
+      s.setSpeed(s.speed.value)
+    idle.interact(now())
+  }
+  function startTour(initial:Stage='mission'){
+    if(!supported||intro.value||game.value.decision||game.value.finished)return
+    clear()
+    wasPaused=paused.value
+    paused.value=true
+    selected.value=''
+    layer.value='grid'
+    changed.value=''
+    zone.value=exampleZone(board.value,recommendation.value)
+    progress(initial)
+    void nextTick(fit)
+  }
+  function begin(){
+    clear()
+    stage.value=undefined
+    idle.reset(now())
+    seen.clear()
+    rotation.value=0
+    if(!supported||seenTour||!automatic.value)return
+    const prior=storageRead(TOUR)
+    if(prior==='done')return
+    const [id,step]=prior?.split('|')??[]
+    const restore=id===identity&&(step==='energy'||step==='zone'||step==='clock')?step:'mission'
+    if(!game.value.decision)startTour(restore)
+  }
+  function dismiss(){
+    if(stage.value)finishTour(true)
+    clear()
+    idle.dismiss(now())
+  }
+  function action(){
+    if(stage.value==='preview')progress('back')
+    else dismiss()
+  }
+  function point(){
+    const target=card.value?.target
+    if(!target)return
+    if(target.startsWith('[data-vero-zone'))fit()
+    void nextTick(()=>{
+      const el=document.querySelector<HTMLElement>('.shell '+target)
+      el?.focus({preventScroll:true})
+    })
+  }
+  function show(a:Advice,source:Prompt['source']){
+    response.value=undefined
+    prompt.value={source,key:a.key,until:now()+(source==='live'?60000:source==='manual'?35000:18000)}
+  }
+  function help(){
+    if(!visible.value)return
+    if(stage.value==='clock'&&metrics.value.margin<0)finishTour()
+    if(stage.value){point();return}
+    clear()
+    const a=recommendation.value
+    if(a)show(a,'manual')
+    idle.interact(now())
+  }
+  function toggle(){
+    automatic.value=!automatic.value
+    storageWrite(AUTO,automatic.value?'on':'off')
+    if(!automatic.value){
+      if(stage.value)finishTour()
+      clear()
+    }
+    idle.interact(now())
+  }
+  function feedback(title:string,text:string,target:string){
+    clear()
+    response.value={kind:'live',title,text,target,action:'Entendido'}
+    responseUntil=now()+15000
+  }
+
+  // Se llama después de que el jugador confirmó una orden válida en la ficha.
+  function applied(cmd:Command,before:number){
+    if(!supported)return
+    if(stage.value){
+      if(stage.value==='preview'&&(cmd.type==='mode'||cmd.type==='dispatch'||cmd.type==='inspect')){
+        changed.value=cmd.type==='mode'?marginChange(before,metrics.value.margin):'El móvil ya salió.'
+        progress('back')
+      }
+      return
+    }
+    if(!live.value)return
+    if(cmd.type==='mode'){
+      const after=metrics.value.margin
+      const next=recommendation.value
+      if(after<0&&next){
+        changed.value=marginChange(before,after)
+        show(next,'live')
+      }else{
+        const text=marginChange(before,after)
+        feedback(before<0?'¡Recuperaste el margen!':'Así quedó la red',text+(paused.value?' Cuando quieras, reanudá con ▶.':''),'.ops.detail .margin')
+      }
+    }else if(cmd.type==='dispatch'||cmd.type==='inspect'){
+      feedback('El móvil ya salió',cmd.type==='dispatch'?
+        'Cuando avisen que terminaron, volvé al sector y revisá si alcanza para reconectar.':
+        'El equipo va a verificar el aviso y se queda a reparar si encuentra daño.','.ops .plain.back')
+    }
+  }
+  function teach(key:string,a:Advice){
+    if(seen.has(key))return
+    seen.add(key)
+    show(a,'live')
+  }
+  watch(game,(g,prior)=>{
+    if(!supported||intro.value)return
+    if(g.finished||g.decision){clear();stage.value=undefined;return}
+    if(stage.value||!automatic.value||dialog.value||hidden.value)return
+    if(prior.decision&&g.minute===prior.minute){
+      if(!seenTour&&storageRead(TOUR)!=='done'){startTour();return}
+      if(prior.decision.id==='siesta'&&metrics.value.margin<0&&recommendation.value)
+        teach('siesta',recommendation.value)
+      return
+    }
+    if(g.minute<=prior.minute)return
+    if(response.value&&metrics.value.margin<0)clear()
+    // El primer trabajo de cada clase se explica cuando realmente es posible.
+    if(metrics.value.margin<0)return
+    if(g.stats.faults>prior.stats.faults||g.stats.repairs>prior.stats.repairs||
+       g.claim?.status==='pending'&&prior.claim?.status!=='pending'||
+       g.blackout&&g.minute===12){
+      const a=recommendation.value
+      if(a&&['dispatch','inspect'].includes(a.focus.kind))teach(a.focus.kind,a)
+      else if(a?.key.startsWith('restore:'))teach(g.blackout&&g.minute===12?'enlace':'restore',a)
+    }
+  },{flush:'sync'})
+
+  watch(()=>prompt.value&&recommendation.value?.key,(key)=>{
+    if(prompt.value&&prompt.value.key!==key)clear()
+  })
+  // Al cerrar una ventana el navegador devuelve el foco al botón anterior.
+  // En el recorrido movemos esa referencia al paso actual, nunca a una orden.
+  watch(()=>card.value?.target,async target=>{
+    if(!stage.value||!target)return
+    await nextTick()
+    if(!stage.value||!visible.value)return
+    const next=stage.value==='preview'?'[data-coach-action]':target
+    document.querySelector<HTMLElement>(next)?.focus({preventScroll:true})
+  },{flush:'post'})
+  watch(dialog,name=>{
+    if(!name)return
+    clear()
+    if(name==='mission'&&stage.value==='mission')progress('energy')
+    else if(name==='generation'&&stage.value==='energy'){
+      zone.value=exampleZone(board.value,recommendation.value)
+      progress('zone')
+    }
+  })
+  watch(selected,(id,was)=>{
+    response.value=undefined
+    if(!id)changed.value=''
+    if(stage.value==='zone'&&id===zone.value)progress('preview')
+    else if((stage.value==='preview'||stage.value==='back')&&was===zone.value&&id!==was)
+      progress(id?'zone':'clock')
+    if(prompt.value){
+      const f=recommendation.value?.focus
+      if(id&&f&&(!('zone' in f)||f.zone!==id))clear()
+    }
+  })
+  watch(layer,value=>{if(!stage.value&&value!=='grid')clear()})
+  watch(paused,value=>{
+    if(!value&&stage.value)finishTour()
+    if(!value&&response.value)clear()
+  })
+  watch(intro,value=>{
+    if(value){stage.value=undefined;clear()}
+  })
+  function tick(){
+    const t=now()
+    if(prompt.value&&prompt.value.until<=t||response.value&&responseUntil<=t)clear()
+    const eligible=automatic.value&&visible.value&&!live.value
+    const a=eligible?recommendation.value:undefined
+    const urgent=!!a&&!/^(discover|working|wait):/.test(a.key)
+    if(idle.tick(t,{eligible,urgent,key:a?.key??''})&&a)show(a,'idle')
+  }
+  function interact(event?:Event){
+    idle.interact(now())
+    if(event?.type==='click'&&event.target instanceof Element&&event.target.closest('[data-choose]')&&!stage.value)
+      clear()
+  }
+  function visibility(){
+    hidden.value=document.hidden
+    if(hidden.value)clear()
+    interact()
+  }
+  const resize=()=>mobile.value=window.innerWidth<=760
+  const input=['pointerdown','keydown','wheel','click'] as const
+  onMounted(()=>{
+    if(!supported)return
+    for(const type of input)window.addEventListener(type,interact,{passive:true,capture:true})
+    document.addEventListener('visibilitychange',visibility)
+    window.addEventListener('resize',resize)
+    timer=window.setInterval(tick,500)
+  })
+  onUnmounted(()=>{
+    for(const type of input)window.removeEventListener(type,interact,true)
+    document.removeEventListener('visibilitychange',visibility)
+    window.removeEventListener('resize',resize)
+    window.clearInterval(timer)
+  })
+  return {supported,card,automatic,stage,begin,dismiss,action,applied,point,help,toggle,startTour}
+}

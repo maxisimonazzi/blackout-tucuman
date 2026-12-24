@@ -11,6 +11,7 @@ import './responsive.css'
 import './geo/survey.css'
 import './campaign.css'
 import './season.css'
+import './coach/access.css'
 
 createApp(App).mount('#app')
 if (import.meta.env.PROD && !window.__LOCAL_FILES__ && location.protocol !== 'file:' && 'serviceWorker' in navigator) {

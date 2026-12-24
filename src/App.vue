@@ -28,6 +28,9 @@ import Training from './Training.vue'
 import Generation from './Generation.vue'
 import Finale from './Finale.vue'
 import { GraduationCap } from 'lucide-vue-next'
+import VeroCoach from './coach/VeroCoach.vue'
+import { useVero } from './coach/useVero'
+import Portrait from './phone/Portrait.vue'
 
 const props=defineProps<{playback:Playback}>()
 const emit=defineEmits<{launch:[p:Playback]}>()
@@ -75,6 +78,19 @@ document.title='BLACKOUT · '+city.name
 const map=ref<InstanceType<typeof MapView>>()
 const loaded=ref(false),explore=ref(false)
 const layer=ref<Layer>('grid'), selected=ref('')
+const vero=useVero(s,selected,layer,()=>map.value?.fit())
+const coachCard=vero.card
+function tour(){
+ noted.value=null
+ dialog.value=null
+ vero.startTour()
+}
+function operate(cmd:Command){
+ const previous=game.value
+ const before=m.value.margin
+ act(cmd)
+ if(game.value!==previous)vero.applied(cmd,before)
+}
 const enabled=sound.enabled
 const forecast=(cmd:Command)=>engine.preview(game.value,cmd)
 const modes=[{id:'grid',label:'Red eléctrica',icon:Zap},{id:'crew',label:'Cuadrillas',icon:Truck},{id:'places',label:'Lugares',icon:MapPin}] as const
@@ -92,6 +108,7 @@ function start(resume=false,confirmed=false){
  if(!loaded.value)return
  if(!resume&&!confirmed&&s.hasSave.value&&dialog.value!=='reset'){open('reset');return}
  explore.value=false;selected.value='';layer.value='grid';play(resume)
+ vero.begin()
  map.value?.fit()
 }
 function home(){
@@ -137,6 +154,11 @@ function key(e:KeyboardEvent){
  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
  const k=e.key.toLowerCase()
  if(isDialog.value)return
+ if(k==='escape'&&coachCard.value){
+   e.preventDefault()
+   vero.dismiss()
+   return
+ }
  if(k==='escape'){
    if(explore.value)toggleExplore()
    else if(selected.value)selected.value=''
@@ -151,11 +173,12 @@ function key(e:KeyboardEvent){
  }
  if(intro.value)return
  if(k===' '){
-   if(e.target instanceof HTMLButtonElement&&e.target.matches(':focus-visible')&&e.target.matches('.sector,.place,.mode-row,.list-row'))return
+   if(e.target instanceof HTMLButtonElement&&e.target.matches(':focus-visible')&&e.target.matches('.sector,.place,.mode-row,.list-row,[data-mission],[data-generation],[data-vero-help],[data-quick],.plain.back'))return
    e.preventDefault();setSpeed()
  }
  if(['1','2','4'].includes(k))setSpeed(Number(k))
  if(k==='r')open('log')
+ if(k==='h')vero.help()
  if(k==='t')open('phone')
  if(k==='f'&&game.value.family)open('family')
  if(k==='c')openUrban(selected.value)
@@ -249,12 +272,12 @@ onUnmounted(()=>{window.clearTimeout(clearRecovery);window.removeEventListener('
  </div>
 
  <template v-if="!intro">
- <header class="gamebar">
+ <header class="gamebar" :class="{'with-vero':vero.supported}">
    <div class="game-title"><Zap fill="currentColor" :size="23"/><b>BLACKOUT</b><span>{{city.name}}</span></div>
    <div class="clock">
     <div class="time"><strong>{{timeText}}</strong><small>{{hourLabel}}</small></div>
     <div class="speed">
-     <button :class="{on:paused}" :aria-label="paused?'Reanudar':'Pausar'" title="Pausa · Espacio" @click="setSpeed()"><Play v-if="paused" :size="15" fill="currentColor"/><Pause v-else :size="15" fill="currentColor"/></button>
+     <button data-vero-clock :class="{on:paused}" :aria-label="paused?'Reanudar':'Pausar'" title="Pausa · Espacio" @click="setSpeed()"><Play v-if="paused" :size="15" fill="currentColor"/><Pause v-else :size="15" fill="currentColor"/></button>
      <button v-for="v in [1,2,4]" :key="v" :aria-label="'Velocidad ' + v" :class="{on:!paused&&speed===v}" @click="setSpeed(v)">{{v}}×</button>
     </div>
    </div>
@@ -262,6 +285,7 @@ onUnmounted(()=>{window.clearTimeout(clearRecovery);window.removeEventListener('
      <component :is="weather[m.weather]" :size="23"/><span>{{Math.round(m.temperature)}}°<span class="celsius">C</span></span><small>{{temps[m.weather]}}</small>
    </button>
    <div class="group">
+    <button v-if="vero.supported" data-vero-help class="vero-help" :aria-label="vero.stage.value?'Ubicar el paso de Vero':'Pedirle una pista a Vero'" title="Vero · Pedir una pista (H)" @click="vero.help"><Portrait name="Vero"/><b>Vero</b><kbd>H</kbd></button>
     <button v-if="game.grid" class="icon wiring" :class="{urgent:thermal}" aria-label="Unifilar" title="Unifilar (U)" @click="open('grid')"><Network :size="17"/></button>
     <button class="icon phone-toggle" :class="{attention:pendingClaim}" aria-label="Teléfono" title="Teléfono (T)" @click="open('phone')">
       <Smartphone :size="18"/><i v-if="outstanding">{{outstanding>9?'9+':outstanding}}</i>
@@ -273,7 +297,7 @@ onUnmounted(()=>{window.clearTimeout(clearRecovery);window.removeEventListener('
  </header>
  <Operations :city="city" :story="story" :game="game" :goal="s.goal.value" :metrics="m" :selected="selected" :layer="layer" :preview="forecast"
   @mission="open('mission')" @generation="open('generation')"
-  @act="act" @select="select" @close="selected=''" @grid="open('grid')" @phone="open('phone')" @list="open('list')" @resources="open('resources')" @show-atlas="open('atlas')" @change-layer="changeLayer" @locate="map?.frameRegion($event)"
+  @act="operate" @select="select" @close="selected=''" @grid="open('grid')" @phone="open('phone')" @list="open('list')" @resources="open('resources')" @show-atlas="open('atlas')" @change-layer="changeLayer" @locate="map?.frameRegion($event)"
   @urban="openUrban" @street="openStreet" @family="open('family')"/>
  <FamilyNote v-if="game.family" :game="game" :story="story" @open="open('family')"/>
  <button v-if="game.pledge?.status==='pending'" class="promise-flag glass" :class="{soon:game.pledge.due-game.minute<=10}" @click="select(game.pledge.zone)">
@@ -282,13 +306,13 @@ onUnmounted(()=>{window.clearTimeout(clearRecovery);window.removeEventListener('
  <div class="notices" aria-live="polite" :class="{multiple:thermal||pendingClaim}">
    <span v-if="recoveredCity&&!alarm&&!thermal&&!pendingClaim" class="notice summer-lit"><PartyPopper :size="20"/><span><b>¡Volvió a las dos ciudades!</b><small>7 de 7 · Sostené la red hasta el amanecer</small></span></span>
    <span v-else-if="restored&&!alarm&&!thermal&&!pendingClaim" class="notice back-on"><PartyPopper :size="15"/>¡Volvió! · {{restored.name}}</span>
-   <button v-if="paused&&!(alarm&&(thermal||pendingClaim))" class="notice pause" @click="setSpeed()"><Play :size="13" fill="currentColor"/>En pausa · Reanudar</button>
+   <button v-if="paused&&!vero.stage.value&&!(alarm&&(thermal||pendingClaim))" class="notice pause" @click="setSpeed()"><Play :size="13" fill="currentColor"/>En pausa · Reanudar</button>
    <button v-if="alarm" class="notice alarm" @click="m.margin<0?open('list'):changeLayer('crew')"><TriangleAlert :size="15"/>{{alarm}} <ChevronRight :size="13"/></button>
    <button v-if="thermal" class="notice alarm" @click="open('grid')"><Network :size="14"/>{{thermal}}</button>
    <button v-if="pendingClaim" class="notice inspection" @click="select(game.claim!.zone)"><Smartphone :size="14"/>Revisar cuadra · {{city.zones.find(z=>z.id===game.claim?.zone)?.name}} <ChevronRight :size="12"/></button>
  </div>
  <nav class="layers glass" aria-label="Capas del mapa">
-   <button v-for="mode in modes" :key="mode.id" :aria-pressed="layer===mode.id" :class="{current:layer===mode.id}" @click="changeLayer(mode.id)">
+   <button v-for="mode in modes" :key="mode.id" :data-vero-layer="mode.id" :aria-pressed="layer===mode.id" :class="{current:layer===mode.id}" @click="changeLayer(mode.id)">
     <component :is="mode.icon" :size="16"/>{{mode.label}}<i v-if="mode.id==='crew'&&faulty.length">{{faulty.length}}</i>
    </button>
  </nav>
@@ -312,6 +336,7 @@ onUnmounted(()=>{window.clearTimeout(clearRecovery);window.removeEventListener('
  <Urban v-else-if="dialog==='crisis'" :s="s" :initial="urbanId" @close="back" @select="select" @street="openStreet"/>
  <Street v-else-if="dialog==='street'" :s="s" :zone="streetId" @close="back" @select="select"/>
  <Grid v-else-if="dialog==='grid'" :s="s" @close="back" @select="select"/>
- <Dialogs v-else :s="s" @campaign="showCampaign" :landmarks="map?.atlas?.geo.landmarks||[]" @close="back" @show="open" @select="select" @place="showPlace" @home="home" @reset="start(false)" @finale="replayFinale"/>
+ <Dialogs v-else :vero-enabled="vero.automatic.value" @tour="tour" @toggle-vero="vero.toggle" :s="s" @campaign="showCampaign" :landmarks="map?.atlas?.geo.landmarks||[]" @close="back" @show="open" @select="select" @place="showPlace" @home="home" @reset="start(false)" @finale="replayFinale"/>
+ <VeroCoach v-if="coachCard" v-bind="coachCard" :calm="calm" @dismiss="vero.dismiss" @point="vero.point" @action="vero.action"/>
 </div>
 </template>

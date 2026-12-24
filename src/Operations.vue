@@ -83,9 +83,9 @@ const overload=computed(()=>props.metrics.margin<0)
    </div>
    <template v-else>
      <DispatchStrip v-if="goal&&game.sources" :game="game" :goal="goal" @mission="emit('mission')" @generation="emit('generation')"/>
-     <button v-if="game.crisis" class="list-row urban-shortcut" :class="{urgent:trouble}" aria-label="Tránsito y señal" title="Guardia urbana (C)" @click="emit('urban')"><Siren :size="17"/>Tránsito y señal <b>{{trouble?trouble+(trouble===1?' afectado':' afectados'):'Normal'}}</b><ChevronRight :size="16"/></button>
+     <button v-if="game.crisis" data-vero-urban class="list-row urban-shortcut" :class="{urgent:trouble}" aria-label="Tránsito y señal" title="Guardia urbana (C)" @click="emit('urban')"><Siren :size="17"/>Tránsito y señal <b>{{trouble?trouble+(trouble===1?' afectado':' afectados'):'Normal'}}</b><ChevronRight :size="16"/></button>
      <button v-if="game.grid" class="list-row" @click="emit('grid')"><Network :size="17"/>Unifilar <b>{{game.grid.fuel}} min de reserva</b><ChevronRight :size="16"/></button>
-     <button class="list-row" @click="emit('list')"><ChartNoAxesColumn :size="17"/>Sectores <b>{{city.zones.length}}</b><ChevronRight :size="16"/></button>
+     <button data-vero-list class="list-row" @click="emit('list')"><ChartNoAxesColumn :size="17"/>Sectores <b>{{city.zones.length}}</b><ChevronRight :size="16"/></button>
      <button class="list-row tk-shortcut" @click="emit('changeLayer','crew')"><Truck :size="17"/>Cuadrillas <b :class="{bad:repairs.length}">{{titularCount}}/{{city.crewCount}}{{reserveCount?' + reserva':' libres'}}</b><ChevronRight :size="16"/></button>
      <button v-if="layer==='places'" class="list-row" @click="emit('showAtlas')"><MapPin :size="16"/>Índice de lugares <ChevronRight :size="16"/></button>
    </template>
@@ -139,7 +139,7 @@ const overload=computed(()=>props.metrics.margin<0)
     </div>
     <template v-else>
      <div class="panel-section"><b class="eyebrow">Suministro</b><small>Variación de carga</small></div>
-     <button v-for="m in opModes" :key="m.id" class="mode-row" :class="{chosen:state.mode===m.id,cut:m.id==='off'}" :disabled="!preview(choice(m.id)).ok" @click="emit('act',choice(m.id))">
+     <button v-for="m in opModes" :key="m.id" class="mode-row" :data-vero-mode="m.id" :class="{chosen:state.mode===m.id,cut:m.id==='off'}" :disabled="!preview(choice(m.id)).ok" @click="emit('act',choice(m.id))">
       <component :is="m.icon" :size="16"/><span>{{m.name}}</span>
       <small v-if="state.mode===m.id"><ShieldCheck :size="13"/> Actual</small>
       <span v-else class="mode-forecast" :class="{bad:preview(choice(m.id)).margin<0}">

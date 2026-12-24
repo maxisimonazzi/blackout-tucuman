@@ -468,7 +468,7 @@ onUnmounted(()=>{destroyed=true;observer?.disconnect();cancelAnimationFrame(raf)
      </button>
     </template>
     <template v-else>
-     <button v-for="z in city.zones" :key="z.id" class="sector" :class="[shortMode(z.id),{active:selected===z.id,working:metrics.zones[z.id].crew}]"
+     <button v-for="z in city.zones" :key="z.id" class="sector" :data-vero-zone="z.id" :class="[shortMode(z.id),{active:selected===z.id,working:metrics.zones[z.id].crew}]"
        :style="styles(atlas.centers[z.id])" :aria-label="z.name+' · '+pointerName(z.id)" :aria-pressed="selected===z.id" @click="select(z.id)"
        @mouseenter="hover=z.id" @mouseleave="hover=''" @focus="focus=z.id" @blur="focus=''">
       <i><Wrench v-if="metrics.zones[z.id].crew" :size="15"/><TriangleAlert v-else-if="game.zones[z.id].fault" :size="15"/><House v-else-if="local&&z.id==='sur'" :size="15"/><Droplets v-else-if="z.service==='water'" :size="15"/><Hospital v-else-if="z.service==='hospital'" :size="15"/><Zap v-else :size="14" fill="currentColor"/></i>

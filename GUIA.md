@@ -1,11 +1,11 @@
 # BLACKOUT · ¿A vos ya te volvió?
 
-**Guía principal de diseño y desarrollo · Edición Tucumán · v4.0 · Un verano entero**
+**Guía principal de diseño y desarrollo · Edición Tucumán · v4.1 · Vero en la guardia**
 **Ciudad** San Miguel de Tucumán y Yerba Buena · **Campaña** Seis guardias · **Formato** Juego web individual, en español rioplatense, con pausa y guardado local.
 
 > «Acá en la otra vereda volvió. En esta cuadra todavía estamos a oscuras».
 
-Quien reciba este documento tiene que poder explicar una partida, programar sus reglas y decidir si un cambio ayuda al juego. Las secciones 1 a 13 explican el juego base y la primera guardia. Las secciones 14 a 19 presentan la campaña. Las secciones 20 a 26 definen la tercera edición. **Las secciones 27 a 32 describen la v4.0 y tienen prioridad sobre las versiones anteriores.** Las cifras del escenario sirven para jugar. El juego no representa el funcionamiento efectivo de empresas, instalaciones ni personas reales.
+Quien reciba este documento tiene que poder explicar una partida, programar sus reglas y decidir si un cambio ayuda al juego. Las secciones 1 a 13 explican el juego base y la primera guardia. Las secciones 14 a 19 presentan la campaña. Las secciones 20 a 26 definen la tercera edición. Las secciones 27 a 32 describen la v4.0. **La sección 33 explica la ayuda integrada de la v4.1 y tiene prioridad sobre las versiones anteriores.** Las cifras del escenario sirven para jugar. El juego no representa el funcionamiento efectivo de empresas, instalaciones ni personas reales.
 
 ## 1. El papel del jugador
 
@@ -377,3 +377,17 @@ Campaña suma las mejores estrellas por episodio. El relato toma el informe más
 - Recorrer la edición portátil y la web sin conexión. Distinguir el balance medido en simulaciones de lo que todavía merece una prueba con jugadores nuevos.
 
 Los detalles y resultados están en [Práctica con Vero](docs/PRACTICA.md), [Origen de la energía](docs/FUENTES.md), [Fin del verano](docs/FINAL.md) y [Balance y pruebas de la v4.0](docs/BALANCE.md). El último documento incluye el comando para reproducir las 720 guardias simuladas.
+
+## 33. Vero en la guardia · v4.1
+
+Al iniciar o continuar una guardia de campaña por primera vez en la v4.1, Vero aparece sobre el mapa real del turno. El reloj se detiene para que puedas leer. Si hay una llamada que requiere respuesta, atendela primero. Cada indicación señala el control que corresponde y explica para qué sirve. Podés elegir **Omitir** o repetir el recorrido desde **☰ → Recorrer el tablero con Vero**. La práctica independiente de tres minutos sigue disponible. Para jugar directamente, consultá la [guía rápida de Vero](docs/VERO.md).
+
+El recorrido habitual tiene seis pasos. Abrís **Misión**, consultás **Energía** sin gastar la reserva, tocás el cartel de **Centro**, leés la previsión de **Limitar al 50 %**, volvés con **Tablero** y reanudás con **▶**. En el cuarto paso, **Ya lo vi** permite avanzar sin cambiar el suministro. Si tocás **Limitar al 50 %**, la orden se ejecuta en tu partida. Al retomar una guardia, el sector y la previsión pueden cambiar según las condiciones de la red.
+
+**Ayuda en una situación real.** Al llegar la primera restricción de diciembre, atendé la llamada. Si falta potencia, Vero señala un sector que se pueda limitar y te muestra cuánto margen ganarías. Cuando intervenís, revisa el nuevo margen. Si todavía falta energía, puede señalar otro sector. En caso de avería, indica dónde despachar el móvil. Una vez reparada la zona, tiene en cuenta el pico de arranque antes de sugerir la reconexión. Si el enlace regional está caído, la prioridad es entender qué aporte está disponible.
+
+En el tablero, tocá el retrato de **Vero** o apretá **H** para pedir una pista sin esperar. Si te quedás sin actuar, la primera sugerencia puede aparecer a los **25 segundos** o a los **12 segundos** si hay una urgencia. Es tiempo real, incluso en pausa. Algunas situaciones, como el primer déficit después del llamado de la siesta, tienen una indicación inmediata. Podés apagar los avisos en **☰ → Sugerencias de Vero** y seguir pidiendo ayuda.
+
+Las sugerencias por inactividad se espacian al menos 60 segundos, o 30 ante una urgencia. La misma pista espera dos minutos para repetirse. Al descartarla hay 90 segundos de descanso. Estos tiempos cuentan solo mientras el tablero está disponible. Las pistas se actualizan o se retiran al cambiar la situación. Ninguna revela el resultado de una inspección ni usa datos de acontecimientos futuros.
+
+**Criterios de salida.** Comprobar la primera visita y el regreso desde una partida v4.0, omitir y repetir, teclado, pantallas pequeñas y movimiento reducido. Verificar que el indicador no tape el control, que las pistas se puedan silenciar y que ni los consejos ni el recorrido alteren energía, cuadrillas, estrellas o tiempo de simulación por su cuenta.

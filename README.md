@@ -1,4 +1,4 @@
-# BLACKOUT · Tucumán · v4.0
+# BLACKOUT · Tucumán · v4.1
 
 **¿A vos ya te volvió?** Son las 13:30 del 23 de diciembre. Estás a cargo de la primera de seis guardias entre Yerba Buena y San Miguel de Tucumán. Tenés dos cuadrillas y una salida de refuerzo para siete sectores. Cuidá el agua y el hospital, escuchá a los vecinos y tratá de que los cortes no les toquen siempre a los mismos.
 
@@ -8,13 +8,15 @@ La [guía principal](GUIA.md) explica el argumento, las decisiones de diseño, l
 
 Abrí **[Jugar.html](Jugar.html)** con doble clic en una versión actual de Chrome o Edge. Podés llevarte ese archivo solo. Incluye la ciudad, el programa, los sonidos y las tipografías. Para jugar no hace falta instalar Node, levantar un servidor ni tener internet. El navegador puede guardar el turno y la mejor marca si tiene habilitado el almacenamiento local. Usá el mismo archivo en la misma ubicación y el mismo perfil de navegador para retomar tu guardia.
 
-- Si es tu primera vez, elegí **Práctica con Vero**. Lleva unos tres minutos. Podés repetirla desde el menú de la guardia. El reloj del turno, los puntos y las estrellas quedan intactos.
+- Elegí **Iniciar guardia** o continuá tu partida de campaña. En la primera visita, Vero detiene el reloj y te marca dónde tocar en el mapa. Si querés mirar la previsión sin cambiar el suministro, elegí **Ya lo vi**. La flecha amarilla señala el botón real.
+- Si te perdés, tocá el retrato de **Vero** o apretá **H**. En **☰ → Recorrer el tablero con Vero** podés repetir los seis pasos. Ahí también podés desactivar **Sugerencias de Vero**. La [guía rápida](docs/VERO.md) te muestra cómo resolver tu primera emergencia.
+- Para ensayar sin afectar la partida elegí **Práctica con Vero**. Lleva unos tres minutos. El reloj del turno, los puntos y las estrellas quedan intactos.
 - Cada guardia tiene una **Misión** opcional. Ganás una estrella por terminar, dos por lograr la misión y tres si además conseguís 85 puntos o más con todos los sectores a pleno. La campaña conserva las mejores marcas y llega a 18 estrellas.
 - Abrí **Energía** para ver el cupo provincial y pedir un único refuerzo de 5 MWh por turno. Elegí 15 MW durante 20 minutos para un pico o 5 MW durante una hora para sostener la carga. Revisá el margen previsto antes de confirmar.
 - Para jugar directamente el apagón, elegí **Campaña → 06 · BLACKOUT · La caída de El Bracho**. La primera entrega regional llega a las 20:12. Tenés hasta las 06:00 para devolver la luz a los siete sectores y estabilizar el margen.
 - **Explorar mapa → Sectores → Centro** encuadra las cuatro avenidas. La línea celeste discontinua delimita el microcentro. En YB Este se distingue Villa Marcos Paz.
 - **Distritos SMT** muestra los veinte distritos del Presupuesto Participativo de San Miguel. **Lugares** permite buscar los quince puntos de referencia desde el índice.
-- **Iniciar guardia** pone en marcha el reloj. Si el margen se vuelve negativo, pausá y seleccioná una zona. Podés reducir su consumo a la mitad o cortar. Mirá el margen previsto antes de reconectar.
+- Tocá **▶** para iniciar el reloj cuando termines el recorrido. Si el margen se vuelve negativo, pausá y seleccioná una zona. Podés reducir su consumo a la mitad o cortar. Mirá el margen previsto antes de reconectar.
 - Entrá a **La familia** con **F** o desde el aviso del mapa. Mamá quiere saber qué hacer con el helado. Elegí tu respuesta y tocá **Casa · Sur → Ver la cuadra**. Con las flechas o deslizando el dedo podés recorrer los siete sectores. La guardia queda en pausa mientras mirás.
 - Para ver qué cambió después de un corte, abrí **Tránsito y señal** con **C**. Podés abrir un corredor para que los móviles eviten las demoras durante 45 minutos. Conviene hacerlo antes de despachar.
 - Cuando una zona tiene una avería, tocá **Elegir móvil y comparar** o enviá la cuadrilla sugerida. Administrá descansos y horas extra. Don Cacho puede cubrir una salida por guardia. Al recibir el parte de reparación, la reconexión depende de vos.
@@ -31,6 +33,7 @@ Abrí **[Jugar.html](Jugar.html)** con doble clic en una versión actual de Chro
 | Control | Acción |
 | --- | --- |
 | Espacio · 1 · 2 · 4 | Pausar o reanudar · cambiar velocidad |
+| H · retrato de Vero | Pedir una pista sobre el tablero actual |
 | G · E | Misión de guardia · origen de la energía y reserva |
 | T · U | Teléfono · unifilar en modo avanzado |
 | F · V · C | La familia · ver la cuadra · tránsito y señal |
@@ -52,7 +55,7 @@ El servidor de desarrollo escucha en [127.0.0.1:5182](http://127.0.0.1:5182). En
 
 | Comando | Resultado |
 | --- | --- |
-| `npm test` | Prueba el motor, los recorridos de la historia y las referencias del mapa. |
+| `npm test` | Prueba el motor, la historia, las referencias del mapa y la ayuda de Vero. |
 | `npm run balance` | Compara dos estrategias en las seis fechas, los dos modos y las tres dificultades. Acepta semillas después de `--`. |
 | `npm run check` | Verifica tipos de TypeScript, Vue y las pruebas. |
 | `npm run build` | Regenera `dist/` y el archivo portátil `Jugar.html`. |

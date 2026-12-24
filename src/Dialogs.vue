@@ -21,8 +21,9 @@ import './dialogs.css'
 import {familySummary} from './family/engine'
 import {teamSummary} from './core/teams'
 import {Siren,MessagesSquare} from 'lucide-vue-next'
+import Portrait from './phone/Portrait.vue'
 
-const props = defineProps<{ s: ReturnType<typeof session>; landmarks: GeoData['landmarks'] }>()
+const props = defineProps<{ s: ReturnType<typeof session>; landmarks: GeoData['landmarks']; veroEnabled:boolean }>()
 const emit = defineEmits<{
   close: []
   show: [name: Dialog]
@@ -32,6 +33,8 @@ const emit = defineEmits<{
   reset: []
   campaign: [index:number]
   finale: []
+  tour: []
+  toggleVero: []
 }>()
 const {
   engine, city, story, game, metrics: m, dialog, intro, stored, report, previousBest,
@@ -106,7 +109,7 @@ const instructions = [
   { icon: HeartPulse, title: 'Cuidá el agua y el hospital', body: 'Revisá las reservas y repartí las restricciones. Cada minuto al 50 % equivale a medio minuto de corte. Las decisiones por radio detienen el reloj hasta que respondas.' },
 ]
 const keys = [
-  ['G','Misión'], ['E','Origen de la energía'],
+  ['H','Pista de Vero'], ['G','Misión'], ['E','Origen de la energía'],
   ['F', 'Familia'], ['V', 'Ver la cuadra'], ['C', 'Tránsito y señal'],
   ['Enter', 'Comenzar'], ['Espacio', 'Pausa o marcha'], ['1 · 2 · 4', 'Velocidad'],
   ['T', 'Teléfono'], ['U', 'Unifilar'], ['R', 'Radio'], ['L', 'Sectores'], ['M', 'Sonido'], ['Esc', 'Cerrar ventana'],
@@ -168,6 +171,7 @@ watch(view, sync, { flush: 'post' })
 
         <template v-else-if="view === 'help'">
           <p class="bo-lead">Tu guardia va de {{ formatTime(story,0) }} a {{ formatTime(story,story.duration) }}. Abastecé a la mayor cantidad de vecinos posible sin dejar siempre a oscuras al mismo barrio.</p>
+          <div v-if="s.goal.value" class="bo-guide"><GraduationCap :size="19"/><div><h3>Pedile una pista a Vero</h3><p>Tocá su retrato o apretá H durante el turno. Desde el menú podés repetir la guía en el mapa o desactivar las sugerencias automáticas. La práctica de tres minutos es independiente.</p></div></div>
           <div v-for="step in instructions" :key="step.title" class="bo-guide">
             <component :is="step.icon" :size="19" /><div><h3>{{ step.title }}</h3><p>{{ step.body }}</p></div>
           </div>
@@ -192,6 +196,8 @@ watch(view, sync, { flush: 'post' })
         <template v-else-if="view === 'menu' || view === 'options'">
           <p v-if="!intro" class="current-turn">{{numberOf(chapter)}} · {{story.title}}<br>{{run.classic?'Edición original':labels[run.difficulty]+' · '+(run.advanced?'Avanzado':'Simple')+' · Semilla '+run.seed}}</p>
           <div class="bo-links">
+            <button v-if="!intro&&s.goal.value" data-vero-replay @click="emit('tour')"><Portrait name="Vero"/><span>Recorrer el tablero con Vero<small>Guía en pausa sobre tu partida actual</small></span><ChevronRight :size="16"/></button>
+            <button v-if="s.goal.value" data-vero-toggle role="switch" :aria-checked="veroEnabled" aria-label="Sugerencias de Vero" @click="emit('toggleVero')"><CircleHelp :size="18"/><span>Sugerencias de Vero<small>{{veroEnabled?'Si te quedás sin actuar o surge un problema':'Solo cuando le pidas una pista'}}</small></span><span class="bo-switch" /></button>
             <button v-if="!intro&&s.goal.value" @click="emit('show','mission')"><Flag :size="18"/><span>Misión de guardia<small>{{s.goal.value.title}}</small></span><ChevronRight :size="16"/></button>
             <button v-if="!intro&&game.sources" @click="emit('show','generation')"><Waves :size="18"/><span>Origen de la energía<small>Aportes y reserva hidroeléctrica</small></span><ChevronRight :size="16"/></button>
             <button @click="emit('show','training')"><GraduationCap :size="18"/><span>Práctica con Vero<small>3 min · Tu guardia sigue en pausa</small></span><ChevronRight :size="16"/></button>

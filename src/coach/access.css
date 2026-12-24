@@ -1,0 +1,24 @@
+.gamebar .vero-help{position:relative;display:inline-flex;flex:none;align-items:center;gap:7px;border-radius:20px;background:#143136;border:1px solid #3d6669;color:#defffa;font:650 13px Inter,sans-serif;padding:3px 9px 3px 3px;min-height:36px}
+.gamebar .vero-help .phone-avatar,.bo-links [data-vero-replay]>.phone-avatar{width:28px;height:28px;flex:none;overflow:hidden;border-radius:50%;display:inline-flex;background:#174c55}
+.gamebar .vero-help:hover,.gamebar .vero-help:focus-visible{background:#204549;border-color:#7edeca}
+.gamebar .vero-help kbd{font:500 10px var(--mono);border:1px solid #78b2ac60;padding:2px 4px;border-radius:4px;color:#b4e4da}
+.bo-links [data-vero-replay]{background:#183b3d;color:#e2fff9}
+.bo-links [data-vero-replay]>.phone-avatar>svg{width:100%;height:100%}
+@media(max-width:1030px){
+ .gamebar .vero-help b,.gamebar .vero-help kbd{display:none}
+ .gamebar .vero-help{padding:2px;min-height:34px}
+ .gamebar .vero-help:after{content:'?';position:absolute;right:-4px;bottom:-2px;font:800 10px/14px Inter,sans-serif;border-radius:50%;width:14px;height:14px;color:#152020;background:#fdd35f}
+}
+@media(max-width:590px){
+ .with-vero .game-title{display:none}
+ .with-vero .clock{margin-right:auto}
+ .with-vero .group{gap:7px}
+}
+@media(max-width:390px){
+ .with-vero .group{gap:5px}
+ .with-vero .group .icon,.with-vero .vero-help{height:31px;width:31px;min-height:31px}
+ .with-vero .vero-help .phone-avatar{width:25px;height:25px}
+}
+@media(max-width:365px){
+ .with-vero:has(.wiring) .conditions{display:none}
+}
