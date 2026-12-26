@@ -1,5 +1,7 @@
 # Tu primera guardia con Vero
 
+Desde la v4.3 podés escuchar cada paso. Tocá el retrato dentro de la pista para repetir la frase. En el menú de guardia podés ajustar el volumen o dejar solo las flechas y el texto. [Ver la guía de voz y el ensayo del unifilar](VERO-43.md).
+
 Abrí **Jugar.html** y elegí **Iniciar guardia** o continuá la que tenías guardada. Arriba a la derecha está el retrato de Vero. Tocá su cara o apretá **H** cuando te pierdas. Para tomarte un minuto, pausá con **Espacio**.
 
 ## Seguí la flecha amarilla

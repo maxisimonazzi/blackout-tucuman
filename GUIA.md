@@ -1,6 +1,6 @@
 # BLACKOUT · ¿A vos ya te volvió?
 
-**Guía principal de diseño y desarrollo · Edición Tucumán · v4.2 · Reglas y guardados**
+**Guía principal de diseño y desarrollo · Edición Tucumán · v4.3 · La voz de Vero**
 **Ciudad** San Miguel de Tucumán y Yerba Buena · **Campaña** Seis guardias · **Formato** Juego web individual, en español rioplatense, con pausa y guardado local.
 
 > «Acá en la otra vereda volvió. En esta cuadra todavía estamos a oscuras».
@@ -8,6 +8,8 @@
 Quien reciba este documento tiene que poder explicar una partida, programar sus reglas y decidir si un cambio ayuda al juego. Las secciones 1 a 13 explican el juego base y la primera guardia. Las secciones 14 a 19 presentan la campaña. Las secciones 20 a 26 definen la tercera edición. Las secciones 27 a 32 describen la v4.0. **La sección 33 explica la ayuda de Vero. La sección 34 recoge las reglas vigentes de puntaje y guardado.** Las cifras del escenario sirven para jugar. El juego no representa el funcionamiento efectivo de empresas, instalaciones ni personas reales.
 
 ## 1. El papel del jugador
+
+**Edición vigente.** Las reglas actuales se resumen en la sección 34 y la ayuda hablada en la 35. Consultá [los resultados de los jugadores simulados](docs/VERO-43.md) y [el balance del puntaje](docs/BALANCE-42.md).
 
 El 23 de diciembre a las 13:30 te hacés cargo de una guardia metropolitana ficticia. Hay calor, heladeras llenas para las fiestas y una tormenta que se anuncia sobre el cerro. Desde la central ves la ciudad completa, recibís mensajes y decidís qué hacer con la potencia y las cuadrillas disponibles. La guardia termina a las 03:30 del día siguiente.
 
@@ -401,3 +403,13 @@ Hay cinco minutos de tolerancia acumulada por turno para reaccionar al déficit.
 En el clásico, el objetivo de recuperar el servicio exige al menos un minuto de suministro al 50 % o superior antes del silbato en cada sector averiado en la previa. Las averías que aparecen durante el partido afectan a la cobertura. No se exige completar una reparación imposible antes de que termine el partido.
 
 Consultá [las reglas y las simulaciones](docs/BALANCE-42.md) y [la migración de guardados](docs/GUARDADOS.md). La primera lectura de una partida anterior conserva su sobrecarga. Los dos contadores nuevos nacen en cero y empiezan a contabilizarse al jugar. Al volver a guardar se usa el formato 2, que requiere la v4.2 o posterior compatible.
+
+## 35. Vero habla y guía las maniobras · v4.3
+
+En el tablero, H o el retrato de la barra piden un consejo. El retrato dentro del mensaje permite repetir la frase. Las 55 grabaciones usan la voz de FM del Parque y se incluyen en el archivo portátil. El texto y las flechas indican dónde tocar aunque el sonido esté apagado. Los valores variables se leen en el tablero. Al cambiar de situación se interrumpe la grabación anterior.
+
+Al detectar déficit o calor en una estación, la alerta puede adelantarse a las sugerencias por inactividad de la sección 33. La pausa de emergencia en 2× y 4× requiere las sugerencias activas. Se puede desactivar en el menú y el jugador decide cuándo reanudar. En el mismo menú se puede ajustar el volumen de la voz por separado.
+
+En Avanzado, abrí el unifilar con U. Vero calcula una alternativa sobre la red actual y señala dónde tocar. Si la maniobra requiere dos transferencias, mantené el panel abierto hasta completar ambas. Para ensayar, elegí **Practicar**. Los siete pasos usan un estado separado del turno. En Navidad, las pistas previas al brindis tienen en cuenta cuántos usuarios recuperan el servicio.
+
+[Guía del unifilar](docs/UNIFILAR-VERO.md) · [Voz y pruebas de jugabilidad](docs/VERO-43.md)

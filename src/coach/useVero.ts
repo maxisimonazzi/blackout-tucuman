@@ -4,6 +4,7 @@ import type { session } from '../session'
 import { storageRead, storageWrite, type Layer } from '../ui'
 import { advice, type Advice } from './advice'
 import { idleCoach } from './idle'
+import {cueFor,emergency,type Cue} from './narration'
 import { exampleZone, guideAdvice, marginChange, tourStep, type Card, type Stage } from './guide'
 
 type Session = ReturnType<typeof session>
@@ -28,6 +29,7 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
   const hidden=ref(document.hidden)
   const mobile=ref(window.innerWidth<=760)
   const seen=new Set<string>()
+  const warnedAt=new Map<string,number>()
   let wasPaused=false, seenTour=false, timer=0, responseUntil=0
   const board=computed(()=>({game:game.value,metrics:metrics.value,city,selected:selected.value,
     layer:layer.value,preview:(cmd:Command)=>engine.preview(game.value,cmd)}))
@@ -51,6 +53,17 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
     return {...guide,kind:tip.source==='live'?'live':'hint'}
   })
 
+  // Las cifras y los minutos cambian sin reiniciar una frase. Al entrar en el
+  // diagrama, éste toma la voz de Vero hasta que el usuario vuelva al mapa.
+  const line=computed(()=>cueFor(card.value,prompt.value?.key,!!changed.value))
+  watch(line,cue=>{
+    if(cue)void s.sound.speak(cue)
+    else if(!dialog.value)s.sound.stopVoice()
+  })
+  watch(dialog,()=>s.sound.stopVoice(),{flush:'sync'})
+  function repeat(){
+    if(line.value)void s.sound.speak(line.value,true)
+  }
   function clear(){
     if(prompt.value?.key.startsWith('discover:'))rotation.value++
     prompt.value=undefined
@@ -89,6 +102,7 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
     stage.value=undefined
     idle.reset(now())
     seen.clear()
+    warnedAt.clear()
     rotation.value=0
     if(!supported||seenTour||!automatic.value)return
     const prior=storageRead(TOUR)
@@ -122,7 +136,7 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
   function help(){
     if(!visible.value)return
     if(stage.value==='clock'&&metrics.value.margin<0)finishTour()
-    if(stage.value){point();return}
+    if(stage.value){point();repeat();return}
     clear()
     const a=recommendation.value
     if(a)show(a,'manual')
@@ -137,9 +151,9 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
     }
     idle.interact(now())
   }
-  function feedback(title:string,text:string,target:string){
+  function feedback(title:string,text:string,target:string,cue:Cue){
     clear()
-    response.value={kind:'live',title,text,target,action:'Entendido'}
+    response.value={kind:'live',title,text,target,action:'Entendido',cue}
     responseUntil=now()+15000
   }
 
@@ -157,22 +171,36 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
     if(cmd.type==='mode'){
       const after=metrics.value.margin
       const next=recommendation.value
-      if(after<0&&next){
-        changed.value=marginChange(before,after)
+      const rotating=prompt.value?.key.startsWith('toast:')&&next?.key.startsWith('restore:')
+      if((after<0||rotating)&&next){
+        changed.value=rotating?'Ahora falta la reconexión.':marginChange(before,after)
         show(next,'live')
       }else{
         const text=marginChange(before,after)
-        feedback(before<0?'¡Recuperaste el margen!':'Así quedó la red',text+(paused.value?' Cuando quieras, reanudá con ▶.':''),'.ops.detail .margin')
+        feedback(before<0?'¡Recuperaste el margen!':'Así quedó la red',text+(paused.value?' Cuando quieras, reanudá con ▶.':''),'.ops.detail .margin',before<0?'recovered':'result')
       }
     }else if(cmd.type==='dispatch'||cmd.type==='inspect'){
       feedback('El móvil ya salió',cmd.type==='dispatch'?
         'Cuando avisen que terminaron, volvé al sector y revisá si alcanza para reconectar.':
-        'El equipo va a verificar el aviso y se queda a reparar si encuentra daño.','.ops .plain.back')
+        'El equipo va a verificar el aviso y se queda a reparar si encuentra daño.','.ops .plain.back',cmd.type==='dispatch'?'sent':'route')
     }
   }
   function teach(key:string,a:Advice){
     if(seen.has(key))return
     seen.add(key)
+    show(a,'live')
+  }
+  // Un disparo en 20 minutos de juego a 4× llegaría antes que el temporizador
+  // de inactividad. Avisar al entrar en riesgo, sin insistir en cada minuto.
+  function danger(){
+    const a=recommendation.value
+    if(!a||!emergency(a.key))return
+    const reason=a.key.startsWith('heat:')?a.key:'margin'
+    const minute=game.value.minute
+    if(minute-(warnedAt.get(reason)??-Infinity)<20)return
+    warnedAt.set(reason,minute)
+    if(s.sound.autoPause.value&&s.speed.value>1&&!paused.value)paused.value=true
+    clear()
     show(a,'live')
   }
   watch(game,(g,prior)=>{
@@ -181,14 +209,28 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
     if(stage.value||!automatic.value||dialog.value||hidden.value)return
     if(prior.decision&&g.minute===prior.minute){
       if(!seenTour&&storageRead(TOUR)!=='done'){startTour();return}
-      if(prior.decision.id==='siesta'&&metrics.value.margin<0&&recommendation.value)
-        teach('siesta',recommendation.value)
+      if(metrics.value.margin<0)danger()
+      else if(g.grid&&engine.grid(g)?.buses.some(b=>b.tripIn!==null))danger()
       return
     }
     if(g.minute<=prior.minute)return
     if(response.value&&metrics.value.margin<0)clear()
     // El primer trabajo de cada clase se explica cuando realmente es posible.
-    if(metrics.value.margin<0)return
+    if(metrics.value.margin<0){
+      if(engine.metrics(prior).margin>=0)danger()
+      return
+    }
+    if(g.grid&&engine.grid(g)?.buses.some(b=>b.tripIn!==null)){
+      if(!engine.grid(prior)?.buses.some(b=>b.tripIn!==null))danger()
+      return
+    }
+    // Miramos la hora del objetivo público. No consultamos las averías que vendrán.
+    if(g.storyId==='navidad'&&g.minute>=340&&g.minute<360&&metrics.value.coverage<90){
+      const next=recommendation.value
+      if(next&&/^(toast:|reserve:|restore:|grid:group)/.test(next.key))teach('brindis',next)
+    }
+    if(g.grid?.generator&&g.grid.fuel===10&&recommendation.value?.key.startsWith('fuel:'))
+      teach('combustible',recommendation.value)
     if(g.stats.faults>prior.stats.faults||g.stats.repairs>prior.stats.repairs||
        g.claim?.status==='pending'&&prior.claim?.status!=='pending'||
        g.blackout&&g.minute===12){
@@ -271,5 +313,5 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
     window.removeEventListener('resize',resize)
     window.clearInterval(timer)
   })
-  return {supported,card,automatic,stage,begin,dismiss,action,applied,point,help,toggle,startTour}
+  return {supported,card,line,repeat,automatic,stage,begin,dismiss,action,applied,point,help,toggle,startTour}
 }

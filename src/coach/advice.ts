@@ -1,4 +1,5 @@
-import { HYDRO, type City, type Game, type Metrics, type Sector, type Story, type createEngine } from '../core'
+import { HYDRO, type City, type Game, type Metrics, type Story, type createEngine } from '../core'
+import { gridPlan, recovery } from './gridPlan'
 import { current } from '../core/sources'
 import { decimal } from '../ui'
 
@@ -78,33 +79,48 @@ function fieldWork({city,game:g,metrics:m,engine,selected}:Context):Advice|undef
     {kind:'inspect',zone:z.id})
 }
 
-function restore({city,game:g,metrics:m,engine,selected}:Context):Advice|undefined {
-  const candidates = city.zones.filter(z=>!g.zones[z.id].fault && g.zones[z.id].mode!=='full')
-  if (!candidates.length) return
-  // Si los dos servicios están apagados, repartir primero entre ambos.
-  const servicesOut = candidates.filter(z=>z.service && g.zones[z.id].mode==='off').length
-  const priority = (z:Sector) => {
-    if (z.service) return (g.zones[z.id].mode==='off'?0:2)+(z.service==='hospital'?0:1)
-    if (g.pledge?.status==='pending' && g.pledge.zone===z.id) return 4
-    return z.id===selected?5:6
-  }
-  candidates.sort((a,b)=>priority(a)-priority(b) || g.zones[b.id].outage-g.zones[a.id].outage)
-  const grid = engine.grid(g)
-  for (const z of candidates) {
-    const branch = grid?.buses.find(b=>b.zones.includes(z.id))
-    const halfFirst = z.service && servicesOut>1
-    const modes:('limited'|'full')[] = halfFirst ? ['limited','full'] : ['full','limited']
-    for (const mode of modes) {
-      const p = engine.preview(g,{type:'mode',zone:z.id,mode})
-      if (!p.ok || p.margin<0) continue
-      // La variación de margen descuenta la parte que absorbe el generador local.
-      if (branch && branch.flow+m.margin-p.margin>Math.min(branch.line.rating,branch.transformer.rating)) continue
-      const amount = mode==='full'?'a pleno':'al 50 %'
-      const action = mode==='full'?'Pleno':'Limitar al 50 %'
-      const text = selected===z.id
-        ? 'Tocá «'+action+'». Con el arranque incluido quedan '+decimal(p.margin)+' MW de margen.'
-        : 'Tocá '+z.name+' para volver '+amount+'. El arranque pide '+decimal(p.deltaMW)+' MW más.'
-      return hint('restore:'+z.id+':'+mode,'Volvamos '+amount,text,{kind:'zone',zone:z.id,mode})
+function restore(ctx:Context):Advice|undefined {
+  const plan=recovery(ctx)
+  if (!plan) return
+  const {z,mode,p}=plan
+  const amount=mode==='full'?'a pleno':'al 50 %'
+  const action=mode==='full'?'Pleno':'Limitar al 50 %'
+  const text=ctx.selected===z.id
+    ? 'Tocá «'+action+'». Con el arranque incluido quedan '+decimal(p.margin)+' MW de margen.'
+    : 'Tocá '+z.name+' para volver '+amount+'. El arranque pide '+decimal(p.deltaMW)+' MW más.'
+  return hint('restore:'+z.id+':'+mode,'Volvamos '+amount,text,{kind:'zone',zone:z.id,mode})
+}
+
+// La misión de Navidad mide usuarios y no MW. En Simple, una rotación en
+// pausa puede servir a más hogares que una reconexión por orden de espera.
+// Se comparan sólo las previsiones disponibles en el minuto actual.
+function toast(ctx:Context):Advice|undefined{
+  const {game:g,city,engine:e,metrics:m,selected}=ctx
+  if(g.grid||g.storyId!=='navidad'||g.minute<340||g.minute>=360||m.coverage>=90)return
+  if(city.zones.some(z=>z.service&&g.zones[z.id].mode!=='full'))return
+  const restore=city.zones.filter(z=>!g.zones[z.id].fault&&g.zones[z.id].mode!=='full')
+  const candidates=city.zones.filter(z=>!z.service&&g.zones[z.id].mode==='full')
+    .sort((a,b)=>a.users-b.users)
+  for(const boost of [false,true]){
+    const hydro={type:'hydro',plan:'peak'} as const
+    if(boost&&!e.preview(g,hydro).ok)continue
+    const state=boost?e.order(g,hydro):g
+    for(const low of [undefined,...candidates]){
+      const cut=low?{type:'mode' as const,zone:low.id,mode:'limited' as const}:undefined
+      if(cut&&!e.preview(state,cut).ok)continue
+      const interim=cut?e.order(state,cut):state
+      for(const high of restore){
+        const up={type:'mode',zone:high.id,mode:'full'} as const
+        const p=e.preview(interim,up)
+        if(!p.ok||p.margin<0)continue
+        const served=e.metrics(e.order(interim,up)).coverage
+        if(served<90)continue
+        const target='Meta del brindis · 90 %'
+        const route=(low?'limitar '+low.name+' a la mitad y ':'')+'devolverle el pleno a '+high.name
+        if(boost)return hint('reserve:peak',target,'En Energía, el pico de 15 MW durante 20 min permite '+route+'. Usa tu único cupo. Volvé a pedir una pista después.',{kind:'energy'})
+        if(low)return hint('toast:'+low.id,target,(selected===low.id?'Tocá «Limitar al 50 %».':'Tocá '+low.name+' para limitarlo a la mitad.')+' En pausa, después reconectá '+high.name+'. Llegarías al '+decimal(served)+' %.',{kind:'zone',zone:low.id,mode:'limited'})
+        return hint('restore:'+high.id+':full',target,(selected===high.id?'Tocá «Pleno».':'Tocá '+high.name+' para volver a pleno.')+' Llegarías al '+decimal(served)+' % con '+decimal(p.margin)+' MW de margen.',{kind:'zone',zone:high.id,mode:'full'})
+      }
     }
   }
 }
@@ -133,8 +149,10 @@ export function advice(ctx:Context):Advice|undefined {
       const local = restore(ctx)
       if (local) return local
     }
-    if (g.grid && !g.grid.generator && g.grid.fuel) return hint('isolated:grid','Sin enlace regional',
-      'Abrí el unifilar para ubicar el grupo local. Solo puede alimentar su propia rama.',{kind:'grid'})
+    if (g.grid && !g.grid.generator && g.grid.fuel) {
+      const plan=gridPlan(ctx)
+      if(plan?.command)return hint('isolated:grid','Sin enlace regional','Abrí el unifilar. '+plan.text,{kind:'grid'})
+    }
     return hint('isolated:energy','Sin enlace regional',
       'Abrí Energía y revisá el cupo. Para pedir el refuerzo hay que esperar que vuelva el enlace.',{kind:'energy'})
   }
@@ -142,15 +160,23 @@ export function advice(ctx:Context):Advice|undefined {
   const grid = engine.grid(g)
   if (grid?.alert) {
     const danger = grid.buses.filter(b=>b.tripIn!==null).sort((a,b)=>a.tripIn!-b.tripIn!)[0]
-    if (danger) return hint('heat:'+danger.id,'Se calienta '+danger.name,
-      'En '+danger.tripIn+' min puede actuar la protección. Abrí el unifilar y revisá qué carga podés transferir.',{kind:'grid'})
+    const plan=gridPlan(ctx)
+    if (danger && plan) return hint('heat:'+danger.id,danger.name+' · Protección en '+danger.tripIn+' min',
+      'Abrí el unifilar. '+plan.text,{kind:'grid'})
     const out = grid.buses.find(b=>b.tripped && !b.coolIn)
     if (out) return hint('reset:'+out.id,'Ya se enfrió '+out.name,
       'Abrí el unifilar para rearmar la estación antes de devolverle carga.',{kind:'grid'})
-    return hint('grid:alert',grid.alert,'Abrí el unifilar para revisar las estaciones y el grupo local.',{kind:'grid'})
+    if(plan?.command && plan.cue!=='restore')return hint('grid:'+plan.cue,grid.alert,'Abrí el unifilar. '+plan.text,{kind:'grid'})
   }
-  const task = fieldWork(ctx) ?? restore(ctx)
+  const task = fieldWork(ctx) ?? toast(ctx) ?? restore(ctx)
   if (task) return task
+  if(grid){
+    const plan=gridPlan(ctx)
+    if(plan?.command)return hint('grid:'+plan.cue,'Revisemos el unifilar','Abrí el unifilar. '+plan.text,{kind:'grid'})
+    if(plan?.cue==='cool')return hint('wait:heat',grid.alert,plan.text.replace('Cerrá el diagrama y reanudá el reloj. ',''),{kind:'grid'})
+    if(g.grid?.generator&&g.grid.fuel<=10)return hint('fuel:'+g.grid.generator,grid.alert,
+      'Revisá el combustible en el unifilar. Antes de apagar el grupo comprobá el margen y la carga de la estación.',{kind:'grid'})
+  }
   const working = g.crews.find(c=>c.zone)
   if (working) return hint('working:'+working.zone,'Cuadrilla en servicio',
     'Mirá Cuadrillas. Faltan '+(working.end-g.minute)+' min para el parte del móvil.',{kind:'crews'})

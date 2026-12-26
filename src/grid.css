@@ -36,6 +36,48 @@
 .fl-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin }
 .fl-help { padding: 16px 23px; background: #253343; border-bottom: 1px solid var(--line) }
 .fl-help p { margin-top: 6px; color: #c3d0d9; line-height: 1.5 }
+.fl-mentor {
+  flex:none; display:flex; align-items:center; gap:10px; padding:10px 20px;
+  border-bottom:1px solid #406070; background:linear-gradient(105deg,#163848,#102532);
+}
+.fl-mentor.fl-lab { background:linear-gradient(105deg,#203c3f,#133036); border-color:#44776e }
+.fl-hint { display:flex; gap:12px; align-items:center; line-height:1.38; min-width:0 }
+.fl-hint .phone-avatar { height:36px; width:36px; border:2px solid #77e4d2 }
+.fl-hint b { color:#9be8d8 }
+.fl-hint b span { color:#fbd373; font:500 10px/1.4 var(--mono); text-transform:uppercase }
+.fl-hint p { margin-top:3px; color:#e0edf7; text-wrap:pretty }
+.fl-actions { display:flex; gap:6px; align-items:center; margin-left:auto; flex:none }
+.fl-actions button {
+  min-height:34px; gap:5px; padding:6px 10px; font-size:12px; font-weight:600;
+  border:1px solid #406070; border-radius:7px; color:#c7dce8; background:#172d3a;
+}
+.fl-actions .fl-locate, .fl-actions button:hover { border-color:#c9a423; color:var(--gold) }
+.fl-actions button.fl-next { background:var(--gold); color:#12202c }
+.fl-modal button[data-grid-target] {
+  outline:2px solid var(--gold); outline-offset:2px; box-shadow:0 0 0 5px #e5b23122,0 0 19px #faca3525;
+}
+.fl-modal button[data-grid-target]:focus-visible { outline-width:3px; box-shadow:inset 0 0 0 1px white }
+@media(max-width:780px){
+  .fl-mentor { flex-wrap:wrap; padding:8px 12px; gap:7px }
+  .fl-hint { font-size:12px; gap:8px }
+  .fl-hint .phone-avatar { height:30px; width:30px; align-self:flex-start }
+  .fl-actions { width:100%; justify-content:flex-end; gap:6px; flex-wrap:wrap }
+  .fl-actions button { min-height:38px; padding-inline:8px; font-size:11.5px }
+}
+@media(max-width:370px){
+  .fl-actions button { padding-inline:6px; font-size:11px }
+  .fl-hint .phone-avatar { display:none }
+}
+@media(max-height:470px){
+  .fl-mentor { flex-wrap:nowrap; padding:6px 9px }
+  .fl-actions { max-width:43%; width:auto }
+  .fl-actions button { min-height:30px; padding:5px; font-size:11px }
+  .fl-hint { font-size:11.5px }
+  .fl-hint .phone-avatar,.fl-actions svg { display:none }
+}
+@media(max-height:470px) and (max-width:480px){
+  .fl-mentor { max-height:110px; overflow:auto }
+}
 .fl-panels { display: grid; grid-template-columns: minmax(0,1.47fr) minmax(335px,1fr) }
 .fl-plan {
   min-width: 0;

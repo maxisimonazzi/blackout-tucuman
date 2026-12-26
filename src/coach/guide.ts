@@ -2,9 +2,10 @@ import type { City, Game, Metrics, Preview, Command } from '../core'
 import type { Layer } from '../ui'
 import { decimal, signed } from '../ui'
 import type { Advice, Focus } from './advice'
+import type { Cue } from './narration'
 
 export type Indicator = { target:string; title:string; text:string; action?:string }
-export type Card = Indicator & { kind:'tour'|'hint'|'live'; step?:number; total?:number }
+export type Card = Indicator & { kind:'tour'|'hint'|'live'; step?:number; total?:number; cue?:Cue }
 export type Stage = 'mission'|'energy'|'zone'|'preview'|'back'|'clock'
 export const stages:Stage[]=['mission','energy','zone','preview','back','clock']
 

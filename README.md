@@ -1,4 +1,4 @@
-# BLACKOUT · Tucumán · v4.2
+# BLACKOUT · Tucumán · v4.3
 
 **¿A vos ya te volvió?** Son las 13:30 del 23 de diciembre. Estás a cargo de la primera de seis guardias entre Yerba Buena y San Miguel de Tucumán. Tenés dos cuadrillas y una salida de refuerzo para siete sectores. Cuidá el agua y el hospital, escuchá a los vecinos y tratá de que los cortes no les toquen siempre a los mismos.
 
@@ -7,6 +7,8 @@ La [guía principal](GUIA.md) explica el argumento, las decisiones de diseño, l
 **Obra de ficción y sátira.** Las marcas pertenecen a sus titulares. Las entrevistas y los incidentes del juego son ficticios. La portada permite abrir el aviso completo.
 
 ## Jugar
+
+En la **v4.3** Vero te habla al señalar las acciones. Tocá el retrato de su pista para volver a escucharla. En **☰** regulás el volumen y la pausa de emergencia. Para aprender el unifilar elegí **Avanzado → U → Practicar**. Leé [las novedades y las pruebas con jugadores simulados](docs/VERO-43.md).
 
 Abrí **[Jugar.html](Jugar.html)** con doble clic en una versión actual de Chrome o Edge. Podés llevarte ese archivo solo. Incluye la ciudad, el programa, los sonidos y las tipografías. Para jugar no hace falta instalar Node, levantar un servidor ni tener internet. El navegador puede guardar el turno y la mejor marca si tiene habilitado el almacenamiento local. Usá el mismo archivo en la misma ubicación y el mismo perfil de navegador para retomar tu guardia.
 

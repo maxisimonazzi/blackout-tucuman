@@ -26,6 +26,7 @@
     "src/**/*.vue",
     "tests/**/*.ts",
     "tools/balance.ts",
+    "tools/gridCoach.ts",
     "vite.config.ts"
   ]
 }

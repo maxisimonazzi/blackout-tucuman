@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import {computed,onBeforeUnmount,onMounted,ref,shallowRef,useId,watch} from 'vue'
-import {ArrowRight,LocateFixed,X} from 'lucide-vue-next'
+import {ArrowRight,LocateFixed,Volume2,X} from 'lucide-vue-next'
+import spoken from './spoken.json'
 import Portrait from '../phone/Portrait.vue'
 import {leader,place,type Box,type Placement} from './placement'
 
 const props=defineProps<{
   target:string;title:string;text:string;kind:'tour'|'hint'|'live'
   step?:number;total?:number;action?:string;calm:boolean
+  speaking?:keyof typeof spoken;canSpeak:boolean
 }>()
-const emit=defineEmits<{dismiss:[];action:[];point:[]}>()
+const emit=defineEmits<{dismiss:[];action:[];point:[];repeat:[]}>()
 const root=ref<HTMLElement>()
 const card=ref<HTMLElement>()
 const anchor=shallowRef<Box>()
@@ -126,7 +128,11 @@ onBeforeUnmount(()=>{
     <aside class="vero-card" ref="card" data-coach :data-coach-kind="kind" :data-coach-target="target"
        :style="cardStyle" :aria-labelledby="id" @keydown.space.stop @keydown.esc.stop.prevent="emit('dismiss')">
       <header>
-        <span class="portrait"><Portrait name="Vero"/></span>
+        <button v-if="canSpeak" type="button" class="portrait speaker" :class="{talking:!!speaking}" :data-speaking="speaking"
+          :title="speaking?spoken[speaking]:'Volver a escuchar a Vero'" aria-label="Volver a escuchar a Vero" @click="emit('repeat')">
+          <Portrait name="Vero"/><Volume2 :size="15"/>
+        </button>
+        <span v-else class="portrait"><Portrait name="Vero"/></span>
         <div class="profile">
           <b>Vero</b>
           <small>{{label}} <template v-if="progress">· {{progress}}</template></small>
@@ -171,6 +177,11 @@ header{gap:10px;margin-bottom:10px}
 .portrait{width:39px;height:39px;border-radius:50%;border:2px solid #91f2e3;box-shadow:0 0 0 2px #0b202b;position:relative}
 .portrait:after{content:'';position:absolute;width:8px;height:8px;border:2px solid #102334;bottom:-2px;right:-2px;background:#69edb7;border-radius:50%}
 .portrait :deep(.phone-avatar){width:100%;height:100%}
+.portrait.speaker{border-radius:50%;padding:0;flex:none;min-height:0}
+.speaker::after{display:none}
+.speaker>svg{position:absolute;right:-5px;bottom:-2px;color:#101a23;background:#79e4d5;border-radius:50%;padding:2px}
+.portrait.talking{box-shadow:0 0 0 3px #71eddc36,0 0 16px #71eddc4a}
+.talking>svg{background:var(--gold)}
 .profile{display:grid;gap:2px;line-height:1.15}
 .profile b{font-weight:780;font-size:16px;letter-spacing:-.35px}
 .profile small{color:var(--signal);font:500 10px/1.3 var(--mono);letter-spacing:.45px;text-transform:uppercase;white-space:nowrap}

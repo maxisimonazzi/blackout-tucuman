@@ -185,6 +185,10 @@
 }
 .bo-switch::after { content: ''; display: block; width: 15px; height: 15px; border-radius: 50%; background: #e4edf5; transition: transform .15s }
 .bo-links button[aria-checked="true"] .bo-switch { background: var(--gold) }
+.bo-links .bo-volume {display:flex;gap:12px;align-items:center;font-size:12px;padding:3px 12px 12px;color:var(--muted)}
+.bo-volume input {width:70px;min-width:40px;flex:1;min-height:32px;accent-color:var(--gold);cursor:pointer}
+.bo-volume output {font:600 12px var(--mono);color:white;width:44px;white-space:nowrap;text-align:right}
+.bo-volume input:focus-visible {outline:2px solid var(--gold);outline-offset:2px}
 .bo-links button[aria-checked="true"] .bo-switch::after { background: #152331; transform: translateX(15px) }
 .bo-dialog .bo-atlas-items { margin-top: 10px }
 .bo-dialog .bo-atlas-items button { padding: 12px 6px }

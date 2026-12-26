@@ -41,7 +41,7 @@ const {
   best, sound, calm, warning, act,
 } = props.s
 const profile=cityMaps[city.id]
-const { enabled } = sound
+const { enabled,voiceEnabled,voiceLevel,autoPause } = sound
 const root = ref<HTMLDialogElement>()
 const heading = ref<HTMLHeadingElement>()
 const scroll = ref<HTMLDivElement>()
@@ -206,8 +206,21 @@ watch(view, sync, { flush: 'post' })
             <button v-if="!intro" @click="emit('show','phone')"><Smartphone :size="18"/><span>Teléfono de guardia<small>Vecinos, llamados, FM del Parque y noticias</small></span><ChevronRight :size="16"/></button>
             <button v-if="!intro&&game.grid" @click="emit('show','grid')"><Network :size="18"/><span>Diagrama unifilar</span><ChevronRight :size="16"/></button>
             <button role="switch" :aria-checked="enabled" aria-label="Sonido" @click="sound.toggle">
-              <component :is="enabled?Volume2:VolumeX" :size="18" /><span>Sonido<small>Ambiente de la central y avisos</small></span><span class="bo-switch" />
+              <component :is="enabled?Volume2:VolumeX" :size="18" /><span>Sonido<small>Ambiente de la central, voz y avisos</small></span><span class="bo-switch" />
             </button>
+            <template v-if="s.goal.value">
+              <button role="switch" :aria-checked="voiceEnabled" aria-label="Voz de Vero" @click="sound.toggleVoice" data-voice-toggle>
+                <AudioLines :size="18"/><span>Voz de Vero<small>{{ !enabled?'El sonido general está silenciado':voiceEnabled?'Escuchá las pistas durante la guardia':'Solo texto y flechas' }}</small></span><span class="bo-switch" />
+              </button>
+              <div v-if="voiceEnabled" class="bo-volume">
+                <label for="vero-volume">Volumen de Vero</label>
+                <input id="vero-volume" type="range" min="0" max="100" step="5" :value="voiceLevel" @input="sound.volume(($event.target as HTMLInputElement).valueAsNumber)">
+                <output for="vero-volume">{{voiceLevel}} %</output>
+              </div>
+              <button v-if="veroEnabled" role="switch" :aria-checked="autoPause" aria-label="Pausa de emergencia" @click="sound.togglePause" data-voice-pause>
+                <Pause :size="18"/><span>Pausa de emergencia<small>Al detectar déficit o recalentamiento a 2× o 4×</small></span><span class="bo-switch" />
+              </button>
+            </template>
             <button role="switch" :aria-checked="calm" aria-label="Reducir movimiento" @click="calm = !calm">
               <Sparkles :size="18" /><span>Reducir movimiento<small>Menos animaciones en el mapa</small></span><span class="bo-switch" />
             </button>
