@@ -1,5 +1,5 @@
 import type { City, Command, EngineOptions, Game, GridCommand, Message, MessageKind, Metrics, Mode, Preview, Service, Story, ZoneState } from './types'
-import { autoTrip, clamp, DECAY, evaluate, LIMIT, read, responseTime, switchTo } from './model'
+import { autoTrip, clamp, DECAY, DEFICIT_GRACE, evaluate, LIMIT, read, responseTime, switchTo } from './model'
 import { advanceGrid, blocked, copyGrid, createGrid, gridAfter, inspectGrid, network, operate } from './grid'
 import { assignClaim, inspect, openClaim } from './claim'
 import { copyCrew, createCrews, crewName, forecastCrew, releaseCrew, restCrew, restReason, REST_MINUTES, sendCrew, tickCrew } from './teams'
@@ -72,7 +72,7 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       if (event.at !== g.minute) continue
       if (event.type === 'message') {
         if (event.zone && event.ifMode && g.zones[event.zone].mode !== event.ifMode) continue
-        if (event.zone && event.kind === 'neighbor' && enqueue(g, event.zone, event.from, event.text)) continue
+        if (event.zone && event.kind === 'neighbor' && enqueue(g, story, event)) continue
         send(g, event.kind, event.from, event.text, event.zone)
       } else if (event.type === 'fault') {
         const z = g.zones[event.zone]
@@ -100,7 +100,8 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       crews: createCrews(city, options.teams),
       messages: [], decision: null, choices: {}, bonuses: [],
       water: 84, hospital: 95, trust: 76, overload: 0,
-      stats: { trips: 0, repairs: 0, faults: 0, lowWaterMinutes: 0, dryMinutes: 0, lowHospitalMinutes: 0, emergencyMinutes: 0 },
+      stats: { deficitMinutes: 0, deficitExposure: 0, trips: 0, repairs: 0, faults: 0,
+        lowWaterMinutes: 0, dryMinutes: 0, lowHospitalMinutes: 0, emergencyMinutes: 0 },
     }
     if (options.blackout) {
       for (const z of city.zones) send(game, 'system', 'Apagón', `${z.name} quedó sin luz.`, z.id, 'off')
@@ -261,6 +262,14 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
   }
 
   function protection(g: Game, m: Metrics) {
+    // Aliviar un instante enfría el relé, pero no borra el tiempo ya jugado en rojo.
+    if (m.margin < 0) {
+      g.stats.deficitMinutes++
+      if (g.stats.deficitMinutes > DEFICIT_GRACE) {
+        // Parte de la ciudad que figura conectada sin aporte suficiente para su carga.
+        g.stats.deficitExposure += (m.coverage / 100) * Math.min(1, -m.margin / m.load)
+      }
+    }
     g.overload = m.margin < 0 ? g.overload + 1 : Math.max(0, g.overload - 2)
     if (m.margin < 0 && g.overload === LIMIT - 5) send(g, 'alert', 'Protección', 'Quedan 5 minutos de sobrecarga. Bajá el consumo o se cortará un sector.')
     if (g.overload < LIMIT) return

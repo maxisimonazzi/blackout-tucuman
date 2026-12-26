@@ -1,0 +1,449 @@
+{
+  "run": {
+    "chapter": 4,
+    "seed": 42,
+    "difficulty": "normal",
+    "advanced": true
+  },
+  "game": {
+    "version": 1,
+    "cityId": "tucuman",
+    "storyId": "madrugada",
+    "minute": 72,
+    "finished": false,
+    "grid": {
+      "routes": {
+        "centro": "A",
+        "sur": "B",
+        "norte": "C",
+        "oeste": "C",
+        "yerba": "B",
+        "marcos": "A",
+        "este": "B"
+      },
+      "branches": {
+        "A": {
+          "line": 0,
+          "transformer": 0,
+          "tripped": null
+        },
+        "B": {
+          "line": 0,
+          "transformer": 0,
+          "tripped": null
+        },
+        "C": {
+          "line": 0,
+          "transformer": 0,
+          "tripped": null
+        }
+      },
+      "generator": null,
+      "fuel": 60,
+      "transfers": 0,
+      "trips": 0
+    },
+    "sources": {
+      "hydro": null
+    },
+    "crisis": {
+      "zones": {
+        "yerba": {
+          "strain": 0,
+          "signals": false,
+          "signalLost": false,
+          "protest": false
+        },
+        "marcos": {
+          "strain": 72,
+          "signals": true,
+          "signalLost": true,
+          "protest": false
+        },
+        "oeste": {
+          "strain": 0,
+          "signals": false,
+          "signalLost": false,
+          "protest": false
+        },
+        "norte": {
+          "strain": 0,
+          "signals": false,
+          "signalLost": false,
+          "protest": false
+        },
+        "centro": {
+          "strain": 0,
+          "signals": false,
+          "signalLost": false,
+          "protest": false
+        },
+        "sur": {
+          "strain": 17,
+          "signals": true,
+          "signalLost": false,
+          "protest": false
+        },
+        "este": {
+          "strain": 0,
+          "signals": false,
+          "signalLost": false,
+          "protest": false
+        }
+      },
+      "queued": [
+        {
+          "from": "Rocío · Marcos Paz",
+          "text": "El grupo de la cuadra lleva cuarenta mensajes. Veintinueve son de mi tío avisando que tiene uno por ciento de batería.",
+          "zone": "marcos",
+          "sentAt": 72,
+          "due": 84
+        }
+      ],
+      "stats": {
+        "protests": 0,
+        "delayed": 1,
+        "corridors": 0,
+        "peak": 2
+      }
+    },
+    "zones": {
+      "yerba": {
+        "mode": "full",
+        "surge": 0,
+        "outage": 0,
+        "fault": null
+      },
+      "marcos": {
+        "mode": "off",
+        "surge": 0,
+        "outage": 72,
+        "fault": {
+          "job": "El equipo de guardia confirmó una avería en el este de Yerba Buena. Los móviles tardan más de lo habitual.",
+          "repair": 23,
+          "since": 46
+        }
+      },
+      "oeste": {
+        "mode": "full",
+        "surge": 0,
+        "outage": 0,
+        "fault": null
+      },
+      "norte": {
+        "mode": "full",
+        "surge": 0,
+        "outage": 0,
+        "fault": null
+      },
+      "centro": {
+        "mode": "full",
+        "surge": 0,
+        "outage": 0,
+        "fault": null
+      },
+      "sur": {
+        "mode": "off",
+        "surge": 0,
+        "outage": 17,
+        "fault": null
+      },
+      "este": {
+        "mode": "full",
+        "surge": 0,
+        "outage": 0,
+        "fault": null
+      }
+    },
+    "crews": [
+      {
+        "id": 1,
+        "zone": "marcos",
+        "start": 46,
+        "arrive": 85,
+        "end": 101,
+        "team": {
+          "name": "El Turco y Pablito",
+          "skill": "repair",
+          "departure": "Pablito ya cargó las herramientas. Salimos.",
+          "arrival": "Ya estamos. Pablito, alcanzame la linterna que arrancamos.",
+          "complete": "Pablito, guardá la llave. Central, de este lado quedó listo.",
+          "fatigue": 13,
+          "experience": 0,
+          "jobs": 0,
+          "extras": 0,
+          "restUntil": 0
+        },
+        "plan": {
+          "crewId": 1,
+          "travel": 39,
+          "work": 16,
+          "delay": 6,
+          "weather": 7,
+          "overtime": false,
+          "fatigue": 0
+        }
+      },
+      {
+        "id": 2,
+        "zone": null,
+        "start": 0,
+        "arrive": 0,
+        "end": 0,
+        "team": {
+          "name": "La Colo y Ramón",
+          "skill": "emergency",
+          "departure": "Acá la Colo. Ramón va conmigo. Avisamos al llegar.",
+          "arrival": "Ya llegamos. Ramón revisa y yo te paso el parte.",
+          "complete": "Central, habla la Colo. Trabajo terminado, quedamos a la escucha.",
+          "fatigue": 0,
+          "experience": 0,
+          "jobs": 0,
+          "extras": 0,
+          "restUntil": 0
+        }
+      },
+      {
+        "id": 3,
+        "zone": null,
+        "start": 0,
+        "arrive": 0,
+        "end": 0,
+        "team": {
+          "name": "Don Cacho",
+          "skill": "shortcuts",
+          "limit": 1,
+          "departure": "Voy por la callecita de atrás. Hoy les cubro una salida.",
+          "arrival": "Llegué. ¿Vieron que por acá se hacía más corto?",
+          "complete": "Listo, changos. Hasta acá llegó mi turno de apoyo.",
+          "fatigue": 0,
+          "experience": 0,
+          "jobs": 0,
+          "extras": 0,
+          "restUntil": 0
+        }
+      }
+    ],
+    "messages": [
+      {
+        "id": 1,
+        "minute": 0,
+        "kind": "radio",
+        "from": "Vero · Despacho",
+        "text": "Son las doce. Los móviles vienen de otro turno y tardan más. Una cosa es que haya vuelto el enlace y otra que haya luz en cada casa."
+      },
+      {
+        "id": 2,
+        "minute": 0,
+        "kind": "system",
+        "from": "YB Este",
+        "text": "Suministro interrumpido.",
+        "zone": "marcos",
+        "mode": "off"
+      },
+      {
+        "id": 3,
+        "minute": 8,
+        "kind": "radio",
+        "from": "Enlace regional",
+        "text": "Cerramos los reportes regionales de la tarde. En el registro figuran todos los distritos habilitados."
+      },
+      {
+        "id": 4,
+        "minute": 10,
+        "kind": "system",
+        "from": "Guardia urbana",
+        "text": "YB Este · Semáforos apagados. Viajes con 6 min extra. Podés abrir un corredor.",
+        "zone": "marcos"
+      },
+      {
+        "id": 5,
+        "minute": 14,
+        "kind": "neighbor",
+        "from": "Marta · Centro",
+        "text": "El reloj de la galería sigue clavado a las once y cuarto. Nadie se anima a corregirlo. Cada vez que subo la escalera se corta.",
+        "zone": "centro"
+      },
+      {
+        "id": 6,
+        "minute": 23,
+        "kind": "radio",
+        "from": "Lili · Enfermería",
+        "text": "Estoy en la puerta de la guardia. De este lado prende el cartel de la farmacia y en la vereda de enfrente están con linternas.",
+        "zone": "norte"
+      },
+      {
+        "id": 7,
+        "minute": 35,
+        "kind": "system",
+        "from": "Guardia urbana",
+        "text": "YB Este · Se agotó el respaldo de antenas. Los chats pueden tardar 12 min.",
+        "zone": "marcos"
+      },
+      {
+        "id": 8,
+        "minute": 35,
+        "kind": "alert",
+        "from": "Enlace regional",
+        "text": "Se retiró el apoyo nocturno. Volvé a calcular el margen con el nuevo cupo."
+      },
+      {
+        "id": 9,
+        "minute": 46,
+        "kind": "alert",
+        "from": "Avería · YB Este",
+        "text": "El equipo de guardia confirmó una avería en el este de Yerba Buena. Los móviles tardan más de lo habitual.",
+        "zone": "marcos",
+        "mode": "off"
+      },
+      {
+        "id": 10,
+        "minute": 46,
+        "kind": "system",
+        "from": "Cuadrilla 1 · El Turco y Pablito",
+        "text": "Pablito ya cargó las herramientas. Salimos. YB Este · 55 min de viaje y reparación.",
+        "zone": "marcos"
+      },
+      {
+        "id": 11,
+        "minute": 50,
+        "kind": "alert",
+        "from": "Protección",
+        "text": "Quedan 5 minutos de sobrecarga. Bajá el consumo o se cortará un sector."
+      },
+      {
+        "id": 12,
+        "minute": 50,
+        "kind": "radio",
+        "from": "Intendente",
+        "text": "La radio leyó que está todo normal. Me dicen que ese informe era de la región. Todavía tenemos gente llamando. ¿Lo corregimos ahora o esperamos a verificar?"
+      },
+      {
+        "id": 13,
+        "minute": 50,
+        "kind": "radio",
+        "from": "Intendente",
+        "text": "La radio aclaró que siguen abiertos los reclamos de las cuadras. Ya hay vecinos ayudando a ordenar las direcciones."
+      },
+      {
+        "id": 14,
+        "minute": 55,
+        "kind": "alert",
+        "from": "Protección",
+        "text": "Corte automático en Sur por sobrecarga. Podés reconectar cuando haya margen.",
+        "zone": "sur",
+        "mode": "off",
+        "incident": "trip"
+      },
+      {
+        "id": 15,
+        "minute": 65,
+        "kind": "system",
+        "from": "Guardia urbana",
+        "text": "Sur · Semáforos apagados. Viajes con 6 min extra. Podés abrir un corredor.",
+        "zone": "sur"
+      }
+    ],
+    "decision": null,
+    "choices": {
+      "silencio": "corregir"
+    },
+    "bonuses": [
+      {
+        "mw": -16,
+        "until": 114
+      }
+    ],
+    "water": 100,
+    "hospital": 100,
+    "trust": 83.90218815330985,
+    "overload": 0,
+    "stats": {
+      "trips": 1,
+      "repairs": 0,
+      "faults": 1,
+      "lowWaterMinutes": 0,
+      "dryMinutes": 0,
+      "lowHospitalMinutes": 0,
+      "emergencyMinutes": 0
+    },
+    "family": {
+      "zone": "sur",
+      "bond": 50,
+      "read": 4,
+      "delay": 0,
+      "since": 0,
+      "minute": 72,
+      "supply": "off",
+      "last": {
+        "off": 55
+      },
+      "entries": [
+        {
+          "at": 0,
+          "received": 0,
+          "from": "mama",
+          "text": "¿Estás ahí? Ya sé que son las doce. Te escribo bajito."
+        },
+        {
+          "at": 0,
+          "received": 0,
+          "from": "mama",
+          "text": "Arriba no sale agua. ¿Espero que vuelva la luz para la bomba del edificio o traemos unos bidones de la tía?"
+        },
+        {
+          "from": "vos",
+          "at": 0,
+          "received": 0,
+          "text": "En una hora vamos a tener luz. El agua puede demorar más.",
+          "quote": "Arriba no sale agua. ¿Espero que vuelva la luz para la bomba del edificio o traemos unos bidones de la tía?"
+        },
+        {
+          "at": 0,
+          "received": 0,
+          "from": "mama",
+          "text": "Te entendí. Espero una hora y si hace falta traemos los bidones."
+        },
+        {
+          "at": 55,
+          "received": 55,
+          "from": "fede",
+          "text": "¡EDET LA CONCHA DE LA LORA!"
+        },
+        {
+          "at": 55,
+          "received": 55,
+          "from": "mama",
+          "text": "Federico, bajá la voz. A esta hora se duerme."
+        },
+        {
+          "at": 55,
+          "received": 55,
+          "from": "fede",
+          "text": "perdón ma. ¿así en minúscula se escucha menos?"
+        },
+        {
+          "at": 60,
+          "received": 60,
+          "from": "mama",
+          "text": "Una hora después seguimos sin servicio parejo. Hubiera preferido que me digas que no sabías.",
+          "change": -10,
+          "quote": "En una hora vamos a tener luz. El agua puede demorar más."
+        }
+      ],
+      "pending": [],
+      "talks": [
+        {
+          "key": "tanque",
+          "asked": 0,
+          "until": 60,
+          "answer": {
+            "option": "hour",
+            "sent": 0,
+            "received": 0
+          }
+        }
+      ]
+    }
+  }
+}

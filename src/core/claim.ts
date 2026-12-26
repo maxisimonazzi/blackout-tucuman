@@ -68,7 +68,10 @@ export function checkClaim(g: Game, spec?: ClaimSpec) {
   const claim = g.claim
   if (!spec || g.minute < spec.at) return claim === undefined && teams.length === 0
   const init = pending(spec)
-  if (!claim || claim.from !== init.from || claim.zone !== init.zone || claim.at !== init.at || claim.text !== init.text) return false
+  if (!claim || claim.zone !== init.zone || claim.at !== init.at
+      || typeof claim.from !== 'string' || !claim.from.trim() || typeof claim.text !== 'string' || !claim.text.trim()) return false
+  claim.from = init.from
+  claim.text = init.text
   if (claim.status === 'pending')
     return !teams.length && claim.crewId === undefined && claim.verifiedAt === undefined && claim.endedAt === undefined
   if (!g.crews.some(t => t.id === claim.crewId)) return false

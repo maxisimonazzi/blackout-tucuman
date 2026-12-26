@@ -1,3 +1,7 @@
+# Cambios de reglas y compatibilidad
+
+Desde la v4.2 rigen [los criterios de puntaje y misión del clásico](BALANCE-42.md) y [el guardado de formato 2](GUARDADOS.md). Las descripciones históricas de esos dos temas quedan como referencia de la v4.0.
+
 # Motor de BLACKOUT
 
 La [guía principal](../GUIA.md) describe la experiencia de juego. Este documento indica dónde cambiar una regla, cómo reproducir una guardia y cómo probar un episodio distinto sin abrir el mapa.

@@ -5,10 +5,11 @@ import { restoreCrews, validRoster } from './teams'
 import { checkPledge } from './pledge'
 import { createCrisis, signalDelay, validCrisis } from './crisis'
 import { createFamily, validFamily } from '../family/engine'
-import { LIMIT } from './model'
+import { DEFICIT_GRACE, LIMIT } from './model'
 import { isPlan, restoreSources } from './sources'
 
-export const VERSION = 1
+// Versión del estado interno. El contenedor de campaña conserva su clave.
+export const VERSION = 2
 const kinds = ['alert', 'radio', 'system', 'success', 'neighbor']
 const climates: Weather[] = ['sun', 'cloud', 'storm', 'rain', 'clear']
 const id = (s: string) => typeof s === 'string' && /^[a-z0-9][a-z0-9_-]*$/i.test(s) && !Object.hasOwn(Object.prototype, s)
@@ -136,14 +137,21 @@ function restoreIncidents(g: Game, city: City, legacy: boolean) {
 export function restore(city: City, story: Story, raw: string, options: EngineOptions = {}): Game | null {
   try {
     const g = JSON.parse(raw) as Game
-    if (!plain(g) || g.version !== VERSION || g.cityId !== city.id || g.storyId !== story.id
+    if (!plain(g) || (g.version !== 1 && g.version !== VERSION) || g.cityId !== city.id || g.storyId !== story.id
         || !integer(g.minute, 0, story.duration) || g.finished !== (g.minute === story.duration)
         || ![g.water, g.hospital, g.trust].every(n => inRange(n, 0, 100)) || !integer(g.overload, 0, LIMIT - 1)
         || !plain(g.zones) || Object.keys(g.zones).length !== city.zones.length
         || !plain(g.choices) || !Array.isArray(g.bonuses) || !plain(g.stats)) return null
     const s = g.stats
+    // La v4.1 no medía la exposición al déficit. Al retomar no se cobran minutos
+    // históricos ni se borra la cuenta para el siguiente disparo de protección.
+    if (g.version === 1 && s.deficitMinutes === undefined && s.deficitExposure === undefined) {
+      s.deficitMinutes = 0
+      s.deficitExposure = 0
+    }
     if (g.blackout !== (options.blackout ? true : undefined) || !checkGrid(city, story, g, !!options.advanced)) return null
     if (!integer(s.trips, 0, g.minute + (g.grid?.trips ?? 0)) ||
+        !integer(s.deficitMinutes, 0, g.minute) || !inRange(s.deficitExposure, 0, Math.max(0, s.deficitMinutes - DEFICIT_GRACE)) ||
         ![s.dryMinutes, s.lowWaterMinutes, s.emergencyMinutes, s.lowHospitalMinutes].every(n => integer(n, 0, g.minute))
         || !integer(s.faults, 0, story.events.length) || !integer(s.repairs, 0, s.faults)) return null
     let faults = 0
@@ -153,13 +161,14 @@ export function restore(city: City, story: Story, raw: string, options: EngineOp
           || !inRange(z.outage, 0, g.minute)) return null
       if (z.fault !== null) {
         const f = z.fault
-        if (!f || z.mode !== 'off' || !integer(f.since, 0, g.minute)
-            || !story.events.some(e => e.type === 'fault' && e.at === f.since && e.zone === zone.id
-              && f.job === e.job && e.repair === f.repair)) return null
+        if (!f || z.mode !== 'off' || !integer(f.since, 0, g.minute) || !text(f.job)) return null
+        const event = story.events.find(e => e.type === 'fault' && e.at === f.since && e.zone === zone.id)
+        if (event?.type !== 'fault' || event.repair !== f.repair) return null
+        f.job = event.job
         faults++
       }
     }
-    const previous = g.version === 1 && g.crisis === undefined && g.family === undefined
+    const previous = g.crisis === undefined && g.family === undefined
       && g.crews.every(c => c.team === undefined && c.plan === undefined)
     if (s.faults - s.repairs !== faults || !restoreCrews(city, g, options.teams)) return null
     if (!checkClaim(g, options.claim)) return null
@@ -211,6 +220,7 @@ export function restore(city: City, story: Story, raw: string, options: EngineOp
     if (chosen !== Object.keys(g.choices).length || (pending ? g.decision?.id !== pending.id : g.decision !== null)
         || expected.length !== g.bonuses.length || !expected.every(b => g.bonuses.some(a => a.mw === b.mw && a.until === b.until))) return null
     g.decision = pending
+    g.version = VERSION
     return g
   } catch {
     return null

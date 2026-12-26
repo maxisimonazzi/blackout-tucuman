@@ -5,6 +5,7 @@ export default defineConfig({
   base: './',
   plugins: [vue()],
   build: {
+    emptyOutDir: true,
     target: 'es2022',
     assetsInlineLimit: 150_000,
     cssCodeSplit: false,

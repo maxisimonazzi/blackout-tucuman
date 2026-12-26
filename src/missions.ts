@@ -3,6 +3,9 @@ import { decimal } from './ui'
 import { current } from './core/sources'
 import type { SummerRecord } from './campaign'
 
+const kickoff=120, whistle=225
+const matchFloor=55, lowAllowance=15
+
 export const goals:Record<string,{title:string;goal:string;tip:string}> = {
   'guardia-diciembre':{
     title:'La siesta de las 14:25', goal:'Llegá a las 15:48 sin cortes automáticos.',
@@ -17,8 +20,9 @@ export const goals:Record<string,{title:string;goal:string;tip:string}> = {
     tip:'Un móvil tarda más bajo la lluvia. Cuando te avise que terminó, volvé al sector para darle luz.',
   },
   clasico:{
-    title:'Hasta el silbato', goal:'Evitá el apagón total y que se agote la reserva del hospital de 19:00 a 20:45.',
-    tip:'La cancha y la guardia de Lili están en el Norte. Mirá cuánto combustible queda antes de limitar el sector.',
+    title:'Hasta el silbato',
+    goal:`De 19:00 a 20:45 evitá el apagón total y mantené la reserva del hospital. Sostené al menos un ${matchFloor} % de cobertura durante ${whistle-kickoff-lowAllowance} min. Devolvé la luz a los sectores averiados en la previa.`,
+    tip:'Mandá una cuadrilla si se corta un sector antes del partido. Al terminar el arreglo, alcanza con darle media carga antes del silbato.',
   },
   madrugada:{
     title:'La última cuadra', goal:'Verificá el reclamo de Lili y resolvé la avería si hay daño.',
@@ -52,32 +56,44 @@ function coverageAt(city: City, g: Game, before: number) {
   return served*100/total
 }
 
-// Recorremos solo los cambios de estado. Dos órdenes en pausa no consumen un minuto.
-function matchFailure(city: City, g: Game) {
-  if (g.minute<120) return
-  const off=new Set<string>()
-  let empty=false
-  let since=0
-  for (const msg of g.messages) {
-    if (msg.minute>225) break
-    if (!msg.mode && !msg.incident) continue
-    if (Math.max(120,since)<msg.minute) {
-      if (empty) return 'Se agotó el respaldo de la guardia.'
-      if (off.size===city.zones.length) return 'La ciudad se apagó durante el clásico.'
+// Solo se integran los intervalos ya jugados entre cambios de estado. Las
+// órdenes en pausa no cuentan y un arreglo posterior al silbato no altera la meta.
+function matchProgress(city:City, story:Story, g:Game) {
+  const levels=new Map<string,number>()
+  const pending=new Set<string>()
+  const total=city.zones.reduce((n,z)=>n+z.users,0)
+  let low=0, since=0, empty=false
+  function played(until:number) {
+    if(until>since)for(const id of pending)if(levels.get(id))pending.delete(id)
+    const minutes=until-Math.max(kickoff,since)
+    since=until
+    if(minutes<=0)return
+    if(empty)return 'Se agotó el respaldo de la guardia.'
+    const served=city.zones.reduce((n,z)=>n+z.users*(levels.get(z.id)??1),0)
+    if(served===0)return 'La ciudad se apagó durante el clásico.'
+    if(served*100<matchFloor*total)low+=minutes
+    if(low>lowAllowance)return 'La cobertura estuvo más de '+lowAllowance+' min por debajo del '+matchFloor+' %.'
+  }
+  for(const msg of g.messages) {
+    if(msg.minute>whistle)break
+    if(!msg.mode&&!msg.incident)continue
+    const failure=played(msg.minute)
+    if(failure)return {failure,low,pending}
+    if(msg.incident==='hospital'){
+      if(msg.minute>=kickoff)return {failure:'Se agotó el respaldo de la guardia.',low,pending}
+      empty=(msg.recoveredAt??Infinity)>kickoff
     }
-    since=msg.minute
-    if (msg.incident==='hospital') {
-      if (msg.minute>=120 && msg.minute<=225) return 'Se agotó el respaldo de la guardia.'
-      empty=(msg.recoveredAt??Infinity)>120
-    }
-    if (msg.incident==='hospitalBack') empty=false
-    if (msg.mode && msg.zone) {
-      if(msg.mode==='off') off.add(msg.zone)
-      else off.delete(msg.zone)
+    if(msg.incident==='hospitalBack')empty=false
+    if(msg.mode&&msg.zone&&msg.minute<whistle) {
+      levels.set(msg.zone,msg.mode==='off'?0:msg.mode==='limited'?.5:1)
+      // Solo entran averías que se anunciaron antes de que empezara el partido.
+      // El corte del Oeste cerca del final no exige un arreglo imposible.
+      if(msg.mode==='off'&&msg.minute<kickoff&&story.events.some(
+        e=>e.type==='fault'&&e.zone===msg.zone&&e.at===msg.minute))pending.add(msg.zone)
     }
   }
-  if (empty && g.minute>=120 && since<=225) return 'Se agotó el respaldo de la guardia.'
-  if (Math.max(120,since)<Math.min(g.minute,225) && off.size===city.zones.length) return 'La ciudad se apagó durante el clásico.'
+  const failure=played(Math.min(g.minute,whistle))
+  return {failure:failure??(empty&&g.minute>=kickoff?'Se agotó el respaldo de la guardia.':undefined),low,pending}
 }
 
 export function mission(city: City, story: Story, g: Game, m: Metrics): Mission|undefined {
@@ -104,10 +120,14 @@ export function mission(city: City, story: Story, g: Game, m: Metrics): Mission|
       return result(end(m.offline===0 && g.stats.repairs===g.stats.faults),
         g.stats.faults?g.stats.repairs+' de '+g.stats.faults+' averías reparadas.':'Todavía no hay averías.',full+' de '+city.zones.length+' a pleno')
     case 'clasico':{
-      const failure=matchFailure(city,g)
+      const {failure,low,pending}=matchProgress(city,story,g)
       if(failure)return result('lost',failure)
-      if(now>=225)return result('won','La guardia aguantó todo el partido.')
-      return result('open','Respaldo del hospital al '+Math.ceil(g.hospital)+' %.',now<120?'Inicio 19:00':'En juego · hasta 20:45')
+      const names=city.zones.filter(z=>pending.has(z.id)).map(z=>z.name).join(', ')
+      if(now>=whistle)return pending.size?result('lost','Faltó reconectar antes del silbato · '+names):
+        result('won','Se sostuvo la guardia. '+(whistle-kickoff-low)+' min con al menos '+matchFloor+' % de cobertura.')
+      const repair=pending.size?' · Falta reponer en '+names:''
+      return result('open','Hospital al '+Math.ceil(g.hospital)+' % · '+low+' de '+lowAllowance+' min bajo el '+matchFloor+' %'+repair,
+        now<kickoff?'Inicio 19:00':'En juego · hasta 20:45')
     }
     case 'madrugada':{
       const state=g.claim?.status

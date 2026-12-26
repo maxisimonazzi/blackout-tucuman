@@ -100,9 +100,38 @@ test('En el clásico cuentan los minutos jugados, no dos órdenes instantáneas 
     const {g,city,event,check}=guard(3)
     const at=recovery===120?119:recovery>=225?225:165
     for(const zone of city.zones)event(at,{zone:zone.id,mode:'off'})
-    event(recovery,{zone:'norte',mode:'limited'})
+    for(const zone of city.zones)event(recovery,{zone:zone.id,mode:'full'})
     g.minute=228
     assert.equal(check().status,recovery===166?'lost':'won')
+  }
+})
+
+test('El clásico admite quince minutos acumulados bajo el piso y cuenta medias cargas',()=>{
+  for(const delay of [5,6]){
+    const {g,city,event,check}=guard(3)
+    for(const z of city.zones)event(120,{zone:z.id,mode:'limited'})
+    event(130,{zone:'centro',mode:'full'})
+    event(190,{zone:'centro',mode:'limited'})
+    event(190+delay,{zone:'centro',mode:'full'})
+    g.minute=225
+    assert.equal(check().status,delay===5?'won':'lost')
+    if(delay===5)assert.match(check().detail,/90 min/)
+  }
+})
+
+test('El clásico pide devolver luz a la avería de la previa antes del silbato, no a la del cierre',()=>{
+  for(const recovery of [119,224,225,undefined]){
+    const {g,story,event,check}=guard(3)
+    const fault=story.events.find(e=>e.type==='fault'&&e.zone==='este')!
+    event(fault.at,{zone:'este',mode:'off'})
+    if(recovery===119)event(recovery,{zone:'este',mode:'limited'})
+    event(215,{zone:'oeste',mode:'off'})
+    if(recovery===undefined){
+      event(224,{zone:'este',mode:'full'})
+      event(224,{zone:'este',mode:'off'})
+    }else if(recovery!==119)event(recovery,{zone:'este',mode:'limited'})
+    g.minute=226
+    assert.equal(check().status,recovery!==undefined&&recovery<225?'won':'lost')
   }
 })
 

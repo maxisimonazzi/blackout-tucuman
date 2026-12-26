@@ -103,7 +103,7 @@ const services = computed(() => [
     zone: undefined, info: 'Los cortes largos y la falta de servicios pesan en el ánimo de los vecinos. Sostener el suministro ayuda a recuperarla.' },
 ])
 const instructions = [
-  { icon: Gauge, title: 'Mantené el margen positivo', body: 'Si la red recibe menos de lo que consume, pausá y elegí un sector. Limitá al 50 % o cortá. Tras 20 minutos de sobrecarga acumulada, la protección desconecta una zona.' },
+  { icon: Gauge, title: 'Cuidá el margen', body: 'Si queda en rojo, pausá y limitá un sector. Tenés 5 minutos de tolerancia en toda la guardia. Después, el déficit baja tu puntaje aunque evites un corte. Con 20 minutos de sobrecarga acumulada actúa la protección.' },
   { icon: Zap, title: 'Devolvé la luz por etapas', body: 'Compará los minutos sin luz. Al reconectar, muchos equipos arrancan juntos. La previsión incluye ese pico de hasta 15 minutos. Esperá a que baje antes de seguir.' },
   { icon: Truck, title: 'Despachá las cuadrillas', body: 'Una avería local necesita reparación. Elegí la zona afectada, enviá un equipo y esperá el aviso. Cuando termine, reconectá el sector desde su ficha.' },
   { icon: HeartPulse, title: 'Cuidá el agua y el hospital', body: 'Revisá las reservas y repartí las restricciones. Cada minuto al 50 % equivale a medio minuto de corte. Las decisiones por radio detienen el reloj hasta que respondas.' },
@@ -230,7 +230,8 @@ watch(view, sync, { flush: 'post' })
         </template>
 
         <template v-else-if="view === 'credits'">
-          <p class="bo-lead">Esta guardia es una ficción ambientada en {{ city.name }}. La red, las cifras, los personajes y sus mensajes son parte del juego.</p>
+          <p class="bo-lead">BLACKOUT es una obra de ficción y sátira ambientada en {{ city.name }}. La red, las cifras y los incidentes son parte del juego. Las entrevistas, acusaciones y respuestas son inventadas. Ninguna declaración del juego debe atribuirse a una persona o institución real.</p>
+          <p>Las marcas y nombres comerciales pertenecen a sus respectivos titulares. Las menciones a EDET, TRANSNOA, TRANSENER, ERSEPT y otras entidades tienen fines narrativos. El juego es independiente y no cuenta con su patrocinio ni aval. Los diarios del juego son parodias.</p>
           <div class="bo-guide">
             <Layers3 :size="20" /><div><h3>Cartografía</h3>
               <p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">colaboradores de OpenStreetMap</a>. Datos bajo <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL 1.0</a>. El mapa agrupa los barrios en sectores de juego.</p>
@@ -337,7 +338,9 @@ watch(view, sync, { flush: 'post' })
             <div><dt><Truck :size="15" /> Averías reparadas</dt><dd>{{ game.stats.repairs }} / {{ game.stats.faults }}</dd></div>
             <div v-if="game.pledge"><dt><Radio :size="15"/> Palabra al aire · {{zoneNames[game.pledge.zone]}}</dt><dd>{{game.pledge.status==='kept'?'Cumplida':'Incumplida'}}</dd></div>
             <div><dt><ClipboardList :size="15" /> Cortes automáticos</dt><dd>{{ game.stats.trips }}</dd></div>
+            <div><dt><Gauge :size="15" /> Tiempo en déficit</dt><dd>{{ game.stats.deficitMinutes }} min</dd></div>
           </dl>
+          <p v-if="game.stats.deficitMinutes>5" class="bo-lead">Pasaste {{ game.stats.deficitMinutes-5 }} min en rojo después de la tolerancia. La duración afecta a Red y la demanda sin respaldo afecta a Continuidad.</p>
           <div class="ur-after" v-if="game.family||game.crisis">
             <p v-if="game.family"><House :size="16"/>{{familySummary(game)}}</p>
             <p v-if="game.crews[0]?.team"><Truck :size="16"/>{{teamSummary(game)}}</p>

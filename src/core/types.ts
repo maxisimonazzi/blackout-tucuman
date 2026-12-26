@@ -44,6 +44,8 @@ export interface Message {
   hydro?: HydroPlan | 'reminder' | 'end'
   /** Hora de redacción de un mensaje que llegó con demora. */
   sentAt?: number
+  /** Posición del aviso entre los vecinos del mismo minuto y sector. */
+  neighborIndex?: number
 }
 
 export interface Choice {
@@ -226,6 +228,10 @@ export interface Game {
   /** Minutos de exceso acumulados. */
   overload: number
   stats: {
+    /** Minutos de guardia con margen negativo, aun si no saltó la protección. */
+    deficitMinutes: number
+    /** Minutos equivalentes de usuarios sin potencia de respaldo, pasada la tolerancia. */
+    deficitExposure: number
     trips: number
     repairs: number
     faults: number

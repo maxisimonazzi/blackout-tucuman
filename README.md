@@ -1,8 +1,10 @@
-# BLACKOUT · Tucumán · v4.1
+# BLACKOUT · Tucumán · v4.2
 
 **¿A vos ya te volvió?** Son las 13:30 del 23 de diciembre. Estás a cargo de la primera de seis guardias entre Yerba Buena y San Miguel de Tucumán. Tenés dos cuadrillas y una salida de refuerzo para siete sectores. Cuidá el agua y el hospital, escuchá a los vecinos y tratá de que los cortes no les toquen siempre a los mismos.
 
 La [guía principal](GUIA.md) explica el argumento, las decisiones de diseño, las mecánicas, el alcance y los criterios para continuar este proyecto.
+
+**Obra de ficción y sátira.** Las marcas pertenecen a sus titulares. Las entrevistas y los incidentes del juego son ficticios. La portada permite abrir el aviso completo.
 
 ## Jugar
 
@@ -41,6 +43,12 @@ Abrí **[Jugar.html](Jugar.html)** con doble clic en una versión actual de Chro
 | M · ? · Esc | Sonido · ayuda · volver o abrir el menú |
 | Arrastrar · rueda · pinza | Mover el plano y ajustar el zoom |
 | Flechas · + · − · Inicio | Mover, acercar, alejar o centrar con el foco en el mapa |
+
+### Reglas de la guardia
+
+El rojo afecta la nota tras cinco minutos de tolerancia acumulada, incluso si evitás el corte automático. En el clásico controlá la cobertura y las averías de la previa. Las partidas anteriores se migran al retomar y guardar. El nuevo formato requiere esta versión o una posterior compatible.
+
+Consultá [los resultados de balance y su reproducción](docs/BALANCE-42.md) y [el formato de partida](docs/GUARDADOS.md).
 
 ## Desarrollo
 

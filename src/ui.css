@@ -136,6 +136,11 @@ kbd{font:11px var(--mono)}
 .sub-actions .text-action{min-height:34px}
 .sub-actions .text-action svg{color:#9fb3c3}
 .opening-footer{position:absolute;left:var(--inset);bottom:30px}
+.fiction-note{display:flex;align-items:flex-start;gap:7px;margin-top:13px;padding:3px 0;text-align:left;color:#b1bfcb;font:450 11px/1.4 Inter,sans-serif;text-wrap:pretty}
+.fiction-note svg{margin-top:1px;flex:none;color:#9ab1bc}
+.fiction-note b{color:#dce7ef;font-weight:650}
+.fiction-note:hover,.fiction-note:hover svg{color:white}
+@media(max-height:760px){.fiction-note{margin-top:6px;font-size:10px}}
 .opening-footer span{font-size:10px;color:#90a4b6;letter-spacing:.12em}
 .spin{width:15px;height:15px;border:2px solid #fce5a6;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}

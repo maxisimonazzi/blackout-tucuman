@@ -5,6 +5,8 @@ import { claimSummary } from './claim'
 import { available as crewAvailable, teamSummary } from './teams'
 
 export const LIMIT = 20
+/** Margen para orientarse. Se usa una sola vez, aunque el relé se enfríe. */
+export const DEFICIT_GRACE = 5
 export const RATE: Record<Mode, number> = { full: 1, limited: 0.5, off: 0 }
 const PEAK = 0.25
 export const DECAY = PEAK / 15
@@ -99,15 +101,22 @@ export function evaluate(city: City, story: Story, game: Game): Report {
   const span = story.duration
   const s = game.stats
   const pending = s.faults - s.repairs
+  const red = Math.max(0, s.deficitMinutes - DEFICIT_GRACE)
+  // En Red, pasar la mitad del turno en rojo agota el rubro incluso con un
+  // faltante diminuto. El riesgo crece con la porción de carga sin respaldo.
+  const risk = (2 * red + 4 * s.deficitExposure) / span
+  const unserved = averageOutage + s.deficitExposure
   const { offline } = read(city, story, game)
   const part = (label: string, max: number, ratio: number) =>
     ({ label, max, points: Math.round(max * clamp(ratio * 100) / 100) })
   const parts = [
     part('Servicios esenciales', 30, 1 - (4 * s.emergencyMinutes + s.lowHospitalMinutes) / span),
-    part('Continuidad', 25, 1 - averageOutage / (0.44 * span)),
-    part('Equidad', 15, 1 - (worstOutage - averageOutage) / (0.5 * span)),
+    part('Continuidad', 25, 1 - unserved / (0.44 * span)),
+    // La equidad nunca supera la proporción de servicio efectivamente sostenida.
+    part('Equidad', 15, Math.min(1 - unserved / span,
+      1 - (worstOutage - averageOutage) / (0.5 * span))),
     part('Agua', 10, 1 - (4 * s.dryMinutes + s.lowWaterMinutes) / span),
-    part('Red', 10, 1 - s.trips * 0.16 - pending * 0.2),
+    part('Red', 10, 1 - s.trips * 0.16 - pending * 0.2 - risk),
     part('Confianza', 10, game.trust / 100),
   ]
   const score = parts.reduce((sum, p) => sum + p.points, 0)
@@ -120,8 +129,9 @@ export function evaluate(city: City, story: Story, game: Game): Report {
   const cost = worstOutage > 0
     ? `${worst.name} acumuló la mayor espera, con ${Math.round(worstOutage)} min equivalentes sin luz.`
     : 'La guardia terminó sin cortes.'
+  const stress = red ? `La red estuvo ${s.deficitMinutes} min en rojo. Tras los primeros ${DEFICIT_GRACE} min, el déficit cuenta en la nota.` : ''
   return {
-    score, headline: story.endings[key], summary: [detail, cost, claimSummary(game), teamSummary(game)].filter(Boolean).join(' '),
+    score, headline: story.endings[key], summary: [detail, cost, stress, claimSummary(game), teamSummary(game)].filter(Boolean).join(' '),
     parts, worstZone: worst.id, worstOutage, averageOutage,
   }
 }

@@ -260,6 +260,9 @@ onUnmounted(()=>{window.clearTimeout(clearRecovery);window.removeEventListener('
        <button class="text-action practice-open" data-practice-open @click="open('training')"><GraduationCap :size="17"/>Práctica con Vero <span>3 min</span></button>
        <button v-if="!stored" class="text-action" @click="toggleExplore"><MapIcon :size="16"/>Explorar mapa</button>
       </div>
+      <button class="fiction-note" @click="open('credits')" aria-label="Ficción y uso de marcas. Ver créditos">
+        <Info :size="14" aria-hidden="true"/><span><b>Obra de ficción.</b> Las marcas pertenecen a sus titulares. Los diálogos y las entrevistas son inventados.</span>
+      </button>
      </div>
    </main>
    <div class="opening-footer">

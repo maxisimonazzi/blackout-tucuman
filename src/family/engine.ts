@@ -1,4 +1,5 @@
 import type { Game } from '../core/types'
+import { CELL_DELAY } from '../core/crisis'
 import { scripts, type Question, type Relative, type Script, type Situation } from './scripts'
 
 type Option = 'plan' | 'hour'
@@ -9,6 +10,8 @@ export interface FamilyLine {
   received: number
   change?: number
   quote?: string
+  /** Pregunta y paso de la charla. Los mensajes de ambiente no llevan referencia. */
+  cue?: string
 }
 
 interface Talk {
@@ -47,19 +50,19 @@ function deliver(f: FamilyState, line: FamilyLine) {
   f.bond += line.change ?? 0
 }
 
-function incoming(f: FamilyState, from: Relative, text: string, change?: number, quote?: string) {
+function incoming(f: FamilyState, from: Relative, text: string, cue?: string, change?: number, quote?: string) {
   // La hora de entrega queda fijada al escribir. Una recuperación de señal
   // no permite que la contestación llegue antes que la pregunta.
   const at = f.minute
   const received = Math.max(at + f.delay, f.pending.at(-1)?.received ?? 0)
-  const line: FamilyLine = { at, received, from, text, ...(change ? { change } : {}), ...(quote ? { quote } : {}) }
+  const line: FamilyLine = { at, received, from, text, ...(cue ? { cue } : {}), ...(change ? { change } : {}), ...(quote ? { quote } : {}) }
   if (received === at) deliver(f, line)
   else f.pending.push(line)
   return received
 }
 
 function ask(f: FamilyState, q: Question) {
-  const asked = incoming(f, q.from, q.text)
+  const asked = incoming(f, q.from, q.text, q.id + '.ask')
   f.talks.push({ key: q.id, asked, until: asked + WINDOW })
 }
 
@@ -111,8 +114,8 @@ export function replyFamily(g: Game, id: string, delay: number) {
     const received = sent + delay
     f.delay = delay
     t.answer = { option: chosen.option, sent, received }
-    f.entries.push({ from: 'vos', at: sent, received, text: chosen.text, quote: q.text })
-    if (!delay) incoming(f, q.from, q[chosen.option][1])
+    f.entries.push({ from: 'vos', at: sent, received, text: chosen.text, quote: q.text, cue: q.id + '.' + chosen.option })
+    if (!delay) incoming(f, q.from, q[chosen.option][1], q.id + '.heard')
   }
   f.read = f.entries.length
 }
@@ -124,14 +127,14 @@ function progress(f: FamilyState, s: Script, minute: number) {
     const q = s.talks.find(q => q.id === talk.key)!
     const a = talk.answer
     if (!a) {
-      if (talk.until === minute) incoming(f, q.from, q.quiet)
+      if (talk.until === minute) incoming(f, q.from, q.quiet, q.id + '.quiet')
       continue
     }
-    if (minute === a.received) incoming(f, q.from, q[a.option][1])
+    if (minute === a.received) incoming(f, q.from, q[a.option][1], q.id + '.heard')
     if (minute !== a.received + LATER) continue
-    if (a.option === 'plan') incoming(f, q.from, q.plan[2], points.plan, q.plan[0])
-    else if (f.supply === 'full') incoming(f, q.from, q.hour[2], points.kept, q.hour[0])
-    else incoming(f, q.from, q.hour[3], points.missed, q.hour[0])
+    if (a.option === 'plan') incoming(f, q.from, q.plan[2], q.id + '.done', points.plan, q.plan[0])
+    else if (f.supply === 'full') incoming(f, q.from, q.hour[2], q.id + '.kept', points.kept, q.hour[0])
+    else incoming(f, q.from, q.hour[3], q.id + '.missed', points.missed, q.hour[0])
   }
   if (minute === s.farewellAt) {
     const close = f.bond >= 72 ? 'Gracias por hacernos un lugar en tu guardia. ' :
@@ -213,8 +216,9 @@ export function validFamily(g: Game): boolean {
 
   const shown = (e: FamilyLine) => e.from === 'vos' ? e.at : e.received
   const validLine = (e: FamilyLine) => !!e && ['mama', 'fede', 'vos'].includes(e.from)
-    && typeof e.text === 'string' && !!e.text && (e.quote === undefined || typeof e.quote === 'string')
+    && typeof e.text === 'string' && !!e.text.trim() && (e.quote === undefined || typeof e.quote === 'string' && !!e.quote.trim())
     && validMinute(e.at, g.minute) && e.at >= f.since && validMinute(e.received) && e.received >= e.at
+    && e.received - e.at <= CELL_DELAY
     && (e.change === undefined || Object.values(points).includes(e.change))
   if (!f.entries.every((e, i) => validLine(e) && shown(e) <= g.minute && (!i || shown(e) >= shown(f.entries[i - 1])))
     || !f.pending.every((e, i) => validLine(e) && e.from !== 'vos' && e.received > g.minute
@@ -226,24 +230,56 @@ export function validFamily(g: Game): boolean {
   const replies = f.talks.filter(t => t?.answer)
   if (opened.length !== f.talks.length || f.entries.filter(e => e.from === 'vos').length !== replies.length
     || all.filter(e => e.change).length !== replies.filter(t => t.answer!.received + LATER <= g.minute).length) return false
-  return f.talks.every((t, i) => {
+  // Los globos de una charla tienen una referencia desde el formato 2. Para
+  // cargar el formato 1 usamos el remitente, las horas y el tipo de intervención.
+  // Las citas se renuevan junto con sus respuestas, sin volver a aplicar puntos.
+  const used = new Set<FamilyLine>()
+  function match(cue: string, from: FamilyLine['from'], at: number, received: number | undefined,
+      text: string, quote?: string, change?: number) {
+    const candidates = all.filter(e => !used.has(e) && e.from === from && e.at === at
+      && (received === undefined || received === e.received) && e.change === change
+      && (e.quote === undefined) === (quote === undefined))
+    let line = candidates.find(e => e.cue === cue)
+    if (!line && g.version === 1) {
+      const old = candidates.filter(e => e.cue === undefined)
+      // Apertura, pregunta y acuse pueden compartir autor y minuto. La cita
+      // original identifica la pregunta aunque la prosa instalada ya sea otra.
+      const answer = all.find(e => e.from === 'vos' && e.at >= at)
+      const firstQuestion = g.blackout && at === 0 ? all[3] : all[1]
+      line = old.find(e => e.text === text)
+      if (!line && cue.endsWith('.ask')) {
+        line = old.find(e => e.text === answer?.quote)
+        if (!line && at === f?.since && old.includes(firstQuestion)) line = firstQuestion
+      }
+      if (!line && cue.endsWith('.heard')) {
+        const own = all.findIndex(e => e.from === 'vos' && e.received === at)
+        if (own >= 0) line = old.find(e => all.indexOf(e) > own)
+      }
+      line ??= old.at(-1)
+    }
+    if (!line) return false
+    used.add(line)
+    line.cue = cue
+    line.text = text
+    if (quote !== undefined) line.quote = quote
+    return true
+  }
+  const complete = f.talks.every((t, i) => {
     const q = opened[i]
     if (!t || t.key !== q.id || !validMinute(t.asked) || t.until !== t.asked + WINDOW
-      || !all.some(e => e.text === q.text && e.from === q.from && e.received === t.asked && e.at === q.at)) return false
+      || !match(q.id + '.ask', q.from, q.at, t.asked, q.text)) return false
     const a = t.answer
-    if (a === undefined) return true
+    if (a === undefined) return t.until > g.minute || match(q.id + '.quiet', q.from, t.until, undefined, q.quiet)
     if (!a || !['hour', 'plan'].includes(a.option) || !validMinute(a.sent, g.minute) || a.sent < t.asked
-      || a.sent >= t.until || !validMinute(a.received) || a.received < a.sent) return false
+      || a.sent >= t.until || !validMinute(a.received) || ![0, CELL_DELAY].includes(a.received - a.sent)) return false
     const speech = q[a.option]
-    if (!f.entries.some(e => e.from === 'vos' && e.at === a.sent && e.received === a.received
-      && e.text === speech[0] && e.quote === q.text)) return false
-    if (a.received <= g.minute && !all.some(e => e.from === q.from && e.text === speech[1] && e.at === a.received)) return false
+    if (!match(q.id + '.' + a.option, 'vos', a.sent, a.received, speech[0], q.text)) return false
+    if (a.received <= g.minute && !match(q.id + '.heard', q.from, a.received, undefined, speech[1])) return false
     const due = a.received + LATER
     if (due > g.minute) return true
-    const result = all.find(e => e.from === q.from && e.quote === speech[0] && e.at === due)
-    if (!result) return false
-    if (a.option === 'plan') return result.text === q.plan[2] && result.change === points.plan
-    return (result.text === q.hour[2] && result.change === points.kept)
-      || (result.text === q.hour[3] && result.change === points.missed)
+    if (a.option === 'plan') return match(q.id + '.done', q.from, due, undefined, q.plan[2], speech[0], points.plan)
+    return match(q.id + '.kept', q.from, due, undefined, q.hour[2], speech[0], points.kept)
+      || match(q.id + '.missed', q.from, due, undefined, q.hour[3], speech[0], points.missed)
   })
+  return complete && all.every(e => used.has(e) || (e.cue === undefined && e.quote === undefined))
 }

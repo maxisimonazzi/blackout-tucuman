@@ -1,11 +1,11 @@
 # BLACKOUT · ¿A vos ya te volvió?
 
-**Guía principal de diseño y desarrollo · Edición Tucumán · v4.1 · Vero en la guardia**
+**Guía principal de diseño y desarrollo · Edición Tucumán · v4.2 · Reglas y guardados**
 **Ciudad** San Miguel de Tucumán y Yerba Buena · **Campaña** Seis guardias · **Formato** Juego web individual, en español rioplatense, con pausa y guardado local.
 
 > «Acá en la otra vereda volvió. En esta cuadra todavía estamos a oscuras».
 
-Quien reciba este documento tiene que poder explicar una partida, programar sus reglas y decidir si un cambio ayuda al juego. Las secciones 1 a 13 explican el juego base y la primera guardia. Las secciones 14 a 19 presentan la campaña. Las secciones 20 a 26 definen la tercera edición. Las secciones 27 a 32 describen la v4.0. **La sección 33 explica la ayuda integrada de la v4.1 y tiene prioridad sobre las versiones anteriores.** Las cifras del escenario sirven para jugar. El juego no representa el funcionamiento efectivo de empresas, instalaciones ni personas reales.
+Quien reciba este documento tiene que poder explicar una partida, programar sus reglas y decidir si un cambio ayuda al juego. Las secciones 1 a 13 explican el juego base y la primera guardia. Las secciones 14 a 19 presentan la campaña. Las secciones 20 a 26 definen la tercera edición. Las secciones 27 a 32 describen la v4.0. **La sección 33 explica la ayuda de Vero. La sección 34 recoge las reglas vigentes de puntaje y guardado.** Las cifras del escenario sirven para jugar. El juego no representa el funcionamiento efectivo de empresas, instalaciones ni personas reales.
 
 ## 1. El papel del jugador
 
@@ -104,10 +104,10 @@ Objetivo de diseño para el informe, en una escala de 0 a 100. Medir el desempe�
 | Dimensión | Peso | Qué recompensa |
 | --- | ---: | --- |
 | Servicios esenciales | 30 | Que la población conserve atención y respaldo durante el turno. |
-| Continuidad | 25 | Menos minutos equivalentes de corte por usuario. |
-| Equidad | 15 | Evitar que el peor sector concentre las restricciones. |
+| Continuidad | 25 | Menos tiempo sin luz por usuario y menos consumo sin respaldo. |
+| Equidad | 15 | Repartir los cortes. La nota queda limitada por el servicio efectivamente sostenido. |
 | Agua | 10 | Sostener reservas y evitar períodos de presión crítica. |
-| Red | 10 | Pocas actuaciones de protección y averías atendidas. |
+| Red | 10 | Evitar disparos, atender averías y reducir la duración y la magnitud del déficit. |
 | Confianza | 10 | Cumplir compromisos y tomar decisiones públicas coherentes. |
 
 Una guardia excelente debería ser alcanzable con buena administración. Quedarse mirando tiene que producir un resultado claramente peor. Una falla generalizada debe dejar margen para remontar. Mostrar el puntaje, sus componentes y el nombre del sector con más minutos perdidos. El cierre incluye una noticia relacionada con lo que pasó.
@@ -339,7 +339,7 @@ Antes del turno, la ficha de campaña anuncia un objetivo. En el tablero hay que
 | La guardia de diciembre | La siesta de las 14:25 | Atravesar la primera restricción hasta la recuperación de las 15:48 sin disparos automáticos. Un disparo posterior no borra el logro. |
 | Navidad a oscuras | El brindis | Llegar a las 00:00 con al menos 90 % de los usuarios con servicio. Vale el suministro efectivo, incluida la mitad atendida en modo limitado. El resultado queda fijado al pasar la medianoche. |
 | El cerro desapareció | Después de la lluvia | Reparar las averías de sector y entregar los siete sectores con luz plena al terminar la guardia. |
-| El partido del año | Hasta el silbato | Evitar el apagón total y sostener la reserva del hospital por encima de cero durante el partido, de 19:00 a 20:45. |
+| El partido del año | Hasta el silbato | De 19:00 a 20:45, evitar el apagón total y sostener la reserva del hospital. Mantener 55 % de cobertura al menos 90 de 105 minutos y reconectar las averías de la previa antes del silbato. |
 | La madrugada | La última cuadra | Despachar la inspección del aviso de Lili, verificarlo y resolver el daño si lo hay. Una revisión sin daño también cuenta. |
 | BLACKOUT | Antes del amanecer | Llegar al relevo de las 06:00 con los siete sectores en servicio pleno y sin déficit. |
 
@@ -391,3 +391,13 @@ En el tablero, tocá el retrato de **Vero** o apretá **H** para pedir una pista
 Las sugerencias por inactividad se espacian al menos 60 segundos, o 30 ante una urgencia. La misma pista espera dos minutos para repetirse. Al descartarla hay 90 segundos de descanso. Estos tiempos cuentan solo mientras el tablero está disponible. Las pistas se actualizan o se retiran al cambiar la situación. Ninguna revela el resultado de una inspección ni usa datos de acontecimientos futuros.
 
 **Criterios de salida.** Comprobar la primera visita y el regreso desde una partida v4.0, omitir y repetir, teclado, pantallas pequeñas y movimiento reducido. Verificar que el indicador no tape el control, que las pistas se puedan silenciar y que ni los consejos ni el recorrido alteren energía, cuadrillas, estrellas o tiempo de simulación por su cuenta.
+
+## 34. Reglas de la v4.2
+
+La portada identifica BLACKOUT como obra de ficción. Al tocar el aviso se abren los créditos. Las marcas pertenecen a sus titulares. Las voces, entrevistados, incidentes y respuestas del juego son ficticios. Las referencias periodísticas se distinguen de los diálogos de la campaña.
+
+Hay cinco minutos de tolerancia acumulada por turno para reaccionar al déficit. A partir de ahí cuentan tanto el tiempo en rojo como la fracción de la carga sin respaldo. El reloj de la protección conserva sus 20 minutos. Que ese reloj retroceda al recuperar el margen no borra la exposición anterior. El informe muestra el tiempo en rojo. Si toda la guardia transcurre a oscuras, Equidad vale cero.
+
+En el clásico, el objetivo de recuperar el servicio exige al menos un minuto de suministro al 50 % o superior antes del silbato en cada sector averiado en la previa. Las averías que aparecen durante el partido afectan a la cobertura. No se exige completar una reparación imposible antes de que termine el partido.
+
+Consultá [las reglas y las simulaciones](docs/BALANCE-42.md) y [la migración de guardados](docs/GUARDADOS.md). La primera lectura de una partida anterior conserva su sobrecarga. Los dos contadores nuevos nacen en cero y empiezan a contabilizarse al jugar. Al volver a guardar se usa el formato 2, que requiere la v4.2 o posterior compatible.

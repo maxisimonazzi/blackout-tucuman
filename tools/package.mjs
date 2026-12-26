@@ -39,10 +39,16 @@ self.addEventListener('fetch',event=>{
   })())
 })`
 write('sw.js',worker)
-const css=assets.find(f=>f.endsWith('.css'))
-const js=assets.find(f=>f.endsWith('.js'))
-if(!js||!css)throw new Error('No se encontró el programa compilado.')
 let html=read('index.html').toString('utf8')
+// La entrada de Vite es la autoridad incluso si alguien empaqueta un dist anterior.
+function entry(pattern,ext) {
+  const paths=Array.from(html.matchAll(pattern),m=>m[1].replace(/^\.\//,''))
+  if(paths.length!==1||!paths[0].endsWith(ext)||!assets.includes(paths[0]))
+    throw new Error('La edición portátil requiere una sola entrada de Vite válida para '+ext)
+  return paths[0]
+}
+const js=entry(/<script\b(?=[^>]*\btype="module")[^>]*\bsrc="([^"]+)"/gi,'.js')
+const css=entry(/<link\b(?=[^>]*\brel="stylesheet")[^>]*\bhref="([^"]+)"/gi,'.css')
 const local=Object.fromEntries(assets.filter(f=>f.startsWith('geo/')||f.endsWith('.mp3')).map(f=>[f,gzipSync(read(f),{level:9}).toString('base64')]))
 const script=read(js).toString('utf8').replace(/<\/script/gi,'<\\/script')
 const styles=read(css).toString('utf8')

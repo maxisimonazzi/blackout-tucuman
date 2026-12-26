@@ -12,7 +12,12 @@ export interface CrisisZone {
   protest:boolean
   signalLost:boolean
 }
-type Waiting = {due:number;zone:string;from:string;text:string;sentAt:number}
+type Notice = Extract<Story['events'][number], { type:'message' }>
+type Waiting = {
+  due:number; zone:string; sentAt:number; neighborIndex:number
+  /** Únicamente las colas del formato 1 traían el texto y el remitente. */
+  from?:string; text?:string
+}
 export interface CrisisState {
   zones:Record<string,CrisisZone>
   corridor?:{zone:string;until:number}
@@ -78,10 +83,19 @@ export function outlook(z:CrisisZone,mode:Mode):{text:string;minutes:number}|und
  if(z.signalLost)return {text:'Vuelve la señal',minutes:Math.floor((n-ANTENNA)/rate)+1}
  if(z.signals&&mode==='full')return {text:'Cruces despejados',minutes:Math.floor((n-TRAFFIC)/rate)+1}
 }
-export function enqueue(g:Game,zone:string,from:string,text:string){
+// Si el guion manda varios avisos vecinales del mismo sector a la vez, la posición
+// solo cuenta dentro de ese grupo. Insertar un parte de radio no mueve los avisos.
+function notices(story:Story, at:number, zone:string) {
+ return story.events.filter((e): e is Notice =>
+   e.type==='message'&&e.kind==='neighbor'&&e.at===at&&e.zone===zone)
+}
+export function enqueue(g:Game,story:Story,event:Notice){
+ const zone=event.zone
+ if(!zone)return false
  const c=g.crisis, delay=signalDelay(g,zone)
  if(!c||!delay)return false
- c.queued.push({from,text,zone,sentAt:g.minute,due:g.minute+delay})
+ const neighborIndex=notices(story,g.minute,zone).indexOf(event)
+ c.queued.push({neighborIndex,zone,sentAt:g.minute,due:g.minute+delay})
  c.stats.delayed++
  return true
 }
@@ -117,9 +131,10 @@ export function stepCrisis(g:Game,city:City,story:Story,deliver:Deliver){
  }
  c.stats.peak=Math.max(c.stats.peak,activeZones(g))
  // Se conserva la hora de origen. Si vuelve la señal se vacía la cola en orden de redacción.
- c.queued=c.queued.filter(({due,zone,from,text,sentAt})=>{
+ c.queued=c.queued.filter(({due,zone,sentAt,neighborIndex})=>{
    if(g.minute<due&&g.minute<story.duration&&signalDelay(g,zone))return true
-   deliver(g,{kind:'neighbor',zone,from,text,sentAt})
+   const {from,text}=notices(story,sentAt,zone)[neighborIndex]
+   deliver(g,{kind:'neighbor',zone,from,text,sentAt,neighborIndex})
    return false
  })
 }
@@ -139,27 +154,44 @@ export function validCrisis(g:Game,city:City,story:Story){
    ||!whole(s.corridors,1+Math.floor(g.minute/CORRIDOR))||!whole(s.peak,city.zones.length)||s.peak<activeZones(g))return false
  if(c.corridor!==undefined&&(!c.corridor||!s.corridors||!Object.hasOwn(c.zones,c.corridor.zone)
    ||!whole(c.corridor.until,Math.min(story.duration,g.minute+CORRIDOR))||c.corridor.until<=g.minute))return false
- const remaining=new Map<string,number>()
- const token=(at:number,zone:string,from:string,text:string)=>JSON.stringify([at,zone,from,text])
- for(const e of story.events)if(e.type==='message'&&e.kind==='neighbor'&&e.zone&&e.at<=g.minute){
-   const k=token(e.at,e.zone,e.from,e.text)
-   remaining.set(k,(remaining.get(k)??0)+1)
- }
- const take=(at:number,zone:string,from:string,text:string)=>{
-   const k=token(at,zone,from,text)
-   const n=remaining.get(k)??0
-   if(n<1)return false
-   remaining.set(k,n-1)
-   return true
+ const seen=new Set<Notice>()
+ const take=(at:number,zone:string,item:Waiting|Message)=>{
+   const candidates=notices(story,at,zone)
+   if(g.version===1){
+     // En partidas anteriores podían llegar juntos mensajes condicionales. Si
+     // cambió la redacción, desempatar por autor o, en último término, por orden.
+     const available=candidates.filter(e=>!seen.has(e))
+     const match=available.find(e=>e.from===item.from&&e.text===item.text)
+       ??available.find(e=>e.from===item.from)??available[0]
+     if(!match)return
+     item.neighborIndex=candidates.indexOf(match)
+   }
+   const i=item.neighborIndex
+   if(i===undefined||!whole(i,candidates.length-1)||seen.has(candidates[i]))return
+   seen.add(candidates[i])
+   return candidates[i]
  }
  if(c.queued.length>s.delayed||g.finished&&c.queued.length)return false
  for(const q of c.queued){
    if(!q||!whole(q.sentAt,g.minute)||q.due!==q.sentAt+CELL_DELAY||q.due<=g.minute
-     ||!signalDelay(g,q.zone)||!take(q.sentAt,q.zone,q.from,q.text))return false
+     ||!signalDelay(g,q.zone)||!take(q.sentAt,q.zone,q))return false
+   if(g.version===1){
+     if(typeof q.from!=='string'||!q.from.trim()||typeof q.text!=='string'||!q.text.trim())return false
+     delete q.from
+     delete q.text
+   }else if(q.from!==undefined||q.text!==undefined)return false
  }
  let arrived=0
- for(const m of g.messages)if(m.sentAt!==undefined){
-   if(m.kind!=='neighbor'||!m.zone||!whole(m.sentAt,m.minute-1)||m.minute-m.sentAt>CELL_DELAY||!take(m.sentAt,m.zone,m.from,m.text))return false
+ for(const m of g.messages){
+   if(m.sentAt===undefined){
+     if(m.neighborIndex!==undefined)return false
+     continue
+   }
+   if(m.kind!=='neighbor'||!m.zone||!whole(m.sentAt,m.minute-1)||m.minute-m.sentAt>CELL_DELAY)return false
+   const event=take(m.sentAt,m.zone,m)
+   if(!event)return false
+   m.text=event.text
+   m.from=event.from
    arrived++
  }
  return arrived+c.queued.length===s.delayed

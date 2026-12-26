@@ -178,12 +178,15 @@ export function restoreCrews(city: City, g: Game, specs?: readonly TeamSpec[]) {
   return g.crews.every((c, i) => {
     const t = c.team
     const s = specs[i]
-    if (!t || t.name !== s.name || t.skill !== s.skill || t.limit !== s.limit || t.departure !== s.departure
-        || t.arrival !== s.arrival || t.complete !== s.complete || !percent(t.fatigue)
+    if (!t || t.name !== s.name || t.skill !== s.skill || t.limit !== s.limit
+        || ![t.departure, t.arrival, t.complete].every(line => typeof line === 'string' && line.trim()) || !percent(t.fatigue)
         || !count(t.jobs) || t.experience !== expFor(t.jobs)
         || !count(t.extras) || t.extras > t.jobs || !count(t.restUntil)
         || (t.restUntil && (c.zone || t.restUntil <= g.minute || t.restUntil > g.minute + REST_MINUTES))
         || (t.limit && (t.jobs > t.limit || (t.jobs === t.limit && (c.zone || t.restUntil))))) return false
+    t.departure = s.departure
+    t.arrival = s.arrival
+    t.complete = s.complete
     if (!c.zone) return c.plan === undefined
     const p = c.plan
     const sector = city.zones.find(z => z.id === c.zone)
