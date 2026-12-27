@@ -7,7 +7,7 @@ import { travelDelay, signalDelay, createCrisis, copyCrisis, stepCrisis, enqueue
 import { canReply, createFamily, replyFamily, updateFamily } from '../family/engine'
 import { advancePledge, openPledge, PLEDGE_MINUTES } from './pledge'
 import { isCommand, restore, validate, VERSION } from './validation'
-import { HYDRO, advanceHydro, current, hydroBlock, startHydro } from './sources'
+import { HYDRO, advanceHydro, advanceMobile, current, hydroBlock, mobileSupport, startHydro } from './sources'
 
 export type * from './types'
 export { validate } from './validation'
@@ -263,8 +263,10 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       ? backed * zones.reduce((total, zone) => total + m.zones[zone.id].fraction, 0) / zones.length : 1
     const water = g.water
     const hospital = g.hospital
-    g.water = clamp(water + 1.14 * mean(pumps) - 0.78)
-    g.hospital = clamp(hospital + 1.28 * mean(hospitals) - 0.9)
+    // El reloj ya avanzó. Integramos el intervalo que acaba de terminar.
+    const mobile=mobileSupport(story,g,g.minute-1)
+    if (!mobile?.active || mobile.service!=='water') g.water = clamp(water + 1.14 * mean(pumps) - 0.78)
+    if (!mobile?.active || mobile.service!=='hospital') g.hospital = clamp(hospital + 1.28 * mean(hospitals) - 0.9)
     if (water > 30 && g.water <= 30) send(g, 'alert', 'Agua', 'Reservas por debajo del 30 %. Revisá la alimentación de las bombas.', pumps[0]?.id)
     if (hospital > 30 && g.hospital <= 30) send(g, 'alert', 'Guardia', 'Queda poco respaldo sanitario. Priorizá el suministro del hospital.', hospitals[0]?.id)
     if (g.water <= 30) g.stats.lowWaterMinutes++
@@ -336,6 +338,7 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
     }
     g.bonuses = g.bonuses.filter(b => b.until > g.minute)
     advanceHydro(g, post)
+    advanceMobile(story, g, post)
     events(g)
     if(g.family)updateFamily(g,signalDelay(g,g.family.zone))
     if (g.pledge?.status === 'pending') advancePledge(g, story, sectors[g.pledge.zone], post)

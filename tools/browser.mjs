@@ -1,4 +1,6 @@
 import { chromium } from 'playwright'
+import { check45 } from './ui45.mjs'
+import { checkPress } from './press.mjs'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -168,6 +170,10 @@ try {
   console.log('OK · rechazo de archivo inválido, importación y reanudación sin conexión')
   await closing()
   console.log('OK · cierre, estrellas, repetición y variante')
+  await check45(start, shot)
+  console.log('OK · acciones visibles, controles táctiles, grupo móvil, Brava y ensayo de Vero')
+  await checkPress(start, shot)
+  console.log('OK · siglas, tres rondas de entrevistas, comprobante y archivo real')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

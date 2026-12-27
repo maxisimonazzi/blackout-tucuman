@@ -11,7 +11,7 @@ export interface InterviewCopy {
   dialogue: { q: string; a: string }[]
 }
 export type Interview = CompanyInterview | InterviewCopy & {
-  id: 'ersept' | 'provincia' | 'municipio' | 'oposicion'
+  id: 'ersiesta' | 'provincia' | 'municipio' | 'oposicion'
   referral?: never
 }
 
@@ -71,18 +71,20 @@ export function interviews(city: City, g: Game, m: Metrics, outlet: Outlet): Int
     ...companyInterviews({ voice, light, service, balance, temp, teams, wait, match,
       outage: m.offline > 0, restored: m.offline === 0 && lost > 0, deficit: m.margin < 0 }),
     {
-      id: 'ersept', role: 'Interventor del ERSEPT',
+      id: 'ersiesta', role: 'Interventor del ERSIESTA',
       headline: voice('Qué controla el ente y quién pone la hora de regreso',
-        '¿Quién controla a EDET mientras el vecino espera?',
-        '¡La boleta tiene fecha! ¿Y la vuelta de la luz?'),
+        '¿Quién controla a EDETA mientras el vecino espera?',
+          '¡Despertamos al ERSIESTA! La boleta tiene fecha, ¿y la luz?'),
       lead: service + ' Le pedimos al interventor que abra el expediente.',
       dialogue: [
         line(voice('¿Qué dice el parte que tiene delante?', '¿Qué ve usted desde el ente que no vea el barrio?',
           'Sin chamuyo, ¿cómo está la luz ahora?'),
           light + ' Para hablar de una cuadra en particular necesito el reclamo. Con número, si es tan amable.'),
-        line(voice('¿A quién le pide explicaciones por un corte?', '¿Y si EDET dice que el problema viene de arriba?',
+        line(voice('¿A quién le pide explicaciones por un corte?', '¿Y si EDETA dice que el problema viene de arriba?',
           '¿El número sirve o me pasan de ventanilla?'),
-          'Pido el parte de distribución a EDET y lo cruzo con el de transporte. Ahí empieza a correr el expediente.'),
+          voice('Pido el parte de distribución a EDETA y lo cruzo con el de transporte. Ahí empieza a correr el expediente.',
+            'Le exigimos a EDETA el parte por escrito. Si lo manda tarde, queda por escrito que llegó tarde. Ahí empieza a correr el expediente.',
+            'Sirve, cómo no. Con ese número usted pide turno para averiguar qué pasó con el número anterior. Ahí empieza a correr el expediente.')),
         line(voice('¿El expediente incluye un horario de reposición?', 'Corre el expediente. ¿Quién le da una hora al vecino?',
           '¿Y el ventilador cuándo empieza a correr?'),
           pledged || (active

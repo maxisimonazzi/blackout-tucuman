@@ -15,7 +15,9 @@ export function summerEnding(history: HandOff[]) {
   })
   const stars = memories.every(m => m.stars !== undefined)
     ? memories.reduce((n, m) => n + m.stars!, 0) : undefined
-  const kind = outcome(last, book.average, stars)
+  const targets = dates.map(([id])=>history.find(h=>h.episode===id)?.summary?.starTarget??85)
+  const targetAverage=Math.round(targets.reduce<number>((sum,n)=>sum+n,0)/targets.length)
+  const kind = outcome(last, book.average, stars, targetAverage)
   const page = pages[kind]
   const fact = reason(last, book.average, kind)
 

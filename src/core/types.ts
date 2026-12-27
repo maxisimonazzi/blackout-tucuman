@@ -75,6 +75,10 @@ export type Event =
 
 export interface Story {
   id: string
+  /** Umbral de excelencia de esta variante. Las ediciones previas usan 85. */
+  starTarget?: 83 | 85
+  /** Respaldo aislado de un servicio o refuerzo posterior de la red. */
+  mobile?: { call:string; minutes:number; later:number; mw:number }
   title: string
   date: string
   intro: string

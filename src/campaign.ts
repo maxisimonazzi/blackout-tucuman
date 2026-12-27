@@ -5,6 +5,7 @@ import {tucumanTeams} from './core/tucumanTeams'
 import {scripts as familyStories} from './family/scripts'
 import {claimFor,handover,neighbors} from './content/tucuman/relevo'
 import {familyMemory} from './content/tucuman/familia'
+import {mobileTeam} from './content/tucuman/blackout'
 
 export interface HandOff {
   episode:string
@@ -16,6 +17,7 @@ export interface HandOff {
   summary?: SummerRecord
 }
 export interface SummerRecord {
+  starTarget?:Story['starTarget']
   extra?:boolean
   stars:number
   offline:number
@@ -62,6 +64,7 @@ export function bestStars(i:number,division?:Division){
 }
 function validSummary(s:SummerRecord){
   return !!s&&(s.extra===undefined||typeof s.extra==='boolean')&&typeof s.worstZone==='string'&&Number.isInteger(s.stars)&&s.stars>=0&&s.stars<=3
+    &&(s.starTarget===undefined||s.starTarget===83||s.starTarget===85)
     &&[s.offline,s.homeOutage,s.yerbaOutage,s.hospitalMinutes,s.trips,s.waterMinutes,s.trust].every(n=>Number.isFinite(n)&&n>=0)
     &&s.trust<=100&&(s.familyTrust===undefined||Number.isFinite(s.familyTrust)&&s.familyTrust>=0&&s.familyTrust<=100)
 }
@@ -149,6 +152,7 @@ export function scenario(run:Run){
       text:neighbors(run.handoff!)}]}
  }
  const local=city.id==='tucuman'&&!run.classic
+ if(local&&!run.advanced&&story.id==='blackout')story=mobileTeam(story,run.seed)
  const claim=local?claimFor(story.id,run.seed):undefined
  const engine=createEngine(city,story,{
    advanced:run.advanced,claim,blackout:story.id==='blackout',

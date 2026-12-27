@@ -1,6 +1,18 @@
 import type { Script } from '../../family/scripts'
+import { grito } from './entidades'
 
-const home={home:'sur',where:'en el Sur'}
+const home = {
+  home: 'sur', where: 'en el Sur',
+  shout: grito, previousShout: '¡EDET LA CONCHA DE LA LORA!',
+  repeatCut: [
+    ['mama', '¿Otra vez se cortó? ¿Qué dice EDETA?'],
+    ['fede', 'Que llame a TRANSNOHAY. De ahí me pasaron a TRANSENERO.'],
+    ['mama', '¿Y el ERSIESTA?'],
+    ['fede', 'Que llame bajito porque recién se duerme el interventor.'],
+    ['mama', 'EDETA, LA CONCHA DE LA LORA.'],
+    ['fede', 'Mamá, en el grupo no se grita.'],
+  ],
+} as const
 export const tucumanFamily: Record<string, Script> = {
   'guardia-diciembre': {
     ...home,
@@ -17,7 +29,7 @@ export const tucumanFamily: Record<string, Script> = {
       {
         at: 430, id: 'cena', from: 'fede',
         text: 'Che, estoy por salir a buscar sánguches por la Alem. ¿Vamos a cenar en la galería o llevo la mesa al patio?',
-        plan: ['Al patio. No cuenten con el ventilador. ¿Me guardás uno?', 'Uno completo, sin ají. Tengo memoria.', 'Tu sánguche está envuelto. Mamá se instaló en el patio y ya invitó a tres vecinas.'],
+        plan: ['Al patio. No cuenten con el ventilador. ¿Me guardás uno?', 'Completo con ají. Si vamos a transpirar, que sea por algo.', 'Tu sánguche está envuelto. Mamá se instaló en el patio y ya invitó a tres vecinas.'],
         hour: ['Dejá la mesa adentro, en una hora te aseguro luz.', 'Anoto la hora porque después decís que te invento cosas.', 'Una hora clavada y tenemos luz. ¿Cómo hacés? ¿Tenés un botón con nuestra foto?', 'Ya pasó la hora y no hay luz en toda la cuadra. Me toca mover la mesa con los platos puestos.'],
         quiet: 'Nos fuimos al patio igual. Si estás de paso hay un sánguche con tu nombre.',
       },

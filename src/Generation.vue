@@ -71,6 +71,10 @@ onBeforeUnmount(()=>dialog.value?.close())
               <div><dt>Acuerdos de la guardia</dt><dd>{{signed(flow.agreements)}} MW</dd></div>
               <div><dt>Refuerzo hidroeléctrico</dt><dd>{{signed(flow.boost)}} MW</dd></div>
               <div v-if="game.grid"><dt>Grupo local</dt><dd>{{signed(flow.local)}} MW</dd></div>
+              <div v-if="flow.mobile"><dt>Grupo móvil</dt><dd>{{
+                !flow.mobile.active ? game.minute<flow.mobile.from?'Reservado · '+formatTime(story,flow.mobile.from):'Retirado'
+                  : (flow.mobile.mw?'+'+flow.mobile.mw+' MW':flow.mobile.service==='water'?'Bombas':'Hospital')+' · '+(flow.mobile.until-game.minute)+' min'
+              }}</dd></div>
               <div class="sum"><dt>Disponible en la ciudad</dt><dd data-total>{{decimal(flow.total)}} MW</dd></div>
             </dl>
           </div>

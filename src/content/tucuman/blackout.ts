@@ -1,6 +1,28 @@
 import type { Story } from '../../core/types'
 import { call, fault, neighbor, radio, reply } from './voces'
 
+/** Se incorpora después del sorteo para preservar las semillas viejas. */
+export function mobileTeam(story:Story,seed:number):Story {
+  const mobile={call:'movil',minutes:12,later:262,mw:30}
+  const request=seed%3
+  const calls=['Lili tiene la guardia llena.','En el Oeste ya están juntando agua en baldes.','Los vecinos piden respaldo para la madrugada.']
+  const trust=(i:number)=>i===request?9:4
+  return {...story,mobile,events:[...story.events.filter(e=>e.at===0),{
+    at:0,type:'decision',decision:{
+      id:mobile.call,from:'Defensa Civil',title:'Doce minutos a oscuras',
+      text:'Estamos en la Mate de Luna con un solo grupo. '+calls[request]+' Podemos sostener un servicio sin prender el barrio o guardarlo para después. ¿Para dónde salimos?',
+      options:[
+        {id:'hospital',label:'Al hospital del Norte',detail:'Conservás el combustible hasta las 20:12 · +'+trust(0)+' de confianza',
+          trust:trust(0),result:'Lili confirmó que arrancó el grupo. El hospital conserva su combustible. A las 20:12 te toca reconectar el Norte.'},
+        {id:'water',label:'A las bombas del Oeste',detail:'Conservás el agua hasta las 20:12 · +'+trust(1)+' de confianza',
+          trust:trust(1),result:'Las bombas están andando. A las 20:12 se retira el móvil. Acordate de reconectar el Oeste.'},
+        {id:'later',label:'Guardarlo para la madrugada',detail:'+30 MW en la red de 00:22 a 00:34 · +'+trust(2)+' de confianza',trust:trust(2),
+          result:'El móvil queda en la base. A las 00:22 lo conectamos por doce minutos. Mientras tanto, cuidá los dos servicios.'},
+      ],
+    },
+  },...story.events.filter(e=>e.at!==0)]}
+}
+
 export const blackout: Story = {
   id: 'blackout', title: 'BLACKOUT · La caída de El Bracho', date: '14 de febrero',
   intro: 'Falló el enlace de El Bracho. Las dos ciudades están a oscuras. Recuperá los siete sectores por etapas y sostené la red hasta las 06:00.',

@@ -13,6 +13,35 @@ export function current<T>(table: [number, T][], t: number): T {
   return table[i][1]
 }
 
+// La elección y el reloj son la única fuente de verdad, también al cargar.
+export function mobileSupport(story: Story, game: Game, at=game.minute) {
+  const spec = story.mobile
+  if (!spec || game.grid) return
+  const answer = game.choices[spec.call]
+  if (answer === 'hospital' || answer === 'water')
+    return { service:answer, from:0, until:spec.minutes, active:at<spec.minutes, mw:0 }
+  if (answer === 'later') {
+    const until = spec.later + spec.minutes
+    const active = at >= spec.later && at < until
+    return { service:'network', from:spec.later, until, active, mw:active ? spec.mw : 0 }
+  }
+}
+
+export function advanceMobile(story: Story, g: Game, post: Post) {
+  const support=mobileSupport(story,g)
+  if (!support) return
+  const from='Defensa Civil'
+  if (g.minute===support.from)
+    post(g,{kind:'success',from,text:'Entró el grupo móvil. Tenés '+support.mw+' MW extra durante '+(support.until-support.from)+' min.'})
+  if (support.active && support.mw && g.minute===support.until-5)
+    post(g,{kind:'alert',from,text:'En cinco minutos se desconecta el grupo móvil. Revisá el margen.'})
+  if (g.minute===support.until) {
+    const end=support.service==='network'?'Revisá el margen.':
+      'Revisá la alimentación de '+(support.service==='hospital'?'la guardia.':'las bombas.')
+    post(g,{kind:'success',from,text:'Se retiró el grupo móvil. '+end})
+  }
+}
+
 export function isPlan(plan: unknown): plan is HydroPlan {
   return plan === 'peak' || plan === 'steady'
 }

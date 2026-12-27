@@ -1,6 +1,6 @@
 # BLACKOUT · ¿A vos ya te volvió?
 
-**Guía principal de diseño y desarrollo · Tucumán · v4.4 · La ciudad no espera**
+**Guía principal de diseño y desarrollo · Tucumán · v4.5 · Los primeros doce minutos**
 
 > «Acá en la otra vereda volvió. En esta cuadra todavía estamos a oscuras».
 
@@ -9,6 +9,20 @@ Son las 13:30 del 23 de diciembre. El calor viene subiendo desde temprano. En la
 Esta guía describe la versión jugable. El [archivo de diseño hasta la v4.3](docs/GUIA-HISTORICA.md) conserva el desarrollo original, incluidas alternativas descartadas. Los detalles técnicos de cada sistema están enlazados en su sección.
 
 **Obra de ficción y sátira.** El mapa representa lugares reales. La red simulada, los balances, los incidentes y las conversaciones son ficticios. Los personajes y la prensa del juego inventan declaraciones. Las marcas pertenecen a sus titulares.
+
+## Qué cambia en la v4.5
+
+- **El Bracho, 20:00.** En Simple, Defensa Civil ofrece un grupo para el hospital o las bombas durante los doce minutos sin enlace. Conservás la reserva del servicio elegido. A las 20:12 vuelve el primer cupo y tenés que reconectar los barrios. También podés guardar el grupo para sumar 30 MW entre las 00:22 y las 00:34. El pedido de la noche depende de la semilla. Las tres opciones muestran de antemano la confianza que aportan. El grupo de Avanzado sigue dependiendo del unifilar y su combustible.
+- **Reservas críticas.** Próximo aviso frena cuando cada reserva baja a 1 % o menos y al agotarse. Al volver a tocar podés seguir avanzando. Mientras una reserva siga en cero, el salto dura como máximo cinco minutos. Las llamadas, los plazos, las averías y los demás riesgos conservan prioridad.
+- **Vero.** En Navidad hay que llegar al brindis con el 90 % ya conectado antes de las doce. En el clásico conviene anticipar el calentamiento de las estaciones. En Avanzado se ofrece un ensayo del unifilar en la misma partida, sin consumir tiempo ni mover equipos reales.
+- **Estrellas.** La tercera exige misión cumplida, todos los sectores a pleno y 83 puntos en Brava o 85 en Normal y Tranquila. Se aplica en ambos modos. Las marcas anteriores se conservan como fueron otorgadas. La evaluación del cierre tiene que coincidir con la regla de esa guardia.
+- **Pantallas chicas.** Mantener visibles las acciones de campaña, incluida la confirmación de reemplazo. Ampliar los controles táctiles sin tapar el mapa ni superponer botones.
+- **Prensa.** Las tres empresas y el ente de control de las entrevistas tienen nombres, emblemas y lemas de parodia. El Archivo real conserva los nombres de las publicaciones originales. La [guía de siglas](#qué-significan-las-siglas) también se puede consultar antes de iniciar una guardia.
+- **Distribución.** El README mantiene el aviso de lenguaje fuerte. Los créditos identifican el audio generado por IA. La distribución incluye la licencia MIT y las atribuciones de terceros, una vista previa para compartir la web y un control de privacidad de los archivos que se entregan.
+
+Los turnos guardados antes de esta edición continúan sin recibir el grupo retroactivamente. En el fin del verano, cada informe nuevo registra el umbral de su guardia. Para una campaña perfecta se compara el promedio de los seis cierres con el promedio de sus umbrales. Los registros históricos sin umbral mantienen 85.
+
+Para validar la versión, comparar estrategias con las mismas semillas y respuestas, distinguir turnos aislados de campañas con relevo y comprobar la recuperación de guardados. Usar `npm run verify`, `npm run balance -- 42 777 1123 17 16 91 2000 4 2026 482`, `npm run balance -- fair`, `npm run balance:vero` y `npm run balance:45`. El [balance de la v4.5](docs/BALANCE.md) detalla las series, resultados y límites. La prueba con jugadores y dispositivos reales queda a cargo del autor.
 
 ## Una guardia de principio a fin
 
@@ -45,6 +59,19 @@ Los encargos suman minutos efectivos de servicio a partir de su activación. Cua
 
 **La ciudad y la casa.** Un reclamo atendido, una promesa al aire o un encargo cumplido pueden cambiar la confianza inicial de la guardia siguiente si aceptás el relevo. El chat de Mamá y Fede afecta el vínculo familiar y puede dejar un recuerdo privado en la guardia siguiente. El contenido del grupo queda fuera de la prensa. Ver [Familia](docs/FAMILIA.md), [Teléfono](docs/TELEFONO.md), [Cuadrillas](docs/CUADRILLAS.md), [Crisis urbanas](docs/CRISIS.md) y [La calle](docs/CALLE.md).
 
+## Qué significan las siglas
+
+Abrí **Créditos** desde la portada o **Teléfono → Prensa → Entrevistas** durante la guardia y tocá **¿Qué significan las siglas?**. En las cuatro fichas se resaltan las letras que forman cada nombre.
+
+| Sigla | Nombre ficticio | Función en la historia |
+| --- | --- | --- |
+| EDETA | Empresa Distribuidora de Excusas y Tarifas Altas | Lleva la luz a cada cuadra y la boleta a cada casa. |
+| TRANSNOHAY | Transportadora del Noroeste «Hay que esperar» | Recibe la energía y la reparte por la región. |
+| TRANSENERO | Transporte de Energía en Receso Obligatorio | Maneja la red nacional de alta tensión. Se toma el verano. |
+| ERSIESTA | Ente Regulador de la Siesta Tucumana | Controla el servicio y pone el sello a los reclamos. |
+
+Con cualquiera de los tres diarios, entrevistá a una empresa y seguí las derivaciones hasta volver al primer vocero. Al llevar las tres respuestas al ERSIESTA recibís una constancia con el recorrido de tu llamada. Si vas directo al ente, te atiende sin ese trámite. Las declaraciones se basan en el parte público. La ronda es opcional, deja en pausa la guardia y conserva el puntaje.
+
 ## Atención, radio y ayuda
 
 - **Próximo aviso** procesa la simulación minuto por minuto. Se detiene ante peligros, averías, servicios comprometidos, llamados, mensajes importantes y plazos. No da órdenes por vos. Leé el motivo de la pausa antes de reanudar.
@@ -57,7 +84,7 @@ Ver [Reloj, radio y controles táctiles](docs/RITMO-44.md), [práctica inicial](
 ## Campaña y guardados
 
 - Hay un turno en curso por episodio. La portada busca el guardado reciente. Si ya terminaste y no hay guardado en ese episodio, ofrece el siguiente. La campaña permite jugar en cualquier orden.
-- Ganás una estrella por cerrar la guardia, dos por completar la misión y tres si también conseguís 85 puntos o más y entregás todos los sectores a pleno. El encargo da una consecuencia adicional y no te quita estrellas.
+- Ganás una estrella por cerrar la guardia, dos por completar la misión y tres si además llegás a 83 puntos en Brava o 85 en Normal y Tranquila y entregás todos los sectores a pleno. El encargo da una consecuencia adicional y no te quita estrellas.
 - **Tranquila, Normal y Brava** tienen marcas separadas para **Simple y Avanzado**. Cada combinación admite hasta 18 estrellas. El histórico reúne la mejor marca por episodio y conserva las anteriores a la v4.4, cuya categoría se desconoce. El epílogo recuerda los últimos seis informes.
 - **Repetir igual** conserva semilla, dificultad, modo y relevo. **Nueva variante** cambia la semilla. Dos variantes pueden compartir algún incidente por azar.
 - **Portada → Ajustes → Copias de la campaña** permite exportar y restaurar el progreso en JSON. También podés exportarlo durante la guardia desde el menú. La importación valida el archivo y pide confirmación antes de reemplazar el conjunto de guardados y marcas. Guardá una copia antes de cambiar de dispositivo.
@@ -65,7 +92,7 @@ Ver [Reloj, radio y controles táctiles](docs/RITMO-44.md), [práctica inicial](
 
 ## Guía para quien continúe el desarrollo
 
-El [README](README.md) reúne los comandos para instalar herramientas, compilar, ejecutar pruebas y verificar el portátil. El [motor](docs/MOTOR.md) debe conservar reglas deterministas, órdenes con previsión y validación al recuperar turnos.
+El [manual de desarrollo](docs/MANUAL.md#desarrollo) reúne los comandos para instalar herramientas, compilar, ejecutar pruebas y verificar el portátil. El [motor](docs/MOTOR.md) debe conservar reglas deterministas, órdenes con previsión y validación al recuperar turnos.
 
 | Área | Ubicación | Qué conviene preservar |
 | --- | --- | --- |

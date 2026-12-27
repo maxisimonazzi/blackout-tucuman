@@ -1,18 +1,18 @@
 /** Sigue las recomendaciones públicas con el reloj en pausa. Sin calendario ni datos de averías futuras. */
-import {scenario} from '../src/campaign'
-import {mission} from '../src/missions'
+import {scenario,finishRecord,type HandOff, type Run} from '../src/campaign'
+import {mission,starsFor,summerRecord} from '../src/missions'
 import {advice} from '../src/coach/advice'
 import {gridPlan} from '../src/coach/gridPlan'
 import type {Command} from '../src/core'
 
-function follow(chapter:number,seed:number,every:number,advanced:boolean,response:number){
-  const s=scenario({chapter,seed,difficulty:'normal',advanced})
+function follow(chapter:number,seed:number,every:number,advanced:boolean,response:number,difficulty:Run['difficulty']='normal',handoff?:HandOff,mobile=response){
+  const s=scenario({chapter,seed,difficulty,advanced,handoff})
   const e=s.engine
   let g=s.fresh(),orders=0
   const counts:Record<string,number>={}
   while(!g.finished){
     const incoming=g.decision
-    if(incoming)g=e.order(g,{type:'choice',id:incoming.options[response].id})
+    if(incoming)g=e.order(g,{type:'choice',id:incoming.options[incoming.id===s.story.mobile?.call?mobile:response].id})
     if(incoming||g.minute%every===0){
       const seen=new Set<string>()
       for(;;){
@@ -39,9 +39,32 @@ function follow(chapter:number,seed:number,every:number,advanced:boolean,respons
     g=e.step(g)
   }
   const goal=mission(s.city,s.story,g,e.metrics(g))
-  return {score:e.report(g).score,won:goal?.status==='won',trips:g.grid?.trips??0,orders,counts,off:e.metrics(g).offline>0,secondary:goal?.secondary}
+  const metrics=e.metrics(g),report=e.report(g)
+  const stars=starsFor(g,goal,report.score,metrics.offline)
+  const record=finishRecord(g,report.score,false,summerRecord(g,metrics,report,stars,goal))
+  return {score:report.score,stars,record,won:goal?.status==='won',trips:g.grid?.trips??0,orders,counts,off:metrics.offline>0,secondary:goal?.secondary}
 }
 
+// Las cuatro llamadas originales mantienen su respuesta. Solo cambia el móvil.
+function compare(count:number){
+  if(!Number.isInteger(count)||count<1||count>999999)throw Error('Cantidad de semillas inválida')
+  const samples=Array.from({length:count},(_,i)=>i+1)
+  for(const difficulty of ['normal','brava'] as const)for(const advanced of [false,true]){
+    const previous=samples.map(seed=>follow(4,seed,3,advanced,0,difficulty).record)
+    for(const inherit of [false,true])for(const mobile of advanced?[0]:[0,1,2]){
+      const rows=samples.map((seed,i)=>follow(5,seed,3,advanced,0,difficulty,inherit?previous[i]:undefined,mobile))
+      const full=rows.filter(r=>r.won&&!r.off)
+      const avg=rows.reduce((sum,r)=>sum+r.score,0)/count
+      console.log(difficulty,advanced?'avanzado':['hospital','agua','madrugada'][mobile],inherit?'relevo':'aislada',
+        'media',avg.toFixed(2),'misión y pleno',full.length+'/'+count,'3 estrellas',rows.filter(r=>r.stars===3).length,
+        'con 85',full.filter(r=>r.score>=85).length)
+      if(full.length<count)process.exitCode=1
+    }
+  }
+}
+
+if(process.argv[2]==='--comparar')compare(Number(process.argv[3]??60))
+else {
 const all=process.argv.includes('--todas')
 const args=process.argv.slice(2).filter(x=>x!=='--todas')
 const seeds=(args.length?args:['42','777','1123','17','16','91','2000','4','2026','482']).map(Number)
@@ -58,5 +81,6 @@ for(const chapter of all?[0,1,2,3,4,5]:[0,1,2,3]){
   const extras=rows.filter(r=>r.secondary?.status==='won')
   console.log('G'+(chapter+1),'media',mean('score'),'mínimo',Math.min(...rows.map(x=>x.score)),'misiones',total('won'),'cierres incompletos',total('off'),'disparos térmicos',total('trips'),'órdenes medias',mean('orders'),'transferencias/grupo/rearme',moves.join('/'),'encargos',extras.length,'recuperaciones',extras.filter(r=>r.secondary?.recovery).length)
   if(total('score')/rows.length<80)process.exitCode=1
+}
 }
 }

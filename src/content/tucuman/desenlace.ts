@@ -72,13 +72,14 @@ export const pages: Record<Outcome, Page> = {
 
 // Los desenlaces usan la última guardia de febrero y el promedio de las seis.
 // Sin datos de sector nunca se atribuye un corte a una zona concreta.
-export function outcome(last: HandOff, average: number, stars?: number): Outcome {
+export function outcome(last: HandOff, average: number, stars?: number, targetAverage=85): Outcome {
   const s = last.summary
+  const excellent = last.score >= (s?.starTarget ?? 85) && s?.offline === 0
   if (last.score < 45 || (s && s.offline >= 100000)) return 'apagon'
-  if (stars === 18 && average >= 85 && last.score >= 85 && s?.offline === 0) return 'heroe'
+  if (stars === 18 && average >= targetAverage && excellent) return 'heroe'
   if (s && s.hospitalMinutes === 0 && s.homeOutage >= 120 && last.choices.prioridad === 'sala') return 'casa'
   if (s && ['yerba', 'marcos'].includes(s.worstZone) && s.yerbaOutage >= 120) return 'yerba'
-  if (average >= 80 && last.score >= 85 && s?.offline === 0) return 'heroe'
+  if (average >= 80 && excellent) return 'heroe'
   return 'oficina'
 }
 

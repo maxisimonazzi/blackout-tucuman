@@ -4,7 +4,7 @@ import type { Advice, Focus } from './advice'
 import type { Cue } from './narration'
 
 export type Indicator = { target:string; title:string; text:string; action?:string }
-export type Card = Indicator & { kind:'tour'|'hint'|'live'; step?:number; total?:number; cue?:Cue }
+export type Card = Indicator & { kind:'tour'|'hint'|'live'; step?:number; total?:number; cue?:Cue; practice?:boolean }
 export type Stage = 'mission'|'energy'|'zone'|'preview'|'back'|'clock'
 export const stages:Stage[]=['mission','energy','zone','preview','back','clock']
 

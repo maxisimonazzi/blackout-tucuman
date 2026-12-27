@@ -7,8 +7,19 @@ const dir=path.resolve('dist')
 const read=(name)=>fs.readFileSync(path.join(dir, name))
 const write=(name,value)=>fs.writeFileSync(path.join(dir,name),value)
 const attributions=['vue','lucide-vue-next','@fontsource/barlow-condensed','@fontsource/ibm-plex-mono','@fontsource-variable/inter']
-const licenses=attributions.map(name=>name+'\n\n'+fs.readFileSync(path.join('node_modules',name,'LICENSE'),'utf8')).join('\n\n')
+const licenses=[fs.readFileSync('LICENSE','utf8'),...attributions.map(name=>name+'\n\n'+fs.readFileSync(path.join('node_modules',name,'LICENSE'),'utf8'))].join('\n\n').replaceAll('\r\n','\n').trimEnd()+'\n'
+if (fs.readFileSync('LICENCIAS.txt','utf8').replaceAll('\r\n','\n')!==licenses)
+  throw new Error('Actualizá LICENCIAS.txt para reflejar las versiones instaladas.')
 write('LICENCIAS.txt',licenses)
+if (process.env.BLACKOUT_PUBLIC_URL) {
+  const url=new URL(process.env.BLACKOUT_PUBLIC_URL)
+  if (url.protocol!=='https:' || url.username || url.password || url.search || url.hash || /[<>"&]/.test(url.href))
+    throw new Error('Indicá la carpeta pública HTTPS de BLACKOUT sin datos personales ni parámetros.')
+  if (!url.pathname.endsWith('/')) url.pathname+='/'
+  const web=read('index.html').toString('utf8').replaceAll('content="./compartir.png"','content="'+new URL('compartir.png',url).href+'"')
+    .replace('</head>','<meta property="og:url" content="'+url.href+'">\n  </head>')
+  write('index.html',web)
+}
 const assets=fs.readdirSync(dir,{recursive:true,withFileTypes:true})
   .filter(d=>d.isFile()&&d.name!=='sw.js')
   .map(d=>path.relative(dir,path.join(d.parentPath,d.name)).replaceAll('\\','/')).sort()
@@ -54,10 +65,11 @@ const script=read(js).toString('utf8').replace(/<\/script/gi,'<\\/script')
 const styles=read(css).toString('utf8')
 if(/url\((?!['"]?data:)/.test(styles))throw new Error('Hay recursos externos en la hoja de estilos de la edición portátil.')
 html=html
+  .replace(/^[ \t]*<meta (?:property="og:|name="twitter:)[^>]+>\r?\n/gm,'')
   .replace(/<link[^>]+rel="manifest"[^>]*>/,'')
   .replace(/<link[^>]+rel="stylesheet"[^>]*>/,()=>'<style>'+styles+'</style>')
   .replace(/<script type="module"[^>]*><\/script>/,'')
   .replace('./rayo.svg','data:image/svg+xml;base64,'+read('rayo.svg').toString('base64'))
-  .replace('</body>',()=>'<script>window.__LOCAL_FILES__='+JSON.stringify(local)+'</script>\n<script type="module">'+script+'</script>\n<!-- Licencias de terceros\n'+licenses.replaceAll('--','—')+'\n-->\n</body>')
+  .replace('</body>',()=>'<script>window.__LOCAL_FILES__='+JSON.stringify(local)+'</script>\n<script type="module">'+script+'</script>\n<!-- Licencias de BLACKOUT y terceros\n'+licenses.replaceAll('--','—')+'\n-->\n</body>')
 fs.writeFileSync('Jugar.html',html)
 console.log('Versión web en dist/ · '+assets.length+' archivos. Archivo portátil Jugar.html · '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB.')

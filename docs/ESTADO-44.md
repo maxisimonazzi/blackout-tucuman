@@ -18,7 +18,7 @@ Este registro reúne las mejoras que surgieron de la revisión de la v4.1 y enla
 | M1 y M2 | Historial local hasta la v4.3 y empaquetado por los recursos que referencia el HTML. | [Empaquetador](../tools/package.mjs) |
 | M3 | Se separaron la ayuda, el informe, los créditos, las copias y el registro de radio. El resto del tablero conserva sus componentes. | [Diálogos](../src/dialogs/) |
 | M4 | Se extrajeron plazos, sectores, respuestas locales y contexto de familia, prensa, relevo y epílogo a módulos de contenido. | [Contenido de Tucumán](../src/content/tucuman/) |
-| M5 | ESLint, Prettier acotado a módulos concretos, pruebas sin conexión y flujo de integración continua preparado para GitHub. | [Desarrollo](../README.md) |
+| M5 | ESLint, Prettier acotado a módulos concretos, pruebas sin conexión y flujo de integración continua preparado para GitHub. | [Desarrollo](MANUAL.md#desarrollo) |
 | M6 | Hay una guía vigente y un archivo de diseño por separado. El balance conserva los resultados de ediciones anteriores. | [Guía](../GUIA.md) y [balance](BALANCE.md) |
 
 La portada y los créditos mantienen la advertencia sobre marcas, ficción y sátira. Para otra ciudad aún hacen falta un catálogo, cartografía e historias propias. El desafío diario, los logros y la supervivencia son propuestas de versiones futuras.

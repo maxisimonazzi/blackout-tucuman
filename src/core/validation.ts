@@ -54,6 +54,12 @@ export function validate(city: City, story: Story, options: EngineOptions = {}):
   timeline('temperatura', story.temperature, story.duration, n => Number.isFinite(n))
   timeline('clima', story.weather, story.duration, x => climates.includes(x))
   const decisions = new Set<string>()
+  if (story.mobile) {
+    const { call, minutes, later, mw }=story.mobile
+    check(options.blackout && !options.advanced && integer(minutes,1) && integer(later,minutes,story.duration-minutes)
+      && inRange(mw,1) && story.events.some(e=>e.type==='decision'&&e.at===0&&e.decision.id===call
+        && ['hospital','water','later'].every(id=>e.decision.options.some(o=>o.id===id))), 'Revisar el grupo móvil')
+  }
   const decisionMinutes = new Set<number>()
   for (const e of story.events) {
     check(integer(e.at, 0, story.duration - 1), `Evento fuera del turno en minuto ${e.at}`)
@@ -217,6 +223,8 @@ export function restore(city: City, story: Story, raw: string, options: EngineOp
           expected.push({ mw: option.bonus.mw, until: e.at + option.bonus.minutes })
         }
       } else {
+        // Los turnos anteriores al móvil conservan su estado sin recibir ayuda retroactiva.
+        if (d.id===story.mobile?.call && !g.messages.some(m=>m.minute===0&&m.from===d.from)) continue
         if (e.at !== g.minute) return null
         pending = d
       }

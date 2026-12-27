@@ -19,6 +19,7 @@ export function prepareEpisode(index: number, seed: number, difficulty: Difficul
   if (!Number.isSafeInteger(seed)) throw new RangeError('Semilla inválida')
   if (!['tranquila','normal','brava'].includes(difficulty)) throw new RangeError('Dificultad desconocida')
   const { city, story } = structuredClone(episodes[index])
+  if (difficulty === 'brava') story.starTarget = 83
   const forecast = city.id === 'tucuman' ? vary(story, seed, difficulty) : []
   return { city, story, forecast }
 }

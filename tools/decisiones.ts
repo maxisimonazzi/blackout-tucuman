@@ -43,7 +43,7 @@ function simulate(chapter: number, seed: number) {
       if (g.decision) {
         if (!branch && g !== start) break
         const idx =
-          g === start ? answer : (seed + calls.findIndex((c) => c.decision.id === g.decision!.id)) % 2
+          g === start ? answer : (seed + calls.findIndex((c) => c.decision.id === g.decision!.id)) % g.decision.options.length
         order({ type: 'choice', id: g.decision.options[idx].id })
       }
       if (g === start || g.minute % 6 === 0 || calls.some((c) => c.at === g.minute)) {
@@ -69,19 +69,22 @@ function simulate(chapter: number, seed: number) {
     }
     return g
   }
-  let g = take(fresh(), 0, false)
-  return calls.map(({ decision }, i) => {
+  let g = fresh()
+  if(!g.decision)g=take(g,0,false)
+  return calls.flatMap(({ decision }, i) => {
     if (g.decision?.id !== decision.id) throw Error('Desfase de llamada')
-    const [a, b] = [0, 1].map((k) => take(g, k, true))
-    const delta = e.report(a).score - e.report(b).score
-    const riskWater = a.stats.lowWaterMinutes !== b.stats.lowWaterMinutes
-    const riskHospital = a.stats.lowHospitalMinutes !== b.stats.lowHospitalMinutes
-    g = take(g, (seed + i) % 2, false)
-    return { id: decision.id, delta, riskWater, riskHospital }
+    const variants=decision.options.map((_,k)=>take(g,k,true))
+    g=take(g,(seed+i)%variants.length,false)
+    return variants.flatMap((a,j)=>variants.slice(j+1).map((b,k)=>({
+      id:decision.id+(variants.length>2?' · '+decision.options[j].id+' vs '+decision.options[k+j+1].id:''),
+      delta:e.report(a).score-e.report(b).score,
+      riskWater:a.stats.lowWaterMinutes!==b.stats.lowWaterMinutes,
+      riskHospital:a.stats.lowHospitalMinutes!==b.stats.lowHospitalMinutes,
+    })))
   })
 }
 
-console.log('Guardia · Llamada · Gana A · Gana B · Empates · Distinta duración de reservas bajas')
+console.log('Guardia · Llamada · Gana primera · Gana segunda · Empates · Distinta duración de reservas bajas')
 let lopsided = 0
 for (const chapter of episodes.keys()) {
   if (only && only !== chapter + 1) continue

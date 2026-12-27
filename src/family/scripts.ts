@@ -19,6 +19,9 @@ export interface Script {
   opening: [Relative, string]
   talks: Question[]
   beats: [number, Relative, string][]
+  shout: string
+  previousShout?: string
+  repeatCut?: readonly (readonly [Relative, string])[]
   firstCut: [mama: string, fede: string]
   off: string
   limited: string

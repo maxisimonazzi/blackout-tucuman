@@ -45,15 +45,19 @@
  .cp-list .ep-copy .medals svg{width:10px;height:10px}
  .cp-list button{padding:7px 5px}
  .dispatch-strip{position:absolute;left:9px;right:9px;top:calc(var(--top) + 51px);border:1px solid var(--line);border-radius:0 0 9px 9px;overflow:hidden;z-index:4}
- .dispatch-strip button{padding:0 9px;min-height:34px;gap:5px}
+ .dispatch-strip button{padding:0 9px;min-height:44px;gap:5px}
+ .shell.playing .overview :is(.compact-head,.small-metrics){min-height:44px;flex:1}
+ .overview .small-metrics{justify-content:flex-end}
+ .overview .compact-head{justify-content:flex-start}
+ .shell.playing button.notice,.shell.playing .family-note{min-height:44px}
  .dispatch-strip button>svg{width:14px}
  .dispatch-strip span{display:flex;align-items:baseline;gap:6px}
  .dispatch-strip b{font-size:11px;flex:none}
  .dispatch-strip small{font-size:10px;margin-top:0}
  .shell:has(.dispatch-strip) .overview{border-radius:9px 9px 0 0}
- .shell:has(.dispatch-strip) .notices{top:calc(var(--top) + 92px)}
- .shell:has(.dispatch-strip) .quick{top:calc(var(--top) + 130px)}
- .shell:has(.dispatch-strip) .promise-flag{top:calc(var(--top) + 132px)}
+ .shell:has(.dispatch-strip) .notices{top:calc(var(--top) + 102px)}
+ .shell:has(.dispatch-strip) .quick{top:calc(var(--top) + 151px)}
+ .shell:has(.dispatch-strip) .promise-flag{top:calc(var(--top) + 152px)}
  .shell:has(.dispatch-strip):has(.notice.inspection) .promise-flag{top:calc(var(--top) + 162px)}
  .season-task{padding:10px;gap:7px}
  .season-task p{font-size:11.5px}
@@ -75,5 +79,5 @@
  .dispatch-strip{left:9px;right:auto;top:calc(var(--top) + 60px);border-radius:7px}
  .dispatch-strip small{display:none}
  .shell:has(.dispatch-strip) .notices{left:186px;top:calc(var(--top) + 60px)}
- .shell:has(.dispatch-strip) .quick{top:calc(var(--top) + 94px)}
+ .shell:has(.dispatch-strip) .quick{top:calc(var(--top) + 111px)}
 }

@@ -29,7 +29,7 @@ function answer(e: Engine, g: Game, option: 'plan' | 'hour') {
   return next
 }
 
-const shout = '¡EDET LA CONCHA DE LA LORA!'
+const shout = '¡EDETA LA CONCHA DE LA LORA!'
 
 test('Fede grita y Mamá lo reta una vez por guardia, con seis remates y el apagón inicial', () => {
   const jokes = new Set<string>()
@@ -60,6 +60,55 @@ test('Fede grita y Mamá lo reta una vez por guardia, con seis remates y el apag
     assert.equal(g.family!.entries.filter(m => m.text === shout).length, 1)
   }
   assert.equal(jokes.size, 6)
+})
+
+test('Mamá le devuelve el grito a Fede una sola vez, incluso con señal demorada y al retomar', () => {
+  const e = guard()
+  let g = e.order(e.createGame(), { type: 'mode', zone: 'sur', mode: 'off' })
+  g = until(e, g, 28)
+  g = e.order(g, { type: 'mode', zone: 'sur', mode: 'full' })
+  const before = g.family!.entries.length
+  const question = familyPrompt(g)
+  const trust = g.trust
+  g = e.order(g, { type: 'mode', zone: 'sur', mode: 'off' })
+  const scene = g.family!.entries.slice(before)
+  assert.deepEqual(scene.map(m => m.from), ['mama', 'fede', 'mama', 'fede', 'mama', 'fede'])
+  assert.match(scene.map(m => m.text).join(' '), /EDETA.*TRANSNOHAY.*TRANSENERO.*ERSIESTA.*CONCHA.*no se grita/)
+  assert.equal(g.family!.bond, 60)
+  assert.equal(g.trust, trust)
+  assert.deepEqual(familyPrompt(g), question)
+  assert.doesNotMatch(JSON.stringify(g.messages), /ERSIESTA/)
+  g = until(e, e.load(e.save(g))!, 57)
+  g = e.order(g, { type: 'mode', zone: 'sur', mode: 'full' })
+  g = e.order(g, { type: 'mode', zone: 'sur', mode: 'off' })
+  assert.equal(g.family!.entries.filter(m => m.text.includes('ERSIESTA')).length, 1)
+
+  const queued = e.createGame()
+  queued.zones.sur.mode = 'off'
+  updateFamily(queued, 0)
+  queued.minute = 29
+  queued.zones.sur.mode = 'full'
+  updateFamily(queued, 0)
+  queued.zones.sur.mode = 'off'
+  updateFamily(queued, CELL_DELAY)
+  assert.deepEqual(queued.family!.pending.map(m => m.text), scene.map(m => m.text))
+  assert.ok(validFamily(queued))
+})
+
+test('La carga actualiza solo el grito antiguo, tanto leído como pendiente', () => {
+  const e = guard()
+  for (const delay of [0, CELL_DELAY]) {
+    const g = e.createGame()
+    g.zones.sur.mode = 'off'
+    updateFamily(g, delay)
+    const expected = structuredClone(g.family)
+    const inbox = delay ? g.family!.pending : g.family!.entries
+    inbox.find(m => m.text === shout)!.text = '¡EDET LA CONCHA DE LA LORA!'
+    if (delay) {
+      assert.ok(validFamily(g))
+      assert.deepEqual(g.family, expected)
+    } else assert.deepEqual(e.load(e.save(g))?.family, expected)
+  }
 })
 
 test('Si falla la señal las tres burbujas del corte esperan juntas y llegan en orden', () => {

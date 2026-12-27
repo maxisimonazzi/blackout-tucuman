@@ -22,7 +22,6 @@ function immediateRisk({ engine }: Clock, g: Game) {
     return 'Último minuto de la promesa.'
   if (g.family?.talks.some(t => !t.answer && t.until === g.minute + 1))
     return 'Último minuto para responder a tu familia.'
-  if (g.hospital <= 1 || g.water <= 1) return 'Revisá la reserva de servicios esenciales.'
 }
 
 function objective({ city, story, engine, classic }: Clock, g: Game) {
@@ -59,6 +58,14 @@ export function untilIncident(ctx: Clock, start: Game) {
     const risk = immediateRisk(ctx, game)
     if (risk) return stop(risk)
 
+    // Avisar al cambiar de estado. Volver a tocar reconoce el aviso, incluso
+    // si una reserva sigue baja mientras las bombas recuperan presión.
+    for (const id of ['water','hospital'] as const) {
+      const service = id==='water'?'Agua':'Hospital'
+      if (prev[id]>0 && game[id]===0) return stop(service+' sin reserva. Revisá el suministro.')
+      if (prev[id]>1 && game[id]<=1) return stop(service+' al límite. Queda 1 % o menos.')
+    }
+
     if (game.stats.faults > prev.stats.faults) return stop('Nueva avería. Revisá las cuadrillas.')
     if (game.claim?.status !== prev.claim?.status) return stop('Novedades del reclamo de cuadra.')
     if (game.stats.repairs > prev.stats.repairs) return stop('Reparación lista. Revisá la reconexión.')
@@ -84,6 +91,8 @@ export function untilIncident(ctx: Clock, start: Game) {
     if (game.crisis?.corridor?.until !== prev.crisis?.corridor?.until)
       return stop('Terminó el corredor de emergencia.')
     if (game.crews.some(c => c.team?.restUntil === game.minute)) return stop('Terminó el descanso de un equipo.')
+    if (game.minute-start.minute>=5 && (!game.water || !game.hospital))
+      return stop((!game.water?'Agua':'Hospital')+' sigue sin reserva. Revisá el suministro.')
   }
   return stop('Fin de la guardia.')
 }

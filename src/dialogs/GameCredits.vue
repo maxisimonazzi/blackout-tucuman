@@ -2,6 +2,7 @@
 import { AudioLines, Layers3, MountainSnow, Sparkles } from 'lucide-vue-next'
 import { cityMaps } from '../geo'
 import type { City } from '../core'
+import EntityDirectory from '../phone/EntityDirectory.vue'
 const props = defineProps<{ city: City }>()
 const emit = defineEmits<{ close: [] }>()
 const profile = cityMaps[props.city.id]
@@ -13,10 +14,11 @@ const profile = cityMaps[props.city.id]
     declaración del juego debe atribuirse a una persona o institución real.
   </p>
   <p>
-    Las marcas y nombres comerciales pertenecen a sus respectivos titulares. Las menciones a EDET, TRANSNOA,
-    TRANSENER, ERSEPT y otras entidades tienen fines narrativos. El juego es independiente y no cuenta con su
-    patrocinio ni aval. Los diarios del juego son parodias.
+    Los diarios, las empresas de las entrevistas y el ente regulador son parodias. El Archivo real conserva
+    los nombres de las fuentes originales. Las marcas y nombres comerciales pertenecen a sus respectivos
+    titulares. El juego es independiente y no cuenta con su patrocinio ni aval.
   </p>
+  <EntityDirectory v-if="city.id === 'tucuman'" />
   <div class="bo-guide">
     <Layers3 :size="20" />
     <div>
@@ -61,10 +63,7 @@ const profile = cityMaps[props.city.id]
     <AudioLines :size="20" />
     <div>
       <h3>Sonido</h3>
-      <p>
-        Ambiente, festejo de la cuadra y micros de la radio generados con Sound. Señales de la consola
-        sintetizadas en el navegador.
-      </p>
+      <p>Audio generado por IA.</p>
     </div>
   </div>
   <div class="bo-guide">

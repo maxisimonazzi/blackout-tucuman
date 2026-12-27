@@ -1,6 +1,6 @@
 import type { Choice, City, Game, Metrics, Mode, Point, Report, Sector, Story, ZoneMetrics, ZoneState } from './types'
 import { generation } from './grid'
-import { current, hydroPower } from './sources'
+import { current, hydroPower, mobileSupport } from './sources'
 import { claimSummary } from './claim'
 import { available as crewAvailable, teamSummary } from './teams'
 
@@ -78,7 +78,7 @@ export function read(city: City, story: Story, game: Game): Metrics {
     users += sector.users
     offline += sector.users * (1 - actual.fraction)
   }
-  const available = upstream + (game.grid ? generation(city, game.grid, zones) : 0)
+  const available = upstream + (game.grid ? generation(city, game.grid, zones) : (mobileSupport(story,game)?.mw ?? 0))
   const margin = available - load
   return {
     time: formatTime(story, t), day: Math.floor((story.start + t) / 1440),
@@ -136,7 +136,7 @@ export function evaluate(city: City, story: Story, game: Game): Report {
     part('Confianza', 10, game.trust / 100),
   ]
   const score = parts.reduce((sum, p) => sum + p.points, 0)
-  const key = score >= 85 && offline === 0 ? 'excellent' : score >= 65 && offline < total / 5 ? 'good' : score >= 45 ? 'poor' : 'bad'
+  const key = score >= (story.starTarget ?? 85) && offline === 0 ? 'excellent' : score >= 65 && offline < total / 5 ? 'good' : score >= 45 ? 'poor' : 'bad'
   const detail = pending
     ? pending === 1 ? 'Quedó una avería pendiente.' : `Quedaron ${pending} averías pendientes.`
     : offline > 0

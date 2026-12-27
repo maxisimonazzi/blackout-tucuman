@@ -30,6 +30,8 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
   const mobile=ref(window.innerWidth<=760)
   const seen=new Set<string>()
   const warnedAt=new Map<string,number>()
+  const practice=ref(false)
+  const practiceKey='vero.unifilar.v1'
   let wasPaused=false, seenTour=false, timer=0, responseUntil=0
   const board=computed(()=>({game:game.value,metrics:metrics.value,city,selected:selected.value,
     layer:layer.value,preview:(cmd:Command)=>engine.preview(game.value,cmd)}))
@@ -45,6 +47,9 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
     const current=recommendation.value
     if(!current||current.key!==tip.key)return
     const guide=guideAdvice(board.value,current)
+    if(story.id==='navidad'&&game.value.minute>=340&&game.value.minute<360&&metrics.value.coverage<90&&
+       /^(toast:|reserve:|restore:|grid:group)/.test(current.key))
+      guide.text='Llegá al 90 % antes de las doce. '+guide.text
     if(changed.value&&guide.target==='.ops .plain.back')guide.text=changed.value+' '+guide.text
     if(mobile.value){
       if(guide.target==='[data-vero-urban]')guide.target='.quick .ur-quick'
@@ -99,6 +104,7 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
   }
   function begin(){
     clear()
+    practice.value=false
     stage.value=undefined
     idle.reset(now())
     seen.clear()
@@ -117,6 +123,14 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
     idle.dismiss(now())
   }
   function action(){
+    if(response.value?.practice){
+      clear()
+      paused.value=true
+      practice.value=true
+      dialog.value='grid'
+      s.save()
+      return
+    }
     if(stage.value==='preview')progress('back')
     else dismiss()
   }
@@ -190,6 +204,38 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
     seen.add(key)
     show(a,'live')
   }
+  function situation(){
+    const g=game.value
+    if(g.storyId==='navidad'&&g.minute>=340&&g.minute<360&&metrics.value.coverage<90){
+      const a=recommendation.value
+      if(a&&/^(toast:|reserve:|restore:|grid:group)/.test(a.key)&&!seen.has('brindis')){
+        teach('brindis',a)
+        return
+      }
+      if(!seen.has('navidad')&&!live.value){
+        seen.add('navidad')
+        feedback('Antes de las doce','El brindis cuenta la luz que dejás a las 23:59. Necesitás llegar al 90 %. Fijate en Misión y pedime una pista con H.','[data-mission]','discover-mission')
+      }
+      return
+    }
+    if(live.value||selected.value)return
+    if(g.grid&&g.minute>=5&&!g.grid.transfers&&!g.grid.trips&&!g.grid.generator&&
+       !seen.has('ensayo')&&storageRead(practiceKey)!=='seen'){
+      seen.add('ensayo')
+      storageWrite(practiceKey,'seen')
+      feedback('¿Ensayamos el unifilar?',g.storyId==='clasico'?
+        'En el clásico se cargan el Norte y el Oeste. Probá cómo pasar un barrio a otra estación antes de que salte la protección. El ensayo deja tu guardia en pausa.':
+        'Puede sobrar energía y calentarse una estación. Practicá cómo repartir la carga en otra red. Tu guardia queda en pausa.','.gamebar .wiring','grid-train')
+      response.value={...response.value!,practice:true,action:'Practicar ahora'}
+      responseUntil=now()+35000
+      return
+    }
+    if(g.storyId==='clasico'&&g.minute>=90&&g.minute<120&&!seen.has('previa')){
+      seen.add('previa')
+      feedback('Antes del silbato','A las 19 se llena el Monumental. Despachá las averías de la previa y cuidá la guardia del Norte. Durante el partido mantené al menos el 55 % con luz.'+
+        (g.grid?' En el unifilar revisá qué estación está más cargada.':''),g.grid?'.gamebar .wiring':'[data-mission]',g.grid?'grid':'discover-mission')
+    }
+  }
   // Un disparo en 20 minutos de juego a 4× llegaría antes que el temporizador
   // de inactividad. Avisar al entrar en riesgo, sin insistir en cada minuto.
   function danger(){
@@ -225,9 +271,8 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
       return
     }
     // Miramos la hora del objetivo público. No consultamos las averías que vendrán.
-    if(g.storyId==='navidad'&&g.minute>=340&&g.minute<360&&metrics.value.coverage<90){
-      const next=recommendation.value
-      if(next&&/^(toast:|reserve:|restore:|grid:group)/.test(next.key))teach('brindis',next)
+    if((g.storyId==='navidad'&&g.minute>=360)||(g.storyId==='clasico'&&g.minute>=120)){
+      if(response.value?.target==='[data-mission]'||response.value?.title==='Antes del silbato')clear()
     }
     if(g.grid?.generator&&g.grid.fuel===10&&recommendation.value?.key.startsWith('fuel:'))
       teach('combustible',recommendation.value)
@@ -238,6 +283,7 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
       if(a&&['dispatch','inspect'].includes(a.focus.kind))teach(a.focus.kind,a)
       else if(a?.key.startsWith('restore:'))teach(g.blackout&&g.minute===12?'enlace':'restore',a)
     }
+    situation()
   },{flush:'sync'})
 
   watch(()=>prompt.value&&recommendation.value?.key,(key)=>{
@@ -253,6 +299,8 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
     document.querySelector<HTMLElement>(next)?.focus({preventScroll:true})
   },{flush:'post'})
   watch(dialog,name=>{
+    if(name!=='grid')practice.value=false
+    else storageWrite(practiceKey,'seen')
     if(!name)return
     clear()
     if(name==='mission'&&stage.value==='mission')progress('energy')
@@ -313,5 +361,5 @@ export function useVero(s:Session,selected:Ref<string>,layer:Ref<Layer>,fit:()=>
     window.removeEventListener('resize',resize)
     window.clearInterval(timer)
   })
-  return {supported,card,line,repeat,automatic,stage,begin,dismiss,action,applied,point,help,toggle,startTour}
+  return {supported,card,line,repeat,automatic,stage,practice,begin,dismiss,action,applied,point,help,toggle,startTour}
 }

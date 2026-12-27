@@ -7,6 +7,7 @@ import { interviews, type Interview } from '../src/phone/interviews'
 import { regulatorReply, roundHeadline, type Company } from '../src/phone/utilities'
 import { papers, type Outlet } from '../src/phone/newsroom'
 import { count, decimal } from '../src/ui'
+import { entidades } from '../src/content/tucuman/entidades'
 
 const outlets = Object.keys(papers) as Outlet[]
 const story: Story = {
@@ -26,14 +27,29 @@ function text(note: Interview) {
   return [note.headline, note.lead, ...note.dialogue.flatMap(turn => [turn.q, turn.a])].join(' ')
 }
 
+test('Las letras destacadas forman las cuatro siglas y cada entrevistado tiene su ficha', () => {
+  const identities = Object.keys(entidades)
+  assert.deepEqual(identities, ['edeta', 'transnohay', 'transenero', 'ersiesta'])
+  for (const [id, ficha] of Object.entries(entidades)) {
+    assert.equal(ficha.nombre.map(([initial]) => initial).join('').toLowerCase(), id)
+    assert.ok(ficha.rubro && ficha.lema)
+  }
+  for (const outlet of outlets) {
+    const g = switchTo(engine.createGame(), 'centro', 'off')
+    const edition = interviews(city, g, engine.metrics(g), outlet)
+    assert.deepEqual(edition.map(item => item.id).filter(id => Object.hasOwn(entidades, id)), identities)
+    assert.doesNotMatch(JSON.stringify([edition, regulatorReply(outlet)]), /\b(EDET|TRANSNOA|TRANSENER|ERSEPT)\b/i)
+  }
+})
+
 test('Cada medio tiene siete entrevistas y sus propias repreguntas para los mismos cargos', () => {
   const g = engine.createGame()
   const before = engine.save(g)
   const all = outlets.map(outlet => interviews(city, g, engine.metrics(g), outlet))
   for (const edition of all) {
     assert.deepEqual(edition.map(note => [note.id, note.role]), [
-      ['edet', 'Vocera de EDET'], ['transnoa', 'Jefe de turno de TRANSNOA'], ['transener', 'Vocero de TRANSENER'],
-      ['ersept', 'Interventor del ERSEPT'], ['provincia', 'Gobernador'],
+      ['edeta', 'Vocera de EDETA'], ['transnohay', 'Jefe de turno de TRANSNOHAY'], ['transenero', 'Vocero de TRANSENERO'],
+      ['ersiesta', 'Interventor del ERSIESTA'], ['provincia', 'Gobernador'],
       ['municipio', 'Intendenta'], ['oposicion', 'Legislador opositor'],
     ])
     for (const note of edition) {
@@ -55,7 +71,7 @@ test('Cada medio tiene siete entrevistas y sus propias repreguntas para los mism
 })
 
 test('Desde cualquiera de las tres empresas se completa la ronda y se vuelve al primer vocero', () => {
-  const starts: Company[] = ['edet','transnoa','transener']
+  const starts: Company[] = ['edeta','transnohay','transenero']
   for (const g of [engine.createGame(),switchTo(engine.createGame(), 'centro', 'off')]) {
     const before = engine.save(g)
     for (const start of starts) {
@@ -94,35 +110,35 @@ test('La excusa cambia antes del corte, durante la espera y tras el regreso del 
   const cut = run(switchTo(start, 'sur', 'off'), 17)
   const restored = switchTo(cut, 'sur', 'full')
   for (const outlet of outlets) {
-    for (const id of ['edet','transnoa','transener'] as const) {
+    for (const id of ['edeta','transnohay','transenero'] as const) {
       const replies = [start,cut,restored].map(g => article(g,id,outlet).dialogue[0].a)
       assert.equal(new Set(replies).size,3)
       for (const reply of replies) assert.ok(reply.length <= 185)
     }
-    assert.ok(article(cut,'edet',outlet).lead.includes(count(engine.metrics(cut).offline)))
-    assert.match(text(article(cut,'transnoa',outlet)), /39,0 °C.*MW de margen/)
-    assert.match(text(article(cut,'transener',outlet)), /Sur van 17 min equivalentes/)
-    assert.match(article(restored,'transener',outlet).lead, /luz plena/)
-    assert.match(article(restored,'edet',outlet).dialogue[0].a, /volvió.*TRANSNOA/)
-    assert.equal(article(cut,'ersept',outlet).referral,undefined)
+    assert.ok(article(cut,'edeta',outlet).lead.includes(count(engine.metrics(cut).offline)))
+    assert.match(text(article(cut,'transnohay',outlet)), /39,0 °C.*MW de margen/)
+    assert.match(text(article(cut,'transenero',outlet)), /Sur van 17 min equivalentes/)
+    assert.match(article(restored,'transenero',outlet).lead, /luz plena/)
+    assert.match(article(restored,'edeta',outlet).dialogue[0].a, /volvió.*TRANSNOHAY/)
+    assert.equal(article(cut,'ersiesta',outlet).referral,undefined)
   }
 })
 
 test('Se distinguen cobertura plena, suministro limitado, corte de sector y apagón total', () => {
   const g = engine.createGame()
-  assert.match(text(article(g, 'ersept')), /Todos los sectores figuran con luz plena/)
+  assert.match(text(article(g, 'ersiesta')), /Todos los sectores figuran con luz plena/)
   const half = switchTo(g, 'marcos', 'limited')
-  assert.match(text(article(half, 'ersept')), /este de Yerba Buena hay suministro al 50 %/)
+  assert.match(text(article(half, 'ersiesta')), /este de Yerba Buena hay suministro al 50 %/)
   const cut = run(switchTo(half, 'sur', 'off'), 15)
   for (const outlet of outlets) {
-    const regulator = article(cut, 'ersept', outlet)
+    const regulator = article(cut, 'ersiesta', outlet)
     assert.ok(regulator.lead.includes(count(engine.metrics(cut).offline)))
     assert.match(regulator.dialogue[0].a, /Sur sigue cortada la luz/)
     assert.match(article(cut, 'oposicion', outlet).lead, /Sur van 15 min equivalentes/)
   }
   let dark = g
   for (const z of city.zones) dark = switchTo(dark, z.id, 'off')
-  assert.match(text(article(dark, 'ersept', 'arde')), /apagón total/)
+  assert.match(text(article(dark, 'ersiesta', 'arde')), /apagón total/)
 })
 
 test('La repregunta por la hora recoge el compromiso público y su resultado al vencer', () => {
@@ -132,10 +148,10 @@ test('La repregunta por la hora recoge el compromiso público y su resultado al 
   const failed = switchTo(run(pending, 5), 'centro', 'full')
   const kept = switchTo(run(switchTo(pending, 'centro', 'full'), 5), 'centro', 'off')
   for (const outlet of outlets) {
-    assert.match(article(pending, 'ersept', outlet).dialogue[2].a, /Faltan 5 min.*Centro/)
-    assert.match(article(failed, 'ersept', outlet).dialogue[2].a, /incumplimiento/)
-    assert.match(article(kept, 'ersept', outlet).dialogue[2].a, /hubo luz plena a la hora pactada/)
-    assert.match(article(kept, 'ersept', outlet).dialogue[0].a, /Centro sigue cortada/)
+    assert.match(article(pending, 'ersiesta', outlet).dialogue[2].a, /Faltan 5 min.*Centro/)
+    assert.match(article(failed, 'ersiesta', outlet).dialogue[2].a, /incumplimiento/)
+    assert.match(article(kept, 'ersiesta', outlet).dialogue[2].a, /hubo luz plena a la hora pactada/)
+    assert.match(article(kept, 'ersiesta', outlet).dialogue[0].a, /Centro sigue cortada/)
   }
 })
 

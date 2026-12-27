@@ -104,6 +104,13 @@
 .bo-dialog.bo-decision { border-top-color: var(--gold) }
 .bo-decision .bo-head { background: radial-gradient(ellipse at top right,#ffcb3815,transparent 65%) }
 .bo-decision .bo-head h2 { padding-right: 0 }
+@media(max-height:740px),(max-width:600px) {
+  .bo-dialog.bo-decision:has(.bo-answer:nth-child(3)) .bo-head { padding-block:14px 10px }
+  .bo-decision:has(.bo-answer:nth-child(3)) .call-band { display:none }
+  .bo-dialog.bo-decision:has(.bo-answer:nth-child(3)) .bo-readings { margin:12px 0; padding-block:9px }
+  .bo-dialog.bo-decision:has(.bo-answer:nth-child(3)) .bo-answer { padding:10px 12px; min-height:48px }
+  .bo-dialog.bo-decision:has(.bo-answer:nth-child(3)) .bo-lead { line-height:1.42 }
+}
 .bo-dialog .bo-readings {
   display: grid;
   grid-template-columns: 1.25fr repeat(3, 1fr);

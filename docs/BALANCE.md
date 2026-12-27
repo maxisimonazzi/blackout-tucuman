@@ -1,4 +1,32 @@
-# BLACKOUT · Pruebas y balance de la v4.4
+# BLACKOUT · Pruebas y balance
+
+## v4.5 · Los primeros doce minutos
+
+**La tercera estrella en Brava.** El requisito baja de 85 a 83 en los dos modos. En Normal y Tranquila sigue en 85. Siempre hay que ganar la misión y entregar todos los sectores a pleno. Al comparar los dos umbrales se vuelve a contar sobre las mismas notas finales.
+
+El comando `npm run balance:45` juega la caída de El Bracho con las semillas 1 a 60. Sigue las recomendaciones de Vero cada tres minutos y ante cada llamada. Elige la primera respuesta de las cuatro llamadas originales. En Simple ensaya por separado cada destino del grupo. En Avanzado sigue las maniobras del unifilar. En las series con relevo juega antes Madrugada en el mismo modo, dificultad y semilla. Los beneficios del relevo dependen de esas decisiones.
+
+| Última guardia · tres estrellas sobre 60 | Normal aislada | Normal con relevo | Brava aislada | Brava con relevo | Brava con relevo si pidiera 85 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Simple · Hospital | 16 | 56 | 1 | 39 | 1 |
+| Simple · Bombas | 15 | 56 | 4 | 39 | 1 |
+| Simple · Madrugada | 12 | 56 | 6 | 43 | 1 |
+| Avanzado | 40 | 60 | 34 | 59 | 39 |
+
+Se cumplieron la misión y el cierre pleno en las 960 guardias finales. Las 240 guardias previas se reutilizan al comparar los destinos del móvil. Este perfil de jugador responde siempre y puede encadenar varias maniobras en pausa. En Avanzado con relevo conviene observar si la tercera estrella resulta demasiado frecuente. En Simple sin relevo sigue siendo especialmente difícil.
+
+**Decisiones.** Con `npm run balance:decisions -- 40 --guardia=6` se comparan las tres opciones por pares desde la misma situación. El jugador de este ensayo revisa la red cada seis minutos. Hospital y bombas terminaron 6 a 6 con 28 empates. Frente a reservar el grupo para la madrugada, cada servicio ganó 6 partidas, perdió 11 y empató 23. El pedido visible de Defensa Civil cambia con la semilla. Los resultados dependen del jugador y de los recursos de arranque.
+
+**Pruebas de regresión.** Pasaron las 216 pruebas automáticas y los controles de interfaz en Chromium sin conexión. Se comprobaron los botones de campaña y confirmación a 1366 × 650, 1024 × 768, 375 × 812 y 320 × 480, la llamada del móvil, el umbral de Brava y el regreso desde el ensayo sin alterar la guardia. Los tamaños móviles son emulados.
+
+- En los 720 turnos de campaña con diez semillas, las 360 guardias activas cerraron con misión cumplida y servicio pleno. Se conservó el resultado al guardar y cargar.
+- En los 180 turnos de comparación de déficit, el atento superó a la estrategia de demora en 59 de 60 pares. El otro par empató en 80 en El Cerro, semilla 482.
+- Siguiendo a Vero cada ocho minutos se cumplieron 239 de 240 misiones y 220 encargos. La excepción fue el brindis en Navidad. La recuperación posterior se logró. Las 240 guardias cerraron a pleno.
+- En dos campañas de Brava con semillas y decisiones seleccionadas se consiguieron 18 estrellas y el desenlace de héroe. Las notas de Simple fueron 85, 86, 85, 85, 85 y 85. Las de Avanzado fueron 85, 85, 85, 85, 85 y 86. Estos ejemplos demuestran que existe una ruta ganadora. La dificultad percibida requiere pruebas con personas.
+
+Los comandos y la lista de semillas del control de campaña están en la [guía principal](../GUIA.md). Las series se superponen y no corresponden a jugadores independientes.
+
+## Archivo de pruebas de la v4.4
 
 El criterio de esta edición es que el jugador pueda prever el costo de cada orden, detener el reloj y recuperarse de un error. La primera estrella reconoce que llegó al relevo. El encargo opcional puede mejorar la confianza al iniciar otra guardia, y la misión principal determina si puede conseguir dos o tres estrellas.
 

@@ -154,7 +154,7 @@ function reaction(f: FamilyState, s: Script, previous?: Situation) {
     && f.last.off === undefined && f.last.fault === undefined
   f.last[mode] = f.minute
   if (firstCut) {
-    incoming(f, 'fede', '¡EDET LA CONCHA DE LA LORA!')
+    incoming(f, 'fede', s.shout)
     incoming(f, 'mama', s.firstCut[0])
     const note = mode === 'fault' ? 'Avisan que hay una avería '+s.where+'. ' : ''
     incoming(f, 'fede', note + s.firstCut[1])
@@ -163,7 +163,14 @@ function reaction(f: FamilyState, s: Script, previous?: Situation) {
   const first = last === undefined
   if (mode === 'fault') incoming(f, 'fede', 'Nos avisaron que hay una avería '+s.where+'. Aunque vuelva en los otros barrios, acá hay que esperar a la cuadrilla.')
   else if (mode === 'off' && previous === 'fault') incoming(f, 'mama', 'Ya se fue la cuadrilla. Por las dudas te aviso que todavía estamos sin luz.')
-  else if (mode === 'off') incoming(f, 'fede', s.off)
+  else if (mode === 'off') {
+    // El remate se cuenta una sola vez, incluso con el teléfono sin señal.
+    const scene = s.repeatCut
+    const told = (line: FamilyLine) => line.text === scene?.[0]?.[1]
+    if (scene?.length && !f.entries.some(told) && !f.pending.some(told)) {
+      for (const [from, text] of scene) incoming(f, from, text)
+    } else incoming(f, 'fede', s.off)
+  }
   else if (mode === 'limited') incoming(f, 'mama', first ? s.limited : 'Otra vez la cuadra a medias. Avisame si sabés algo.')
   else incoming(f, 'mama', first ? s.full : '¡Volvió de nuevo! Acá ya tenemos luz en toda la cuadra.')
 }
@@ -227,6 +234,10 @@ export function validFamily(g: Game): boolean {
 
   const opened = s.talks.filter(q => q.at >= f.since && q.at <= g.minute)
   const all = f.entries.concat(f.pending)
+  // El primer grito era un mensaje de ambiente sin referencia de guion.
+  for (const line of all) {
+    if (line.from === 'fede' && !line.cue && line.text === s.previousShout) line.text = s.shout
+  }
   const replies = f.talks.filter(t => t?.answer)
   if (opened.length !== f.talks.length || f.entries.filter(e => e.from === 'vos').length !== replies.length
     || all.filter(e => e.change).length !== replies.filter(t => t.answer!.received + LATER <= g.minute).length) return false

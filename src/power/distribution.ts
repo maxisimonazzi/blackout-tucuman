@@ -1,5 +1,5 @@
 import type { Game, Metrics, Story } from '../core'
-import { current, hydroPower } from '../core/sources'
+import { current, hydroPower, mobileSupport } from '../core/sources'
 
 /**
  * Reparto ficticio del cupo tucumano. Son MW entregados al área de juego.
@@ -19,9 +19,10 @@ export function distribution(story: Story, game: Game, metrics: Metrics, local: 
   const national = link - bracho
   const agreements = Math.max(-supply, game.bonuses.reduce((sum, b) => sum + b.mw, 0))
   const boost = hydroPower(game, supply)
-  const total = bracho + national + independencia + water + agreements + boost + local
+  const mobile=mobileSupport(story, game)
+  const total = bracho + national + independencia + water + agreements + boost + local + (mobile?.mw ?? 0)
   return {
-    escaba, cadillal, pueblo, independencia, bracho, national, link, supply, agreements, boost, local, total,
+    escaba, cadillal, pueblo, independencia, bracho, national, link, supply, agreements, boost, local, mobile, total,
     status: !supply ? 'Sin enlace' : supply < metrics.demand ? 'Cupo parcial' : 'Conectado',
   }
 }

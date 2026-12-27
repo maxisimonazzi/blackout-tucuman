@@ -165,15 +165,16 @@ test('La última cuadra acepta tanto un reclamo descartado como una reparación 
 
 test('En la sexta guardia el margen y el suministro se comprueban al momento del relevo',()=>{
   const {g,city,story,check,engine:e}=guard(5)
+  Object.assign(g,e.order(g,{type:'choice',id:'hospital'}))
   assert.match(check().phase,/Sin enlace/)
   assert.deepEqual(check().recovery,{regional:0,first:'20:12',hospital:0,pumps:0})
   g.minute=12
-  assert.match(check().phase,/Reposición/)
+  assert.match(check(g).phase,/Reposición/)
   const fed=e.order(g,{type:'mode',zone:'norte',mode:'limited'})
   assert.equal(check(fed).recovery!.hospital,50)
   assert.ok(check(fed).recovery!.regional>0)
   g.minute=262
-  assert.match(check().phase,/Segundo corte/)
+  assert.match(check(g).phase,/Segundo corte/)
   g.minute=story.duration
   for(const z of city.zones)g.zones[z.id].mode='full'
   assert.equal(check().status,'open')

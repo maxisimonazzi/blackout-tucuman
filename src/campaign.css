@@ -10,6 +10,26 @@
 .campaign{background:#0b1723;color:var(--text);margin:auto;width:min(900px,100vw - 32px);max-width:none;max-height:calc(100dvh - 28px);height:fit-content;padding:0;overflow-y:auto;overscroll-behavior:contain;border:1px solid #b9dbfa38;border-radius:15px;box-shadow:0 24px 100px #000b;scrollbar-width:thin;scrollbar-color:#344a5b transparent}
 .campaign::backdrop{background:#010913ba;backdrop-filter:blur(6px)}
 .cp-shell{background:linear-gradient(120deg,#132638,#0c1824 60%);text-align:left}
+.campaign{overflow:hidden}
+.cp-shell{display:flex;flex-direction:column;max-height:calc(100dvh - 32px)}
+.cp-shell .cp-columns{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#466078 transparent}
+.cp-footer{display:grid;grid-template-columns:minmax(0,40%) 1fr;align-items:center;flex:none;background:#102132;border-top:1px solid var(--line);padding:12px 24px max(12px,env(safe-area-inset-bottom));gap:12px}
+.cp-summary{display:grid;gap:4px;font-size:13px}
+.cp-summary small{color:#b9cddd;font-size:11px}
+.cp-footer .cp-actions,.cp-footer .cp-confirm,.cp-footer .cp-confirm p{margin-top:0}
+.cp-footer .cp-actions button,.cp-footer .cp-confirm button{min-height:44px}
+@media(max-width:760px){
+ .cp-shell{max-height:calc(100dvh - 24px)}
+ .cp-footer{grid-template-columns:1fr;gap:7px;padding:9px 13px max(10px,env(safe-area-inset-bottom))}
+ .cp-summary{gap:2px;font-size:12px}
+ .cp-footer:has(.cp-confirm) .cp-summary{display:none}
+}
+@media(max-height:480px){
+ .cp-shell .cp-head{padding:6px 14px}
+ .cp-shell .cp-head h2{font-size:19px;margin:0}
+ .cp-kicker,.cp-summary{display:none}
+ .cp-footer{grid-template-columns:1fr;padding-block:6px}
+}
 .cp-head{padding:22px 27px 20px;display:flex;align-items:center;gap:24px;border-bottom:1px solid var(--line)}
 .cp-kicker{display:flex;gap:8px;color:var(--gold);align-items:center;font:500 11px var(--mono);letter-spacing:.11em;text-transform:uppercase}
 .cp-kicker i{height:1px;width:24px;background:#e6bb4e8f}

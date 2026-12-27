@@ -37,9 +37,9 @@ defineProps<{goal:Mission;chapter:number;stars?:number;record:number}>()
      </div>
      <p class="coach"><b>Vero · Despacho</b>{{goal.tip}}</p>
      <div class="award">Mejor resultado <Stars :value="record"/></div>
-     <p class="criteria">Una estrella por terminar, dos si cumplís la misión y tres si además llegás a 85 puntos y entregás todos los sectores a pleno.</p>
+     <p class="criteria">Una estrella por terminar, dos si cumplís la misión y tres si además llegás a {{goal.starTarget??85}} puntos y entregás todos los sectores a pleno.</p>
    </template>
-   <div v-else class="reason"><Star :size="13"/>{{stars===3?'Guardia excelente':stars===2?'Para la tercera, 85 puntos y todos los sectores a pleno.':goal.goal}}</div>
+   <div v-else class="reason"><Star :size="13"/>{{stars===3?'Guardia excelente':stars===2?'Para la tercera, '+(goal.starTarget??85)+' puntos y todos los sectores a pleno.':goal.goal}}</div>
   </div>
 </template>
 <style scoped>

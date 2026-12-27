@@ -17,11 +17,13 @@ La tarjeta de radio del tablero conserva las alertas pendientes aunque lleguen m
 
 Las tres portadas comparten la hora y los datos de la partida. La nota desplegable **El pase de factura** permite leer cómo trata cada redacción el precio de la luz, la respuesta oficial y la experiencia del barrio. Se suman el último parte, la decisión que ya tomaste y los compromisos públicos. El grupo de Fede y Mamá es privado.
 
-**Entrevistas** reúne siete personajes ficticios. A las tres empresas se suman el interventor del ERSEPT, el gobernador, la intendenta y un legislador opositor. Cada medio propone cuatro intercambios con cada personaje. Tocá **Repreguntar** para avanzar o **Leer la nota completa** para ver lo que falta. Cambiar de medio mantiene al interlocutor y abre la nueva versión desde el inicio. Las respuestas incorporan los sectores afectados, el margen de energía, la promesa de radio, el estado del agua y la espera de las cuadrillas. Son diálogos satíricos de la partida.
+**Entrevistas** reúne siete personajes ficticios. A las tres empresas se suman el interventor del ERSIESTA, el gobernador, la intendenta y un legislador opositor. Cada medio propone cuatro intercambios con cada personaje. Tocá **Repreguntar** para avanzar o **Leer la nota completa** para ver lo que falta. Cambiar de medio mantiene al interlocutor y abre la nueva versión desde el inicio. Las respuestas incorporan los sectores afectados, el margen de energía, la promesa de radio, el estado del agua y la espera de las cuadrillas. Son diálogos satíricos de la partida.
 
-**La vuelta completa** se puede empezar por EDET, TRANSNOA o TRANSENER. El botón de llamada lleva a la empresa señalada en la primera respuesta. La siguiente entrevista abre con una pregunta sobre la versión anterior. La última llamada vuelve al origen, donde se ven las tres citas y el remate del primer interlocutor. **Llevar el caso al ERSEPT** cambia la primera pregunta y la respuesta del interventor. La entrevista directa con el ente conserva su apertura habitual.
+**La vuelta completa** se puede empezar por EDETA, TRANSNOHAY o TRANSENERO. El botón de llamada lleva a la empresa señalada en la primera respuesta. La siguiente entrevista abre con una pregunta sobre la versión anterior. La última llamada vuelve al origen, donde se ven las tres citas y el remate del primer interlocutor. **Llevar el caso al ERSIESTA** cambia la primera pregunta y la respuesta del interventor. La entrevista directa con el ente conserva su apertura habitual.
 
-El teléfono guarda el orden de las empresas solo durante la lectura. Cambiar de diario mantiene ese orden. Volver al listado o salir de Entrevistas lo descarta. No se guarda un reclamo en el motor ni se realiza una llamada externa.
+El ERSIESTA entrega una constancia ficticia con la hora de la guardia, un número formado con el minuto de juego y las tres empresas en orden. El teléfono conserva el recorrido solo durante la lectura. Cambiar de diario mantiene ese orden. Volver al listado o salir de Entrevistas lo descarta. No se guarda un reclamo en el motor ni se realiza una llamada externa.
+
+**¿Qué significan las siglas?** aparece en el listado y en Créditos. Las fichas comparten los [nombres ficticios](../GUIA.md#qué-significan-las-siglas), las funciones y los lemas de cada entidad. El contenido del directorio vive en `src/content/tucuman/entidades.ts`. Las letras resaltadas de cada nombre deben formar la sigla.
 
 **Archivo real** presenta nueve reseñas con su fecha de publicación, fuente y enlace. Los filtros separan cortes, control y boleta. Las noticias se leen sin salir de la partida. Solo los enlaces a la fuente requieren internet y se abren en una pestaña separada.
 
@@ -33,6 +35,7 @@ El teléfono guarda el orden de las empresas solo durante la lectura. Cambiar de
 | `NewsPage.vue`, `readers.ts`, `column.ts` | Imagen del sector, comentarios y crónica desplegable. |
 | `vereda.ts` | 120 titulares para las cuarenta respuestas a las llamadas de campaña. |
 | `PressDesk.vue`, `interviews.ts`, `utilities.ts` | Entrevistas, repreguntas, cruces de las empresas y respuesta del ente. |
+| `EntityDirectory.vue`, `EntityCard.vue`, `EntityLogo.vue` | Directorio de siglas, fichas y emblemas originales en SVG. |
 | `archive.ts` | Reseñas de noticias reales con sus fuentes. |
 | `ClosingPress.vue`, `closing.ts` | Tres versiones del cierre con el mismo puntaje y parte vecinal. |
 

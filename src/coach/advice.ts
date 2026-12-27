@@ -1,6 +1,6 @@
 import { HYDRO, type City, type Game, type Metrics, type Story, type createEngine } from '../core'
 import { gridPlan, recovery } from './gridPlan'
-import { current } from '../core/sources'
+import { current, mobileSupport } from '../core/sources'
 import { decimal } from '../ui'
 import { mission } from '../missions'
 
@@ -154,6 +154,14 @@ export function advice(ctx:Context):Advice|undefined {
   const {game:g,metrics:m,story,engine} = ctx
   if (g.finished || g.decision) return
   if (g.sources && current(story.supply,g.minute)===0) {
+    const mobile=mobileSupport(story,g)
+    if(mobile){
+      const plan=mobile.active?(mobile.service==='water'?
+        'Las bombas están cubiertas. Cuando vuelva el enlace priorizá el hospital del Norte.':
+        'El hospital tiene respaldo. Cuando vuelva el enlace priorizá las bombas del Oeste.'):
+        'El móvil quedó reservado para las 00:22. Cuando vuelva el enlace repartí el primer cupo entre el Norte y el Oeste.'
+      return hint('isolated:energy','El primer cupo llega a las 20:12',plan+' En Energía podés ver el parte.',{kind:'energy'})
+    }
     if (g.grid?.generator) {
       const local = restore(ctx)
       if (local) return local

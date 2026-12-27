@@ -17,6 +17,8 @@ const subtitle=computed(()=>{
   return task.status==='open'?task.phase:task.status==='won'?'Encargo listo':'Encargo vencido'
 })
 const hydro=computed(()=>{
+ const mobile=props.game.choices.movil
+ if(mobile&&props.game.minute<12)return mobile==='later'?'Grupo reservado':mobile==='water'?'Grupo · Bombas':'Grupo · Hospital'
  const h=props.game.sources?.hydro
  if(!h)return props.goal.recovery?.regional===0?'Sin enlace':'Reserva 5 MWh'
  if(h.until<=props.game.minute)return 'Cupo usado'

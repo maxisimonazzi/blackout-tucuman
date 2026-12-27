@@ -19,11 +19,13 @@ Se evalúan estas condiciones en orden. El promedio y las estrellas salen de los
 | Final | Condición |
 | --- | --- |
 | El responsable del apagón histórico | Menos de 45 puntos o al menos 100.000 usuarios sin servicio al relevo. |
-| El héroe de la guardia, por campaña perfecta | Las 18 estrellas en los seis informes, con al menos 85 de promedio, 85 en la última y todos con luz. Tiene prioridad aunque una zona haya esperado dos horas. |
+| El héroe de la guardia, por campaña perfecta | Las 18 estrellas en los seis informes, promedio al menos igual al de sus umbrales, última guardia con su meta de puntos y todos con luz. Tiene prioridad aunque una zona haya esperado dos horas. |
 | El hijo que salvó el hospital | Se eligió reforzar el hospital, su respaldo nunca se agotó y el Sur acumuló al menos 120 minutos equivalentes de corte. |
 | El villano de Yerba Buena | La mayor espera se registró en YB Oeste o YB Este y fue de al menos 120 minutos equivalentes. |
-| El héroe de la guardia | Al menos 80 de promedio redondeado en las seis fechas, 85 en la última y cero usuarios sin servicio al cierre. |
+| El héroe de la guardia | Al menos 80 de promedio redondeado en las seis fechas, meta de puntos de la última y cero usuarios sin servicio al cierre. |
 | El funcionario del año | Cualquier otro resultado. |
+
+Desde la v4.5 la meta es 83 en Brava y 85 en las demás dificultades. Los cierres anteriores retienen 85. En una campaña mixta se redondean tanto el promedio de las metas como el de las notas.
 
 Un minuto al 50 % cuenta como medio minuto equivalente de corte. Los cierres anteriores a la versión 4.0 pueden carecer de datos de sector. En ese caso se omiten las distinciones que dependan de esos datos. El total de estrellas solo aparece cuando hay registros de las seis fechas.
 

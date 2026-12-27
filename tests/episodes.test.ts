@@ -35,7 +35,7 @@ test('La guardia clásica conserva el reclamo original y la campaña usa la insp
   }
 })
 
-test('Las cuarenta respuestas dejan una consecuencia en la conversación y sobreviven a la recarga', () => {
+test('Las 43 respuestas de Simple dejan una consecuencia y sobreviven a la recarga', () => {
   let count = 0
   for (const chapter of episodes.keys()) {
     const { engine: e, fresh } = scenario({ chapter, seed: 42, difficulty: 'normal', advanced: false })
@@ -55,7 +55,7 @@ test('Las cuarenta respuestas dejan una consecuencia en la conversación y sobre
       g = e.step(g)
     }
   }
-  assert.equal(count, 40)
+  assert.equal(count, 43)
 })
 
 test('La semilla reproduce el turno y el pronóstico sin alterar el catálogo ni otra partida', () => {
@@ -125,6 +125,8 @@ test('Las casas reciben la carga de las galerías en Navidad y de las canchas tr
 test('BLACKOUT arranca en negro, recibe el primer cupo y espera la orden de reconexión', () => {
   const { engine, fresh } = scenario({ chapter: 5, seed: 42, difficulty: 'normal', advanced: false })
   let g = fresh()
+  assert.equal(g.decision?.id,'movil')
+  g=engine.order(g,{type:'choice',id:'hospital'})
   for (let i = 0; i < 12; i++) {
     assert.equal(engine.metrics(g).coverage, 0)
     assert.equal(engine.metrics(g).available, 0)

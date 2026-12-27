@@ -62,6 +62,7 @@ test('La primera entrega fuerza otra pista. Con generación local se respeta la 
     const ctx=scenario({chapter:5,seed:42,difficulty:'normal',advanced})
     const e=ctx.engine
     let g=ctx.fresh()
+    if(!advanced)g=e.order(g,{type:'choice',id:'later'})
     const first=ask(ctx,g)!
     assert.equal(first.focus.kind,advanced?'grid':'energy')
     if(g.grid){

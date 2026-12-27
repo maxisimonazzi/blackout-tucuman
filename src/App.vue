@@ -350,7 +350,7 @@ onUnmounted(()=>{window.clearTimeout(clearRecovery);window.removeEventListener('
  <Phone v-else-if="dialog==='phone'||dialog==='family'" :s="s" :family-first="dialog==='family'" @close="back" @select="select" @read="onRead"/>
  <Urban v-else-if="dialog==='crisis'" :s="s" :initial="urbanId" @close="back" @select="select" @street="openStreet"/>
  <Street v-else-if="dialog==='street'" :s="s" :zone="streetId" @close="back" @select="select"/>
- <Grid v-else-if="dialog==='grid'" :s="s" :voice="sound.speak" :vero-enabled="vero.automatic.value" @close="back" @select="select"/>
+ <Grid v-else-if="dialog==='grid'" :s="s" :voice="sound.speak" :vero-enabled="vero.automatic.value" :start-in-practice="vero.practice.value" @close="back" @select="select"/>
  <Dialogs v-else :vero-enabled="vero.automatic.value" @tour="tour" @toggle-vero="vero.toggle" :s="s" @campaign="showCampaign" :landmarks="map?.atlas?.geo.landmarks||[]" @close="back" @show="open" @select="select" @place="showPlace" @home="home" @reset="start(false)" @variant="retryVariant" @finale="replayFinale"/>
  <VeroCoach v-if="coachCard" v-bind="coachCard" :calm="calm" :speaking="sound.speaking.value"
    :can-speak="!!vero.line.value&&enabled&&sound.voiceEnabled.value&&sound.voiceLevel.value>0"

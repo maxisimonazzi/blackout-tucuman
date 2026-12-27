@@ -12,7 +12,7 @@ import {gridPlan, sameOrder, type GridOrder, type Plan} from './coach/gridPlan'
 import {advance, begin, lab, steps, type Practice} from './coach/gridPractice'
 import './grid.css'
 
-const props = withDefaults(defineProps<{s:ReturnType<typeof session>;voice?:(cue:string)=>void;veroEnabled?:boolean}>(),{veroEnabled:true})
+const props = withDefaults(defineProps<{s:ReturnType<typeof session>;voice?:(cue:string)=>void;veroEnabled?:boolean;startInPractice?:boolean}>(),{veroEnabled:true})
 const emit = defineEmits<{ close: []; select: [id: string] }>()
 const practice = shallowRef<Practice>()
 const game = computed(()=>practice.value?.game??props.s.game.value)
@@ -174,7 +174,8 @@ function close() { if(practice.value)endPractice();else emit('close') }
 onMounted(() => {
   dlg.value?.showModal()
   heading.value?.focus({ preventScroll: true })
-  speak()
+  if(props.startInPractice)startPractice()
+  else speak()
   locate()
 })
 onBeforeUnmount(() => dlg.value?.close())

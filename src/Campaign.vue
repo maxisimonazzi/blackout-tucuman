@@ -141,16 +141,21 @@ onMounted(()=>root.value?.showModal())
        <p class="cp-caution" v-if="!valid">Escribí un número del 1 al 999999.</p>
        <p class="cp-caution" v-else-if="slot&&!savedGame">El guardado no es compatible. Podés reemplazarlo al empezar.</p>
        <p class="cp-caution" v-else-if="savedGame&&!ask">Guardada a las {{formatTime(story,savedGame.minute)}} · {{slot!.run.classic?'Edición original':labels[slot!.run.difficulty]+' · '+(slot!.run.advanced?'Avanzado':'Simple')+' · '+slot!.run.seed}}. Continuar mantiene sus ajustes.</p>
+      </div>
+    </div>
+    <footer class="cp-footer">
+       <div class="cp-summary"><strong>{{numberOf(chapter)}} · {{story.title}}</strong>
+         <small>{{labels[diff]}} · {{advanced?'Avanzado':'Simple'}} · ★★★ {{diff==='brava'?83:85}} pts + misión y pleno</small>
+       </div>
        <div class="cp-confirm" v-if="ask">
-         <p>¿Reemplazar la partida guardada de esta guardia?</p>
+         <p role="alert">¿Reemplazar el guardado de {{story.title}}?</p>
          <div><button @click="ask=false">Cancelar</button><button class="gold" @click="start"><RotateCcw :size="15"/>Reemplazar</button></div>
        </div>
        <div class="cp-actions" v-else>
          <button v-if="savedGame" :class="ready?'gold':'secondary'" @click="resume"><Play :size="14" fill="currentColor"/>Continuar</button>
          <button :class="ready?'secondary':'gold'" :disabled="!valid" @click="start">{{savedGame?'Empezar de cero':'Iniciar guardia'}} <ArrowRight :size="17"/></button>
        </div>
-      </div>
-    </div>
+    </footer>
   </section>
  </dialog>
 </template>

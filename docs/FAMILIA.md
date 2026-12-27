@@ -32,7 +32,9 @@ Al agotarse el respaldo de las antenas en el Sur, cada mensaje tarda 12 minutos 
 
 El chat reacciona al corte, la limitación, las averías y el regreso de la luz. El fin de una reparación puede dejar el Sur a oscuras hasta que ordenes la reconexión. Para evitar que una serie de maniobras llene el chat, la misma clase de aviso se repite como máximo una vez cada 25 minutos de juego.
 
-En el primer apagón del Sur, Fede putea a EDET en mayúsculas. Mamá lo reta por gritar en el grupo y él remata el chiste con algo de esa guardia. En **BLACKOUT** la charla arranca así porque la casa ya está a oscuras. Es una descarga de un personaje ficticio. La conversación no atribuye la causa del corte, no modifica el vínculo ni la confianza pública y aparece una sola vez por guardia, incluso si hay que reparar, reconectar o reanudar la partida.
+En el primer apagón del Sur, Fede putea a EDETA en mayúsculas. Mamá lo reta por gritar en el grupo y él remata el chiste con algo de esa guardia. En **BLACKOUT** la charla arranca así porque la casa ya está a oscuras. Es una descarga de un personaje ficticio. La conversación no atribuye la causa del corte, no modifica el vínculo ni la confianza pública y aparece una sola vez por guardia, incluso si hay que reparar, reconectar o reanudar la partida.
+
+Si la luz vuelve y hay un nuevo corte que supera el filtro de avisos repetidos, Mamá pregunta por las tres empresas y el ERSIESTA. Esta vez Fede la reta a ella. La escena aparece una sola vez, respeta la demora de señal y deja intactas las decisiones pendientes y el vínculo. El paso de avería a sector todavía apagado conserva su propio mensaje. Al retomar una partida anterior, se actualiza el nombre de la distribuidora en el grito de Fede, incluso cuando sigue en cola.
 
 ## Para editar la historia
 

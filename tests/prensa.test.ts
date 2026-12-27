@@ -119,8 +119,10 @@ test('Las tres crónicas reflejan la misma guardia y el comentario de Sintexto r
   for(const note of notes){
     assert.equal(note.paragraphs.length,4)
     assert.match(note.paragraphs.join(' '),/42\.760/)
+    for(const brand of ['EDETA','TRANSNOHAY','TRANSENERO','ERSIESTA'])
+      assert.ok(note.paragraphs.join(' ').includes(brand))
   }
-  assert.match(readers(city,state,'centro')[0].text,/EDET LA CONCHA DE LA LORA/)
+  assert.match(readers(city,state,'centro')[0].text,/EDETA LA CONCHA DE LA LORA/)
   assert.deepEqual(readers({...city,id:'otra'},state,'centro'),[])
   assert.match(readers(city,e.order(state,{type:'mode',zone:'centro',mode:'full'}),'centro')[0].text,/VOLVIÓ/)
   assert.doesNotMatch(JSON.stringify(notes),/Mamá|Fede|helado/)
@@ -128,6 +130,7 @@ test('Las tres crónicas reflejan la misma guardia y el comentario de Sintexto r
 
 test('El archivo real tiene nueve reseñas sin duplicados, todas con medio, tema y enlace HTTPS',()=>{
   assert.equal(archive.length,9)
+  assert.doesNotMatch(JSON.stringify(archive), /\b(EDETA|TRANSNOHAY|TRANSENERO|ERSIESTA)\b/i)
   assert.equal(new Set(archive.map(a=>a.url)).size,9)
   assert.equal(archive.filter(a=>a.section==='Boleta').length,2)
   for(const item of archive){

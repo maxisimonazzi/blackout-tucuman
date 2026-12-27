@@ -142,8 +142,9 @@ const keys = [
       <h3>Tres miradas sobre la guardia</h3>
       <p>
         En Teléfono → Prensa compará las tapas de La Garcheta, el tucumeño y Sintexto Tucumán. En Entrevistas,
-        seguí la llamada entre las tres empresas y llevá sus versiones al ERSEPT. También podés consultar el
-        archivo real, tocar la ilustración para ir al sector y cambiar de diario al cierre.
+        tocá «¿Qué significan las siglas?» para conocer a las empresas. Seguí la llamada entre las tres y
+        llevá sus versiones al ERSIESTA para que te dé un comprobante. También podés consultar el archivo
+        real, tocar la ilustración para ir al sector y cambiar de diario al cierre.
       </p>
     </div>
   </div>
