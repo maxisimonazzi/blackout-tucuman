@@ -1,0 +1,30 @@
+{
+  "name": "BLACKOUT · Tucumán",
+  "short_name": "Blackout",
+  "description": "Juego de estrategia y gestión eléctrica",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080f15",
+  "theme_color": "#080f15",
+  "lang": "es-AR",
+  "icons": [
+    {
+      "src": "./rayo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "./rayo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./rayo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
