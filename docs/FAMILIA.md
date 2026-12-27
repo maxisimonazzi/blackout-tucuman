@@ -15,7 +15,7 @@ Cada capítulo propone dos conversaciones. La primera llega al empezar. Tenés u
 | La madrugada | Los bidones de agua | El viaje de la abuela |
 | BLACKOUT | Qué decirles a los vecinos | Los cargadores del pasaje |
 
-El vínculo familiar empieza en 60 en cada guardia. A la hora de recibir tu respuesta, Mamá o Fede escriben para contarte cómo les fue. El ajuste aparece cuando ese mensaje llega a tu teléfono.
+El vínculo familiar empieza en 60 en cada guardia. Al heredar el turno anterior, Mamá puede recordar en privado cómo les fue. Esa memoria no suma confianza pública ni sale en los diarios. A la hora de recibir tu respuesta, Mamá o Fede escriben para contarte cómo les fue. El ajuste aparece cuando ese mensaje llega a tu teléfono.
 
 | Tu respuesta | Efecto sobre el vínculo |
 | --- | --- |

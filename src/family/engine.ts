@@ -22,7 +22,7 @@ interface Talk {
 }
 
 export interface FamilyState {
-  zone: 'sur'
+  zone: string
   bond: number
   read: number
   delay: number
@@ -40,7 +40,7 @@ const WINDOW = 60
 const LATER = 60
 const points = { plan: 7, kept: 13, missed: -10 }
 export const names = { mama: 'Mamá', fede: 'Fede', vos: 'Vos' }
-const situation = (g: Game): Situation => g.zones.sur.fault ? 'fault' : g.zones.sur.mode
+const situation = (g: Game, home:string): Situation => g.zones[home].fault ? 'fault' : g.zones[home].mode
 const scriptFor = (id: string) => Object.hasOwn(scripts, id) ? scripts[id] : undefined
 const validMinute = (n: number, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(n) && n >= 0 && n <= max
 
@@ -68,10 +68,10 @@ function ask(f: FamilyState, q: Question) {
 
 export function createFamily(g: Game): FamilyState {
   const story = scriptFor(g.storyId)
-  if (!story || !g.zones.sur) throw new Error('La historia no tiene un hogar configurado.')
+  if (!story || !g.zones[story.home]) throw new Error('La historia no tiene un hogar configurado.')
   const f: FamilyState = {
-    zone: 'sur', bond: INITIAL, read: 0, delay: 0, since: g.minute, minute: g.minute,
-    supply: situation(g), last: {}, entries: [], pending: [], talks: [],
+    zone: story.home, bond: INITIAL, read: 0, delay: 0, since: g.minute, minute: g.minute,
+    supply: situation(g,story.home), last: {}, entries: [], pending: [], talks: [],
   }
   if (g.minute > 0) incoming(f, 'mama', 'Ahí te agregué al grupo. Cuando tengás un ratito avisá cómo viene la guardia.')
   else if (f.supply === 'off' || f.supply === 'fault') reaction(f, story)
@@ -156,12 +156,12 @@ function reaction(f: FamilyState, s: Script, previous?: Situation) {
   if (firstCut) {
     incoming(f, 'fede', '¡EDET LA CONCHA DE LA LORA!')
     incoming(f, 'mama', s.firstCut[0])
-    const note = mode === 'fault' ? 'Avisan que hay una avería en el Sur. ' : ''
+    const note = mode === 'fault' ? 'Avisan que hay una avería '+s.where+'. ' : ''
     incoming(f, 'fede', note + s.firstCut[1])
     return
   }
   const first = last === undefined
-  if (mode === 'fault') incoming(f, 'fede', 'Nos avisaron que hay una avería en el Sur. Aunque vuelva en los otros barrios, acá hay que esperar a la cuadrilla.')
+  if (mode === 'fault') incoming(f, 'fede', 'Nos avisaron que hay una avería '+s.where+'. Aunque vuelva en los otros barrios, acá hay que esperar a la cuadrilla.')
   else if (mode === 'off' && previous === 'fault') incoming(f, 'mama', 'Ya se fue la cuadrilla. Por las dudas te aviso que todavía estamos sin luz.')
   else if (mode === 'off') incoming(f, 'fede', s.off)
   else if (mode === 'limited') incoming(f, 'mama', first ? s.limited : 'Otra vez la cuadra a medias. Avisame si sabés algo.')
@@ -177,7 +177,7 @@ export function updateFamily(g: Game, delay: number) {
   const previous = f.supply
   f.minute = g.minute
   f.delay = delay
-  f.supply = situation(g)
+  f.supply = situation(g,f.zone)
   while (f.pending.length && f.pending[0].received <= g.minute) deliver(f, f.pending.shift()!)
   if (previous !== f.supply) reaction(f, script, previous)
   if (tick) progress(f, script, g.minute)
@@ -207,7 +207,7 @@ export function familySummary(g: Game): string {
 export function validFamily(g: Game): boolean {
   const f = g.family
   const s = scriptFor(g.storyId)
-  if (!f || !s || f.zone !== 'sur' || !g.zones.sur || f.supply !== situation(g)
+  if (!f || !s || f.zone !== s.home || !g.zones[f.zone] || f.supply !== situation(g,f.zone)
     || f.minute !== g.minute || !validMinute(f.since, g.minute) || !validMinute(f.delay)
     || !f.last || typeof f.last !== 'object' || Array.isArray(f.last)
     || !Object.entries(f.last).every(([k, v]) => ['full', 'limited', 'off', 'fault'].includes(k) && validMinute(v, g.minute))

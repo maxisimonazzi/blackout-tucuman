@@ -7,10 +7,10 @@ import { mission, starsFor } from '../src/missions'
 
 // En esta ciudad de prueba, con 100 MW de demanda constante, se ve exactamente
 // cuánto suministro queda sin respaldo y cuándo vuelve a enfriarse el relé.
-function constant(available:number) {
+function constant(available:number,service?:'hospital'|'water') {
   const city:City={
     id:'prueba',name:'Prueba',crewCount:1,
-    zones:[{id:'unica',name:'Única',description:'Barrio',users:100,baseMW:100,travel:1,profile:[[0,1],[1440,1]]}],
+    zones:[{id:'unica',service,name:'Única',description:'Barrio',users:100,baseMW:100,travel:1,profile:[[0,1],[1440,1]]}],
   }
   const episode:Story={...story,duration:60,events:[],supply:[[0,available]],
     temperature:[[0,28]],weather:[[0,'clear']]}
@@ -49,6 +49,24 @@ test('Limitar un instante enfría la protección sin borrar el déficit ya acumu
   assert.equal(next.overload,1)
   assert.equal(next.stats.deficitMinutes,19)
   assert.ok(next.stats.deficitExposure>cooled.stats.deficitExposure)
+})
+
+test('Las reservas y la confianza dejan de crecer como si sobrara energía al pasar la tolerancia',()=>{
+  for(const service of ['hospital','water'] as const){
+    const {e,until}=constant(50,service)
+    const start=e.createGame()
+    start[service]=50
+    const grace=until(5,start)
+    const rate=service==='hospital'?1.28:1.14, use=service==='hospital'?.9:.78
+    assert.ok(Math.abs(grace[service]-(50+5*(rate-use)))<1e-6)
+    const sustained=e.step(grace)
+    assert.ok(Math.abs(sustained[service]-grace[service]-(.5*rate-use))<1e-6)
+    assert.ok(sustained.trust<grace.trust)
+    const full=e.order(sustained,{type:'mode',zone:'unica',mode:'limited'})
+    assert.ok(e.metrics(full).margin>=0)
+    assert.ok(Math.abs(e.step(full)[service]-full[service]-(.5*rate-use))<1e-6)
+    assert.deepEqual(e.load(e.save(sustained)),sustained)
+  }
 })
 
 function passive(chapter:number,advanced:boolean) {

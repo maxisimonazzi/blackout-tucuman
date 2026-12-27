@@ -67,10 +67,11 @@ function shift(run:Run,strategy:Strategy) {
   const r=e.report(g),m=e.metrics(g)
   const task=mission(city,story,g,m)!
   const saved=e.load(e.save(g))
-  if(!saved||mission(city,story,saved,e.metrics(saved))?.status!==task.status||e.report(saved).score!==r.score)
+  const reloaded=saved&&mission(city,story,saved,e.metrics(saved))
+  if(!saved||reloaded?.status!==task.status||JSON.stringify(reloaded.secondary)!==JSON.stringify(task.secondary)||e.report(saved).score!==r.score)
     throw new Error('El cierre cambió al guardar '+story.id+' con semilla '+run.seed)
   return {score:r.score,stars:starsFor(g,task,r.score,m.offline),ok:task.status==='won',
-    note:task.detail, record:finishRecord(g,r.score,false,summerRecord(g,m,r,starsFor(g,task,r.score,m.offline))),offline:m.offline,
+    note:task.detail, record:finishRecord(g,r.score,false,summerRecord(g,m,r,starsFor(g,task,r.score,m.offline),task)),offline:m.offline,
     dark,minHospital:Math.round(minHospital),trips:g.stats.trips,marginAtToast:Math.floor(marginAtToast),
     deficit:g.stats.deficitMinutes,equity:r.parts.find(p=>p.label==='Equidad')!.points}
 }

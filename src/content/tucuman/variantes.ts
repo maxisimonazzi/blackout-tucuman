@@ -1,5 +1,6 @@
 import type { Event, Story } from '../../core/types'
 import { fault, radio } from './voces'
+import { localRequests } from './pedidos'
 
 export type Difficulty = 'tranquila' | 'normal' | 'brava'
 type Forecast = { at: number; text: string }
@@ -164,5 +165,6 @@ export function vary(story: Story, seed: number, difficulty: Difficulty): Foreca
   }
   story.events.sort((a, b) => a.at - b.at)
   showers(story, high, low, random(1, 100))
+  localRequests(story, random)
   return forecastFor(story, high, low)
 }

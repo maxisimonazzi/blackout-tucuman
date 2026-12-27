@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import {computed,ref,onMounted,nextTick,onUnmounted,watch} from 'vue'
 import {
-  ArrowLeft,ArrowRight,Activity,BookOpen,Check,ChevronRight,Clock3,Cloud,CloudLightning,CloudRain,
-  Smartphone,Network,Layers3,Info,List,Map as MapIcon,MapPin,Menu,Moon,Pause,Play,Radio,RotateCcw,SlidersHorizontal,Sun,TriangleAlert,Truck,Users,Volume2,VolumeX,X,Zap
+  ArrowLeft, ArrowRight, BookOpen, ChevronRight, Clock3, Cloud, CloudLightning, CloudRain, SkipForward,
+  Smartphone, Network, Layers3, Info, List, Map as MapIcon, MapPin, Menu, Moon, Pause, Play, Radio,
+  RotateCcw, SlidersHorizontal, Sun, TriangleAlert, Truck, Volume2, VolumeX, X, Zap, Siren, PartyPopper,
+  GraduationCap,
 } from 'lucide-vue-next'
 import MapView from './MapView.vue'
 import Operations from './Operations.vue'
@@ -13,7 +15,7 @@ import {formatTime,type Command} from './core'
 import {cityMaps} from './geo'
 import {episodes} from './content'
 
-import {numberOf,labels,type Playback} from './campaign'
+import {numberOf,labels,variantOf,type Playback} from './campaign'
 import Phone from './Phone.vue'
 import Grid from './Grid.vue'
 import Campaign from './Campaign.vue'
@@ -22,22 +24,21 @@ import Street from './street/Street.vue'
 import FamilyNote from './FamilyNote.vue'
 import {unreadFamily} from './family/engine'
 import {activeZones} from './core/crisis'
-import {Siren,PartyPopper} from 'lucide-vue-next'
 import './urban.css'
 import Training from './Training.vue'
 import Generation from './Generation.vue'
 import Finale from './Finale.vue'
-import { GraduationCap } from 'lucide-vue-next'
 import VeroCoach from './coach/VeroCoach.vue'
 import { useVero } from './coach/useVero'
 import Portrait from './phone/Portrait.vue'
+import RadioBanner from './rhythm/RadioBanner.vue'
 
 const props=defineProps<{playback:Playback}>()
 const emit=defineEmits<{launch:[p:Playback]}>()
 const run=props.playback.run
 const s=session(run)
 const {
- city,story,engine,game,metrics:m,stored,warning,sound,calm,intro,paused,speed,dialog,best,last,timeText,play,toHome,act,setSpeed,save
+ city,story,engine,game,metrics:m,stored,warning,sound,calm,intro,paused,speed,dialog,best,timeText,play,toHome,act,setSpeed,save
 }=s
 const district=cityMaps[city.id]??{region:city.name,places:[city.name]}
 const chapter=numberOf(run.chapter)
@@ -95,7 +96,6 @@ const enabled=sound.enabled
 const forecast=(cmd:Command)=>engine.preview(game.value,cmd)
 const modes=[{id:'grid',label:'Red eléctrica',icon:Zap},{id:'crew',label:'Cuadrillas',icon:Truck},{id:'places',label:'Lugares',icon:MapPin}] as const
 const weather={sun:Sun,cloud:Cloud,storm:CloudLightning,rain:CloudRain,clear:Moon}
-const icons={system:Activity,alert:TriangleAlert,neighbor:Users,radio:Radio,success:Check}
 const faulty=computed(()=>city.zones.filter(z=>game.value.zones[z.id].fault&&!m.value.zones[z.id].crew))
 const showDecision=computed(()=>!intro.value&&!!game.value.decision)
 const isDialog=computed(()=>!!dialog.value||showDecision.value)
@@ -104,6 +104,7 @@ const noted=ref<Dialog|null>(null)
 const hourLabel=computed(()=>m.value.day?'Día '+(m.value.day+1):story.date)
 const alarm=computed(()=>m.value.margin<0?'Déficit de '+decimal(-m.value.margin)+' MW · Protección en '+m.value.tripIn+' min':
  faulty.value.length?faulty.value.length+' '+(faulty.value.length===1?'avería pendiente':'averías pendientes')+' · '+m.value.freeCrews+' equipos libres':'')
+watch(s.blocked,conflict=>{if(conflict){noted.value=null;dialog.value=null}})
 function start(resume=false,confirmed=false){
  if(!loaded.value)return
  if(!resume&&!confirmed&&s.hasSave.value&&dialog.value!=='reset'){open('reset');return}
@@ -111,11 +112,15 @@ function start(resume=false,confirmed=false){
  vero.begin()
  map.value?.fit()
 }
+function retryVariant(){
+ if(!s.blocked.value)emit('launch',{run:variantOf(run),start:true,resume:false})
+}
+function reloadCurrent(){location.reload()}
 function home(){
  noted.value=null;selected.value='';layer.value='grid';explore.value=false;toHome()
 }
 function open(name:Dialog){
- if(showDecision.value)return
+ if(s.blocked.value||showDecision.value)return
  if(name==='crisis'&&dialog.value==='menu')urbanId.value=''
  if(name==='phone'||name==='family')sound.hush()
  noted.value=dialog.value==='report'&&name==='campaign'?'report':dialog.value==='menu'&&name!=='menu'?'menu':null
@@ -151,7 +156,7 @@ function toggleExplore(){
  layer.value=explore.value?'places':'grid'
 }
 function key(e:KeyboardEvent){
- if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
+ if(s.blocked.value||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
  const k=e.key.toLowerCase()
  if(isDialog.value)return
  if(k==='escape'&&coachCard.value){
@@ -173,7 +178,7 @@ function key(e:KeyboardEvent){
  }
  if(intro.value)return
  if(k===' '){
-   if(e.target instanceof HTMLButtonElement&&e.target.matches(':focus-visible')&&e.target.matches('.sector,.place,.mode-row,.list-row,[data-mission],[data-generation],[data-vero-help],[data-quick],.plain.back'))return
+   if(e.target instanceof HTMLButtonElement&&e.target.matches(':focus-visible')&&e.target.matches('.sector,.place,.mode-row,.list-row,[data-mission],[data-generation],[data-advance],[data-stop],.radio-banner,[data-vero-help],[data-quick],.plain.back'))return
    e.preventDefault();setSpeed()
  }
  if(['1','2','4'].includes(k))setSpeed(Number(k))
@@ -282,6 +287,9 @@ onUnmounted(()=>{window.clearTimeout(clearRecovery);window.removeEventListener('
     <div class="speed">
      <button data-vero-clock :class="{on:paused}" :aria-label="paused?'Reanudar':'Pausar'" title="Pausa · Espacio" @click="setSpeed()"><Play v-if="paused" :size="15" fill="currentColor"/><Pause v-else :size="15" fill="currentColor"/></button>
      <button v-for="v in [1,2,4]" :key="v" :aria-label="'Velocidad ' + v" :class="{on:!paused&&speed===v}" @click="setSpeed(v)">{{v}}×</button>
+     <button class="skip-ahead" data-advance :disabled="!!vero.stage.value" title="Avanzar hasta el próximo incidente y pausar" aria-label="Avanzar al próximo incidente" @click="s.rhythm.advance">
+       <SkipForward :size="16" fill="currentColor"/><span>Próximo aviso</span>
+     </button>
     </div>
    </div>
    <button class="conditions" :title="currentForecast||temps[m.weather]" aria-label="Pronóstico y teléfono" @click="open('phone')">
@@ -325,12 +333,16 @@ onUnmounted(()=>{window.clearTimeout(clearRecovery);window.removeEventListener('
    <button class="icon" aria-label="Historial de radio" @click="open('log')"><Radio :size="17"/></button>
    <button v-if="layer==='places'" class="icon" aria-label="Índice de lugares" @click="open('atlas')"><MapPin :size="17"/></button>
  </div>
- <button v-if="last" :key="last.id" class="radio-banner glass" :class="last.kind" aria-label="Abrir registro de radio" @click="open('log')">
-   <span class="broadcast"><component :is="icons[last.kind]" :size="21"/></span>
-   <span class="speech"><span><b>{{last.from}}</b><time>{{formatTime(story,last.minute)}}</time></span><span>{{last.text}}</span></span><ChevronRight :size="17"/>
- </button>
+ <RadioBanner :rhythm="s.rhythm" :story="story" @open="open('log')"/>
  </template>
- <div v-if="warning" class="warning glass" role="alert"><Info :size="19"/>{{warning}}<button aria-label="Cerrar aviso" class="plain" @click="warning=''"><X :size="16"/></button></div>
+ <div v-if="s.blocked.value" class="conflict-cover" role="alertdialog" aria-modal="true" aria-labelledby="other-tab">
+  <section class="glass">
+   <h2 id="other-tab">El guardado cambió en otra pestaña</h2>
+   <p>Pausamos esta copia para que no sobrescriba el avance más reciente. Cerrá esta pestaña o volvé a la portada para cargar la guardia actual.</p>
+   <button class="gold" @click="reloadCurrent">Volver a cargar</button>
+  </section>
+ </div>
+ <div v-else-if="warning" class="warning glass" role="alert"><Info :size="19"/>{{warning}}<button aria-label="Cerrar aviso" class="plain" @click="warning=''"><X :size="16"/></button></div>
  <Campaign v-if="dialog==='campaign'" :s="s" :initial="menuChapter" @launch="emit('launch',$event)" @close="back" @finale="replayFinale"/>
  <Training v-else-if="dialog==='training'" :calm="calm" @close="back"/>
  <Generation v-else-if="dialog==='generation'" :s="s" @close="back"/>
@@ -339,7 +351,7 @@ onUnmounted(()=>{window.clearTimeout(clearRecovery);window.removeEventListener('
  <Urban v-else-if="dialog==='crisis'" :s="s" :initial="urbanId" @close="back" @select="select" @street="openStreet"/>
  <Street v-else-if="dialog==='street'" :s="s" :zone="streetId" @close="back" @select="select"/>
  <Grid v-else-if="dialog==='grid'" :s="s" :voice="sound.speak" :vero-enabled="vero.automatic.value" @close="back" @select="select"/>
- <Dialogs v-else :vero-enabled="vero.automatic.value" @tour="tour" @toggle-vero="vero.toggle" :s="s" @campaign="showCampaign" :landmarks="map?.atlas?.geo.landmarks||[]" @close="back" @show="open" @select="select" @place="showPlace" @home="home" @reset="start(false)" @finale="replayFinale"/>
+ <Dialogs v-else :vero-enabled="vero.automatic.value" @tour="tour" @toggle-vero="vero.toggle" :s="s" @campaign="showCampaign" :landmarks="map?.atlas?.geo.landmarks||[]" @close="back" @show="open" @select="select" @place="showPlace" @home="home" @reset="start(false)" @variant="retryVariant" @finale="replayFinale"/>
  <VeroCoach v-if="coachCard" v-bind="coachCard" :calm="calm" :speaking="sound.speaking.value"
    :can-speak="!!vero.line.value&&enabled&&sound.voiceEnabled.value&&sound.voiceLevel.value>0"
    @repeat="vero.repeat" @dismiss="vero.dismiss" @point="vero.point" @action="vero.action"/>

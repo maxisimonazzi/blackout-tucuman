@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import {computed,ref,onMounted,watch} from 'vue'
-import {ArrowRight,BookOpenCheck,Check,Clock3,Dices,Flame,Network,Play,RotateCcw,X,Zap} from 'lucide-vue-next'
+import {
+  ArrowRight, BookOpenCheck, Check, Clock3, Dices, Flame, Network, Play, RotateCcw, X, Zap, Flag,
+  Sunrise, Star,
+} from 'lucide-vue-next'
 import {episodes,type Difficulty} from './content'
 import {formatTime} from './core'
-import {labels,numberOf,legacy,effectText,newRun,readSaved,randomSeed,scenario,type Playback,type Run} from './campaign'
+import {bestKey,bestStars,labels,numberOf,legacy,effectText,newRun,readSaved,randomSeed,scenario,type Playback,type Run} from './campaign'
 import type {session} from './session'
 import Postcard from './Postcard.vue'
 import {notebook} from './content/tucuman/cuaderno'
 import {goals} from './missions'
-import {bestStars} from './campaign'
+import {storageRead} from './ui'
 import Stars from './Stars.vue'
-import {Flag,Sunrise,Star} from 'lucide-vue-next'
 
 const props=defineProps<{s:ReturnType<typeof session>;initial:number}>()
 const emit=defineEmits<{close:[];launch:[p:Playback];finale:[]}>()
@@ -18,12 +20,19 @@ const root=ref<HTMLDialogElement>()
 const chapter=ref(props.initial)
 const slots=episodes.map((_,i)=>readSaved(i))
 const played=episodes.map(ep=>props.s.history.value.find(r=>r.episode===ep.story.id))
-const marks=episodes.map((_,i)=>i===props.s.chapter?props.s.highest.value:bestStars(i))
+const album=episodes.map((_,i)=>bestStars(i)).reduce((sum,n)=>sum+n,0)
 const book=notebook(played)
 const initial=props.s.run
 const drafts=episodes.map((_,i)=>slots[i]?.run??(i===initial.chapter&&!initial.classic?initial:newRun(i,initial.difficulty,initial.advanced)))
 const diff=ref<Difficulty>(drafts[chapter.value].difficulty)
 const advanced=ref(drafts[chapter.value].advanced)
+const division=computed(()=>({difficulty:diff.value,advanced:advanced.value}))
+const marks=computed(()=>episodes.map((_,i)=>bestStars(i,division.value)))
+const total=computed(()=>marks.value.reduce((sum,n)=>sum+n,0))
+const scores=computed(()=>episodes.map((_,chapter)=>{
+ const score=storageRead(bestKey({...division.value,chapter,seed:1}))
+ return score===null?null:Number(score)
+}))
 const seed=ref<number|string>(drafts[chapter.value].seed)
 const keepHistory=ref(true)
 const ask=ref(false)
@@ -80,7 +89,7 @@ onMounted(()=>root.value?.showModal())
        <button v-for="(item,i) in episodes" :key="item.story.id" :aria-pressed="chapter===i" :aria-label="numberOf(i)+' · '+item.story.title" @click="choose(i)">
         <span class="ep-number">{{ numberOf(i) }}</span>
         <span class="ep-copy"><b>{{item.story.title}}</b>
-         <small>{{item.story.date}} · {{slots[i]?'En curso':played[i]?played[i]!.score+' puntos':formatTime(item.story,0)+' h'}}</small>
+         <small>{{item.story.date}} · {{slots[i]?'En curso':scores[i]!==null?'Récord '+scores[i]+'/100':played[i]?'Finalizada':formatTime(item.story,0)+' h'}}</small>
          <Stars :value="marks[i]" :size="12"/>
         </span>
         <span v-if="played[i]" class="cp-tick"><Check :size="15"/></span>
@@ -101,7 +110,12 @@ onMounted(()=>root.value?.showModal())
        <div v-if="goals[story.id]" class="season-task">
          <Flag :size="16"/>
          <div><strong>{{goals[story.id].title}}</strong><p>{{goals[story.id].goal}}</p></div>
-         <span title="Tus mejores estrellas por guardia"><b><Star :size="12" fill="currentColor"/> {{marks.reduce((sum,n)=>sum+n,0)}} / {{marks.length*3}}</b> mejor marca</span>
+         <span data-division :title="'Estrellas en '+labels[diff]+' · '+(advanced?'Avanzado':'Simple')"><b><Star :size="12" fill="currentColor"/> {{total}} / {{marks.length*3}}</b>{{labels[diff]}} · {{advanced?'Avanzado':'Simple'}}</span>
+       </div>
+       <div class="cp-album" data-album>
+         <span><Star :size="13"/> En esta guardia · {{ marks[chapter] }}/3</span>
+         <span>Histórico · {{ album }}/{{ marks.length*3 }} entre todas las categorías</span>
+         <small v-if="album>total">El histórico reúne las mejores marcas de cada guardia e incluye las estrellas anteriores a la v4.4.</small>
        </div>
        <div v-if="played[chapter-1]" class="cp-handoff">
          <label><input type="checkbox" v-model="keepHistory"/> Heredar el turno anterior{{slot?' al empezar de cero':''}}</label>

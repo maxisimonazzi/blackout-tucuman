@@ -85,6 +85,8 @@ export interface Story {
   /** [minuto transcurrido, °C] con interpolación. */
   temperature: Point[]
   weather: [number, Weather][]
+  /** Capacidad temporal de una rama en Avanzado. Intervalo [inicio, fin). */
+  stationLimit?: { bus: Bus; from: number; until: number; fraction: number; cause: string }
   events: Event[]
   endings: { excellent: string; good: string; poor: string; bad: string }
 }

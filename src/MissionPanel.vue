@@ -17,6 +17,18 @@ defineProps<{goal:Mission;chapter:number;stars?:number;record:number}>()
    <strong>{{goal.title}}</strong>
    <p v-if="stars===undefined">{{goal.goal}}</p>
    <p class="result">{{goal.detail}}</p>
+   <section v-if="goal.secondary" class="assignment" :class="goal.secondary.status" data-assignment aria-labelledby="extra-title">
+     <header><Flag :size="14"/>{{goal.secondary.recovery?'Recuperación':'Encargo vecinal'}}<span>{{goal.secondary.phase}}</span></header>
+     <h3 id="extra-title">{{goal.secondary.title}}</h3>
+     <p>{{goal.secondary.goal}}</p>
+     <progress aria-label="Minutos cumplidos" :value="goal.secondary.progress" :max="goal.secondary.target"/>
+     <p class="detail">{{goal.secondary.detail}}</p>
+     <p v-if="goal.secondary.status==='open'">{{goal.secondary.tip}}</p>
+     <small v-if="goal.secondary.status!=='lost' && !goal.recovery">
+       {{goal.secondary.status==='won'?'Ganaste +4 de confianza para el próximo relevo.':'Premio de +4 de confianza en el próximo relevo.'}}
+     </small>
+     <small>Este encargo es opcional. Las estrellas dependen de la misión principal.</small>
+   </section>
    <template v-if="stars===undefined">
      <div v-if="goal.recovery" class="restoration" aria-label="Cupo regional y suministro de servicios">
        <span><RadioTower :size="15"/>Cupo regional<b>{{goal.recovery.regional}} MW</b></span>
@@ -31,6 +43,16 @@ defineProps<{goal:Mission;chapter:number;stars?:number;record:number}>()
   </div>
 </template>
 <style scoped>
+.assignment{padding:12px 14px;margin:12px 0;border:1px solid #71cae461;border-radius:10px;background:#081e2e;--accent:#78d8f3}
+.assignment.won{--accent:var(--green)}
+.assignment.lost{--accent:#ffb39c}
+.assignment header,.assignment .detail{color:var(--accent)}
+.assignment header{display:flex;gap:5px;flex-wrap:wrap;align-items:center;font:600 11px/1.4 var(--mono);text-transform:uppercase}
+.assignment header span{margin-left:auto}
+.assignment h3{font:700 20px/1.15 var(--display);margin:6px 0}
+.assignment p,.assignment small{display:block;margin:4px 0 0;font:500 13px/1.45 Inter,sans-serif}
+.assignment small{color:#bdd5df;font-size:12px}
+.assignment progress{display:block;width:100%;height:7px;margin:9px 0;accent-color:var(--accent)}
 .goal-panel{--glow:#ffce4d}
 .goal-status,.reason,.award{display:flex;align-items:center;gap:7px}
 .goal-status{color:var(--glow);text-transform:uppercase;letter-spacing:.06em;font:600 11px/1.3 var(--mono)}

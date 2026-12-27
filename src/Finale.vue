@@ -74,7 +74,7 @@ onBeforeUnmount(() => dialog.value?.close())
             <h3>{{ending.title}}</h3>
             <p>{{ending.scene}}</p>
             <div class="verdict">
-              <strong v-if="ending.stars!==undefined"><Star :size="17" fill="currentColor"/> {{ending.stars}} / 18</strong>
+              <strong v-if="ending.stars!==undefined" title="Suma de los últimos seis informes, con sus dificultades originales"><Star :size="17" fill="currentColor"/> {{ending.stars}} / 18</strong>
               <strong v-else><Check :size="17"/> 6 / 6</strong>
               <span>{{ending.fact}}</span>
             </div>

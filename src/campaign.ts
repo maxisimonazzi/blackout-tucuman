@@ -1,8 +1,10 @@
-import {createEngine, type ClaimSpec, type Game, type Story, type City} from './core'
+import {createEngine, type Game, type Story, type City} from './core'
 import {episodes,prepareEpisode,type Difficulty} from './content'
 import {storageRead,storageWrite} from './ui'
 import {tucumanTeams} from './core/tucumanTeams'
 import {scripts as familyStories} from './family/scripts'
+import {claimFor,handover,neighbors} from './content/tucuman/relevo'
+import {familyMemory} from './content/tucuman/familia'
 
 export interface HandOff {
   episode:string
@@ -14,6 +16,7 @@ export interface HandOff {
   summary?: SummerRecord
 }
 export interface SummerRecord {
+  extra?:boolean
   stars:number
   offline:number
   homeOutage:number
@@ -37,6 +40,7 @@ export interface Saved {
   run:Run
   raw:string
   readId:number
+  radioRead?:number
 }
 export type Playback = {run:Run; resume:boolean; start:boolean}
 export const labels:Record<Difficulty,string>={tranquila:'Tranquila',normal:'Normal',brava:'Brava'}
@@ -49,17 +53,19 @@ export const bestKey=(r:Run)=>'best.'+slot(r.chapter)+(r.classic?'':'.'+r.diffic
 const parse=(str:string|null)=>{try{return str?JSON.parse(str):null}catch{return null}}
 export const randomSeed=()=>Math.floor(Math.random()*900000)+100000
 export const recordKey=(i:number)=>'report.'+slot(i)
-export const starsKey=(i:number)=>'stars.'+slot(i)
-export function bestStars(i:number){
-  const value=Number(storageRead(starsKey(i)))
+type Division=Pick<Run,'difficulty'|'advanced'>
+// Las marcas antiguas no registraban la categoría. Conservamos su álbum aparte.
+export const starsKey=(i:number,division?:Division)=>'stars.'+slot(i)+(division?'.'+division.difficulty+(division.advanced?'.grid':'.basic'):'')
+export function bestStars(i:number,division?:Division){
+  const value=Number(storageRead(starsKey(i,division)))
   return Number.isInteger(value)&&value>=0&&value<=3 ? value : 0
 }
 function validSummary(s:SummerRecord){
-  return !!s&&typeof s.worstZone==='string'&&Number.isInteger(s.stars)&&s.stars>=0&&s.stars<=3
+  return !!s&&(s.extra===undefined||typeof s.extra==='boolean')&&typeof s.worstZone==='string'&&Number.isInteger(s.stars)&&s.stars>=0&&s.stars<=3
     &&[s.offline,s.homeOutage,s.yerbaOutage,s.hospitalMinutes,s.trips,s.waterMinutes,s.trust].every(n=>Number.isFinite(n)&&n>=0)
     &&s.trust<=100&&(s.familyTrust===undefined||Number.isFinite(s.familyTrust)&&s.familyTrust>=0&&s.familyTrust<=100)
 }
-function validHandoff(item:HandOff|null,chapter:number):item is HandOff{
+export function validHandoff(item:HandOff|null,chapter:number):item is HandOff{
   return !!item&&!!episodes[chapter]&&item.episode===storyId(chapter)&&Number.isInteger(item.score)&&item.score>=0&&item.score<=100
     &&(item.summary===undefined||validSummary(item.summary))
     &&(item.pledge===undefined||item.pledge==='kept'||item.pledge==='missed')
@@ -76,6 +82,10 @@ export function newRun(chapter:number,difficulty:Difficulty='normal',advanced=fa
   const handoff=completed(chapter-1)
   return {chapter,difficulty,advanced,seed,...(handoff?{handoff}:{})}
 }
+export function variantOf(run:Run):Run{
+ const seed=randomSeed()
+ return {...run,seed:seed!==run.seed?seed:seed===999999?100000:seed+1}
+}
 export function validRun(r:Run,chapter:number){
  return !!r&&r.chapter===chapter&&Number.isInteger(chapter)&&!!episodes[chapter]&&Number.isInteger(r.seed)&&r.seed>=1&&r.seed<=999999
   &&typeof r.difficulty==='string'&&Object.hasOwn(labels,r.difficulty)&&typeof r.advanced==='boolean'
@@ -84,7 +94,8 @@ export function validRun(r:Run,chapter:number){
 }
 export function readSaved(chapter:number):Saved|undefined{
  const saved=parse(storageRead(key(chapter)))
- if(saved&&validRun(saved.run,chapter)&&typeof saved.raw==='string'&&Number.isSafeInteger(saved.readId)&&saved.readId>=0)return saved
+ if(saved&&validRun(saved.run,chapter)&&typeof saved.raw==='string'&&Number.isSafeInteger(saved.readId)&&saved.readId>=0
+   &&(saved.radioRead===undefined||Number.isSafeInteger(saved.radioRead)&&saved.radioRead>=0))return saved
  // La edición de una guardia usaba directamente el JSON del motor.
  const raw=chapter===0&&storageRead(slot(0))
  if(raw)return {run:{chapter:0,difficulty:'normal',advanced:false,seed:1,classic:true},raw,readId:0}
@@ -97,39 +108,27 @@ export function initialRun():Run{
  const q=new URLSearchParams(location.search)
  const explicit=episodes.findIndex(p=>p.story.id===q.get('episodio'))
  const last=parse(storageRead('recent'))
- const chapter=explicit>=0?explicit:last&&validRun(last,last.chapter)?last.chapter:0
+ const recent=last&&validRun(last,last.chapter)?last:undefined
+ let chapter:number=explicit>=0?explicit:recent?.chapter??0
  const saved=readSaved(chapter)
  if(saved)return saved.run
+ if(explicit<0&&recent&&completed(chapter)){
+   const next=chapter+1
+   const pending=episodes.findIndex((_,i)=>!!readSaved(i)||!completed(i))
+   chapter=episodes[next]?next:pending>=0?pending:chapter
+   const nextSave=readSaved(chapter)
+   if(nextSave)return nextSave.run
+ }
  const prefs=parse(storageRead('campaign.settings'))
- return newRun(chapter,prefs&&Object.hasOwn(labels,prefs.difficulty)?prefs.difficulty:'normal',prefs?.advanced===true)
+ return newRun(chapter,prefs&&Object.hasOwn(labels,prefs.difficulty)?prefs.difficulty:recent?.difficulty??'normal',prefs?prefs.advanced===true:recent?.advanced??false)
 }
 
-interface LegacyEffect {text:string;trust?:number;water?:number;hospital?:number;trip?:number}
-const after:Record<string,(c:Record<string,string>)=>LegacyEffect>={
- 'guardia-diciembre':c=>c.madrugada==='clubes'?
-  {text:'Los clubes volvieron a prestar los salones para la cena. Las familias ya conocen a los delegados.',trust:8}:
-  {text:'El camión de anoche dejó dos cisternas en reserva. Arrancás con los tanques casi llenos.',water:14},
- navidad:c=>c.plaza==='salones'?
-  {text:'Los clubes prestaron sus radios a los refugios. Las cuadrillas ya tienen ubicados los accesos.',trip:-3}:
-  {text:'Los generadores que reservaste en Navidad llegaron a la guardia. Lili te manda las gracias.',hospital:5,trust:3},
- cerro:c=>c.refugio==='escuela'?
-  {text:'Desde la escuela del pie del cerro organizaron un puesto de encuentro para la salida del clásico.',trust:9}:
-  {text:'El combustible que guardaste para Lili permite prestar un móvil al operativo del partido.',trip:-3},
- clasico:c=>c.salida==='colectivos'?
-  {text:'Los choferes que ayudaron a desconcentrar la cancha les marcaron los desvíos a los equipos de guardia.',trip:-4}:
-  {text:'Los puestos de hidratación dejaron agua en los centros vecinales. El Oeste arranca con más reserva.',water:13,trust:2},
- madrugada:c=>c.silencio==='corregir'?
-  {text:'Por reconocer los reclamos pendientes, los vecinos confían en tu parte. Beto tiene una lista de las cuadras que faltan.',trust:12}:
-  {text:'Los móviles que reservaste están listos para salir. Todavía hay vecinos esperando la rectificación.',trip:-4,trust:-3},
-}
+export {claimFor}
+
 export function legacy(r:Run){
- const h=r.handoff
- if(!h)return
- const base=after[h.episode]?.(h.choices)
- if(!base)return
- const social=h.classic?0:h.helped?4:-3
- return {...base,trust:(base.trust??0)+social,social}
+ if(r.handoff&&episodes[r.chapter]?.city.id==='tucuman')return handover(r.handoff)
 }
+
 export function effectText(run:Run){
  const effect=legacy(run)
  if(!effect)return ''
@@ -137,21 +136,6 @@ export function effectText(run:Run){
  .filter(([n])=>n).map(([n,label])=>(Number(n)>0?'+':'')+n+' '+label).join(' · ')
 }
 
-const complaints:Record<string,[number,string,string,string]>={
- 'guardia-diciembre':[755,'sur','Beto · Sur','Me dicen que ya volvió. ¿Dónde, chango? Cruzando la calle está prendido hasta el arbolito. De este lado seguimos con la linterna.'],
- navidad:[360,'centro','Marta · Centro','Feliz Navidad, che. Desde la puerta de la galería veo los balcones prendidos. En los negocios de esta cuadra no arranca ni una heladera.'],
- cerro:[342,'marcos','Rocío · Marcos Paz','¿Me escuchás? En la plaza ya están prendidas las farolas, pero acá cerca de Anzorena seguimos sin luz. ¿Nos tenés anotados?'],
- clasico:[296,'norte','Nico · Norte','Salió la gente del Monumental. Se ven las luces desde acá, pero en nuestra cuadra ni se distingue el número de las casas.'],
- madrugada:[205,'oeste','Lili · Enfermería','Me pasaron otra dirección por la Mate de Luna. La vereda de la parada sigue apagada. Recién dijeron por radio que estaba todo bien.'],
- blackout:[475,'sur','Beto · Sur','¿Te acordás de la cuadra del arbolito? Acabo de cruzar a pedir señal. Acá dicen que volvió en todo el Sur. En casa, nada.'],
-}
-export function claimFor(id:string,seed:number):ClaimSpec|undefined{
- const item=complaints[id]
- if(!item)return
- const [at,zone,from,text]=item
- const n=(seed*3253+at*11)%997
- return {at,zone,from,text,real:n<710,repair:17+n%19}
-}
 export function scenario(run:Run){
  const pack=run.classic?{...episodes[run.chapter],forecast:[]}:prepareEpisode(run.chapter,run.seed,run.difficulty)
  const effect=legacy(run)
@@ -162,11 +146,10 @@ export function scenario(run:Run){
    story={...story,events:[...story.events,
      {at:0,type:'message',kind:'system',from:'Libro de guardia',text:effect.text+' '+effectText(run)+'.'},
      {at:Math.min(7,story.duration-1),type:'message',kind:'neighbor',from:'Red de vecinos',
-      text:run.handoff?.classic?'Ya tenemos anotado el número de la guardia. Cualquier cosa les avisamos.':
-        run.handoff?.helped?'La vez pasada mandaron a revisar hasta la última cuadra. Gracias por escucharnos.':'La cuadra del turno anterior quedó en la lista. Esta vez avisen antes de dar todo por resuelto.'}]}
+      text:neighbors(run.handoff!)}]}
  }
- const claim=run.classic?undefined:claimFor(story.id,run.seed)
  const local=city.id==='tucuman'&&!run.classic
+ const claim=local?claimFor(story.id,run.seed):undefined
  const engine=createEngine(city,story,{
    advanced:run.advanced,claim,blackout:story.id==='blackout',
    sources:local,urban:local,family:local&&Object.hasOwn(familyStories,story.id),
@@ -178,6 +161,9 @@ export function scenario(run:Run){
      g.water=clamp(g.water+(effect.water??0))
      g.hospital=clamp(g.hospital+(effect.hospital??0))
      g.trust=clamp(g.trust+effect.trust)
+     const previous=run.handoff
+     const text=previous&&familyMemory(previous.episode,previous.summary?.familyTrust)
+     if(g.family&&text)g.family.entries.push({at:0,received:0,from:'mama',text})
    }
    return g
  }

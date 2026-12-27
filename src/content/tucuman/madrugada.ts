@@ -5,6 +5,7 @@ export const madrugada: Story = {
   id: 'madrugada', title: 'La madrugada', date: '30 de enero',
   intro: 'Los partes se contradicen. Volvió el suministro en varias calles, pero el agua no sube. Cuidá a los equipos que siguen de pie y verificá los reclamos antes de las 06:00.',
   start: 0, duration: 360,
+  stationLimit: { bus: 'B', from: 10, until: 86, fraction: .52, cause: 'Se inundó una sala de Bruma.' },
   supply: [[0, 475], [35, 283], [92, 355], [152, 249], [225, 282], [278, 340], [314, 455]],
   temperature: [[0, 31], [90, 30], [195, 27], [285, 26], [360, 25]],
   weather: [[0, 'rain'], [67, 'cloud'], [135, 'rain'], [220, 'cloud'], [301, 'clear']],

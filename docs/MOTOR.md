@@ -44,7 +44,7 @@ La campaña de Tucumán activa `sources`. Los planes `peak` y `steady` se solici
 
 Los mensajes registran disparos y cambios de disponibilidad del hospital en `incident`. Para recuperar partidas v3.1 se identifican los partes antiguos y, cuando se puede demostrar, el minuto en que volvió el respaldo. Se conservan la secuencia y los identificadores. Un guardado previo sin `sources` y sin pedidos recibe el cupo intacto.
 
-La clave de estrellas de cada episodio conserva la mejor marca. El campo opcional `summary` del informe contiene los datos de la última partida para el [epílogo](FINAL.md). Las partidas de la primera edición en modo clásico mantienen sus reglas. La [práctica](PRACTICA.md) usa una instancia independiente del motor. El [balance](BALANCE.md) detalla la reproducción automática de las seis fechas.
+Cada episodio conserva sus mejores estrellas por dificultad y modo y un máximo histórico conjunto. El campo opcional `summary.extra` registra si se completó el encargo. El campo opcional `summary` del informe contiene los datos de la última partida para el [epílogo](FINAL.md). Las partidas de la primera edición en modo clásico mantienen sus reglas. La [práctica](PRACTICA.md) usa una instancia independiente del motor. El [balance](BALANCE.md) detalla la reproducción automática de las seis fechas.
 
 ### Opciones de la tercera edición
 
@@ -55,7 +55,7 @@ La clave de estrellas de cada episodio conserva la mejor marca. El campo opciona
 
 Los guardados de campaña anteriores sin estos módulos reciben los perfiles, los indicadores urbanos en cero y una apertura de familia en el minuto que se recupera. Las órdenes aceptadas conservan su horario. Un archivo original de la primera edición, sin envoltorio de campaña, usa el modo clásico. La versión del producto y la versión interna del formato de partida se mantienen por separado.
 
-La aplicación mantiene un guardado por fecha con `run`, `raw` y `readId`. El primero conserva los efectos recibidos al entrar, el segundo guarda el estado del motor y el último indica hasta qué mensaje se abrió el teléfono. El puntaje máximo se separa por dificultad y modo. La primera guardia admite la partida original y usa su guion sin variaciones para terminarla. El registro de cierre se guarda por separado y al repetir se actualiza. La campaña conserva el último cierre de cada fecha para el promedio.
+La aplicación mantiene un guardado por fecha con `run`, `raw` y `readId`. El primero conserva los efectos recibidos al entrar, el segundo guarda el estado del motor y el último indica hasta qué mensaje se abrió el teléfono. El contador opcional `radioRead` distingue las alertas revisadas de los mensajes leídos en el teléfono. Al guardar se añade un identificador de pestaña. El puntaje máximo se separa por dificultad y modo. Consultá las [copias y sus validaciones](GUARDADOS.md). La primera guardia admite la partida original y usa su guion sin variaciones para terminarla. El registro de cierre se guarda por separado y al repetir se actualiza. La campaña conserva el último cierre de cada fecha para el promedio.
 
 ## Uso mínimo
 
@@ -105,7 +105,7 @@ Se conserva el historial en orden ascendente. Los mensajes tienen identificador 
 
 1. Leer la temperatura interpolada, el aporte regional vigente, el horario local y el último estado del clima.
 2. Calcular la demanda de cada sector. La curva diaria se interpola en minutos locales. La temperatura se interpola en minutos transcurridos desde el inicio.
-3. Integrar durante el minuto la demanda atendida, los tiempos perdidos, el gasto de reservas y la confianza. Descontar la parte del pico de arranque que ya se disipó.
+3. Integrar durante el minuto la demanda atendida, los tiempos perdidos, el gasto de reservas y la confianza. Una vez consumidos los cinco minutos de tolerancia, si el margen es negativo se multiplica la fracción alimentada de los servicios y la cobertura usada para la confianza por el cociente entre aporte y carga. Descontar la parte del pico de arranque que ya se disipó.
 4. Acumular minutos de sobrecarga o disiparlos con margen suficiente. Si se alcanza el umbral, aplicar una protección.
 5. Registrar llegadas y reparaciones, liberar equipos, retirar efectos vencidos y emitir avisos.
 6. Ejecutar los eventos del minuto recién alcanzado, en el orden del archivo. Una decisión detiene los siguientes pasos hasta que se responda. Comprobar el fin del episodio.
@@ -141,10 +141,10 @@ Los minutos equivalentes sin servicio suman 1 durante un corte y 0,5 en modo lim
 | Puntos máximos | Medición |
 | ---: | --- |
 | 30 | Servicios esenciales. Se penaliza la reserva sanitaria baja y con más severidad el tiempo agotada. |
-| 25 | Continuidad. La penalización llega al máximo si el usuario promedio acumula el 44 % del turno sin suministro. |
-| 15 | Equidad. Importa cuánto excede el peor sector el promedio metropolitano. |
+| 25 | Continuidad. La penalización llega al máximo si la suma del corte promedio y la exposición al déficit alcanza el 44 % del turno. |
+| 15 | Equidad. Importa cuánto excede el peor sector el promedio metropolitano y hay un techo proporcional al servicio sostenido. |
 | 10 | Agua. Se penalizan las reservas bajas y el agotamiento. |
-| 10 | Red. Cada protección resta un 16 % de esta dimensión y cada trabajo pendiente un 20 %. |
+| 10 | Red. Cada protección resta un 16 % de esta dimensión y cada trabajo pendiente un 20 %. Se suma el riesgo por tiempo y magnitud del déficit tras la tolerancia. |
 | 10 | Confianza. Equivale al porcentaje de confianza final aplicado a diez puntos. |
 
 El mejor título requiere un puntaje de al menos 85 y todos los usuarios con suministro al cierre. El siguiente exige 65 puntos y menos del 20 % sin servicio. A partir de 45 hay un tercer titular, y el resto recibe el cuarto. La partida llega al informe aunque todos los sectores se hayan quedado a oscuras.

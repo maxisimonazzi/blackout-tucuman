@@ -5,6 +5,17 @@ import {HYDRO,type Game} from './core'
 import type {Mission} from './missions'
 const props=defineProps<{game:Game;goal:Mission}>()
 defineEmits<{mission:[];generation:[]}>()
+const extra=computed(()=>props.goal.secondary)
+const status=computed(()=>extra.value?.status==='open'?'open':props.goal.status)
+const lead=computed(()=>{
+  if(extra.value?.status==='open')return extra.value.recovery?'Recuperá':props.goal.status==='open'?'Misión +1':'Encargo'
+  return props.goal.status==='open'?'Misión':props.goal.status==='won'?'Cumplida':'No cumplida'
+})
+const subtitle=computed(()=>{
+  const task=extra.value
+  if(!task)return props.goal.phase||props.goal.title
+  return task.status==='open'?task.phase:task.status==='won'?'Encargo listo':'Encargo vencido'
+})
 const hydro=computed(()=>{
  const h=props.game.sources?.hydro
  if(!h)return props.goal.recovery?.regional===0?'Sin enlace':'Reserva 5 MWh'
@@ -14,9 +25,9 @@ const hydro=computed(()=>{
 </script>
 <template>
  <div class="dispatch-strip">
-   <button data-mission aria-label="Misión de guardia" title="Misión de guardia (G)" :class="goal.status" @click="$emit('mission')">
-     <component :is="goal.status==='won'?CheckCircle2:goal.status==='lost'?AlertCircle:Flag" :size="16"/>
-     <span><b>{{goal.status==='open'?'Misión':goal.status==='won'?'Cumplida':'No cumplida'}}</b><small>{{goal.phase||goal.title}}</small></span><ChevronRight :size="13"/>
+   <button data-mission :aria-label="extra?'Misión de guardia · '+extra.title+' · '+subtitle:'Misión de guardia'" :title="extra?.goal||'Misión de guardia (G)'" :class="status" @click="$emit('mission')">
+     <component :is="status==='won'?CheckCircle2:status==='lost'?AlertCircle:Flag" :size="16"/>
+     <span><b>{{lead}}</b><small>{{subtitle}}</small></span><ChevronRight :size="13"/>
    </button>
    <button data-generation aria-label="Origen de la energía" title="Origen de la energía (E)" @click="$emit('generation')">
      <Waves :size="17"/><span><b>Energía</b><small>{{hydro}}</small></span><ChevronRight :size="13"/>

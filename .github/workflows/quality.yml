@@ -1,0 +1,25 @@
+name: BLACKOUT
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run verify
+      - run: npm run balance -- 42 777 1123 17 16 91 2000 4 2026 482
+      - run: npm run balance -- fair 42 777 1123 17 16 91 2000 4 2026 482
+      - run: npm run balance:vero

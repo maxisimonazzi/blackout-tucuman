@@ -1,4 +1,4 @@
-import type { City, Game, Metrics, Mode, Point, Report, Sector, Story, ZoneMetrics, ZoneState } from './types'
+import type { Choice, City, Game, Metrics, Mode, Point, Report, Sector, Story, ZoneMetrics, ZoneState } from './types'
 import { generation } from './grid'
 import { current, hydroPower } from './sources'
 import { claimSummary } from './claim'
@@ -11,6 +11,22 @@ export const RATE: Record<Mode, number> = { full: 1, limited: 0.5, off: 0 }
 const PEAK = 0.25
 export const DECAY = PEAK / 15
 export const clamp = (n: number) => Math.max(0, Math.min(n, 100))
+
+/** La misma saturación antes y después de responder. No se anticipan averías. */
+export function reservesAfter(g: Pick<Game,'water'|'hospital'>, option: Choice) {
+  return { water: clamp(g.water + (option.water ?? 0)), hospital: clamp(g.hospital + (option.hospital ?? 0)) }
+}
+
+export function reserveForecast(g: Pick<Game,'water'|'hospital'>, option: Choice, criticalOnly = false) {
+  const next = reservesAfter(g, option)
+  const affected = (['water','hospital'] as const).filter(s=>option[s])
+  const critical = affected.some(s=>next[s]<=30)
+  if (!affected.length || criticalOnly && !critical) return ''
+  const percent = (n:number) => n > 0 && n < .5 ? '<1' : n > 30 && n < 30.5 ? '>30' : String(Math.round(n))
+  const details = affected.map(s=>(s==='water'?'Agua ':'Hospital ')+percent(next[s])+' %')
+  if (critical) details.push(affected.some(s=>!next[s])?'Reserva agotada':'Reserva crítica')
+  return details.join(' · ')
+}
 
 export function formatTime(story: Story, minute: number): string {
   const t = Math.floor(story.start + minute)

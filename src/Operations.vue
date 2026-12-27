@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import {computed,ref,watch} from 'vue'
-import { RadioTower, Smartphone, Network, Activity, ArrowLeft, ChevronRight, CircleGauge, Droplets, Hospital, MapPin, PowerOff, ShieldCheck, Smile, Users, Wrench, Zap, TriangleAlert, Truck, ChartNoAxesColumn, Clock3, X, BatteryCharging } from 'lucide-vue-next'
-import type {City,Game,Metrics,Command,Preview,Mode,Story} from './core'
-import {crewAvailable,formatTime} from './core'
+import {
+  RadioTower, Smartphone, Network, Activity, ArrowLeft, ChevronRight, CircleGauge, Droplets, Hospital,
+  MapPin, PowerOff, ShieldCheck, Smile, Users, Wrench, Zap, TriangleAlert, Truck, ChartNoAxesColumn,
+  Clock3, X, BatteryCharging, Siren, House, Eye,
+} from 'lucide-vue-next'
+import {
+  type City, type Game, type Metrics, type Command, type Preview, type Mode, type Story, crewAvailable,
+  formatTime,
+} from './core'
 import Teams from './Teams.vue'
 import DispatchStrip from './DispatchStrip.vue'
 import type {Mission} from './missions'
-import {Siren,House,Eye} from 'lucide-vue-next'
 import {activeZones,travelDelay} from './core/crisis'
 import './teams.css'
 import {count,decimal,duration,zoneMode,signed,type Layer} from './ui'

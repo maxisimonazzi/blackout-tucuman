@@ -1,0 +1,6 @@
+dist
+node_modules
+Jugar.html
+public/
+package-lock.json
+src/geo/data/

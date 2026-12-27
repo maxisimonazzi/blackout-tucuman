@@ -1,26 +1,18 @@
 <script setup lang="ts">
+import {Activity,ArrowRight,ArrowUpRight,AudioLines,BookOpen,ChevronRight,CircleHelp,Compass,Dices,Download,Droplets,Flag,Goal,GraduationCap,HeartPulse,House,Landmark,Layers3,MapPin,MessagesSquare,MountainSnow,Network,Newspaper,Pause,PhoneCall,Radio,RotateCcw,Settings2,Siren,Smartphone,Smile,Sparkles,Trees,Volume2,VolumeX,Waves,X,Zap} from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
-import {
-  Network, Smartphone, PhoneCall, Activity, ArrowRight, ArrowUpRight, AudioLines, BookOpen, ChevronRight, CircleCheck, CircleHelp,
-  ClipboardList, Clock3, Compass, Droplets, Gauge, Goal, HeartPulse, House, Landmark, Layers3,
-  MapPin, MountainSnow, Newspaper, Pause, Radio, RotateCcw, Settings2, Smile, Sparkles, Trees,
-  TriangleAlert, Trophy, Truck, Users, Volume2, VolumeX, X, Zap,
-} from 'lucide-vue-next'
 import type { Dialog, session } from './session'
 import type { GeoData } from './geo/types'
-import {episodes} from './content'
 import {labels,numberOf} from './campaign'
-import {cityMaps} from './geo'
-import Replay from './Replay.vue'
 import MissionPanel from './MissionPanel.vue'
-import {Flag,Waves,GraduationCap,Sunrise} from 'lucide-vue-next'
-import ClosingPress from './phone/ClosingPress.vue'
-import { formatTime } from './core'
+import { formatTime, reserveForecast } from './core'
 import { count, decimal, duration, signed, zoneMode } from './ui'
 import './dialogs.css'
-import {familySummary} from './family/engine'
-import {teamSummary} from './core/teams'
-import {Siren,MessagesSquare} from 'lucide-vue-next'
+import GameCredits from './dialogs/GameCredits.vue'
+import GuardHelp from './dialogs/GuardHelp.vue'
+import ShiftReport from './dialogs/ShiftReport.vue'
+import BackupPanel from './saves/BackupPanel.vue'
+import RadioLog from './rhythm/RadioLog.vue'
 import Portrait from './phone/Portrait.vue'
 
 const props = defineProps<{ s: ReturnType<typeof session>; landmarks: GeoData['landmarks']; veroEnabled:boolean }>()
@@ -31,41 +23,28 @@ const emit = defineEmits<{
   place: [i: number]
   home: []
   reset: []
+  variant: []
   campaign: [index:number]
   finale: []
   tour: []
   toggleVero: []
 }>()
 const {
-  engine, city, story, game, metrics: m, dialog, intro, stored, report, previousBest,
-  best, sound, calm, warning, act,
+  engine, city, story, game, metrics: m, dialog, intro, stored, sound, calm, warning, act,
 } = props.s
-const profile=cityMaps[city.id]
 const { enabled,voiceEnabled,voiceLevel,autoPause } = sound
 const root = ref<HTMLDialogElement>()
 const heading = ref<HTMLHeadingElement>()
 const scroll = ref<HTMLDivElement>()
-const replay = ref(false)
-const decision = computed(() => !intro.value ? game.value.decision : null)
+const decision = computed(() => !props.s.blocked.value&&!intro.value ? game.value.decision : null)
 const view = computed(() => {
  const d=dialog.value
  return decision.value?'decision':(d==='phone'||d==='campaign'||d==='grid'||d==='street'||d==='crisis'||d==='family'||d==='finale'||d==='training'||d==='generation')?null:d
 })
 const {chapter,run}=props.s
-const later=episodes[chapter+1]
 const isCall=computed(()=>!!decision.value&&/intend|municip|FM |defensa civil|comercio/i.test(decision.value.from))
-const closing=computed(()=>{
- const g=game.value
- const c=g.claim
- if(!c||!g.finished)return ''
- const name=c.from.split(' · ')[0]
- const state=g.zones[c.zone].mode
- const phrase=c.status==='clear'||c.status==='fixed'?
-   (state==='full'?'Ya hay luz de este lado. Gracias por volver a preguntar.':state==='limited'?'Vino el equipo. Falta que vuelva la otra mitad de la cuadra.':'El equipo hizo su parte. ¿Cuándo le toca volver al barrio?'):
-   c.status==='pending'?'Nos quedamos esperando. ¿Alguien anotó nuestra dirección?':'La camioneta sigue en la esquina. Me quedo hasta que terminen.'
- return name+' · «'+phrase+'»'
-})
 const titles = {
+  backup: 'Copias de la campaña',
   mission: 'Misión de guardia',
   help: 'Cómo jugar',
   menu: 'Menú de guardia',
@@ -80,16 +59,13 @@ const titles = {
   decision: '',
 }
 const symbols = {
-  mission: Flag,
+  backup: Download, mission: Flag,
   help: BookOpen, menu: Pause, options: Settings2, reset: RotateCcw, credits: Compass,
   log: Radio, report: Newspaper, atlas: MapPin, list: Layers3, resources: Activity, decision: AudioLines,
 }
 const landmarkIcons = { plaza: Landmark, park: Trees, nature: MountainSnow, stadium: Goal, historic: Landmark, city: House, other: MapPin }
-const radioIcons = { alert: TriangleAlert, system: Activity, radio: Radio, neighbor: Users, success: CircleCheck }
 const label = computed(() => decision.value?.from
   ?? (view.value === 'report' ? 'Fin de turno' : view.value === 'help' ? 'Manual de guardia' : 'Blackout · ' + city.name))
-const logs = computed(() => game.value.messages.slice().reverse())
-const zoneNames = Object.fromEntries(city.zones.map(z => [z.id, z.name]))
 function compactTime(value: number) {
   const minutes = Math.round(value)
   return minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + ' h ' + String(minutes % 60).padStart(2, '0')
@@ -102,23 +78,10 @@ const services = computed(() => [
   { id: 'trust', title: 'Confianza', icon: Smile, value: game.value.trust,
     zone: undefined, info: 'Los cortes largos y la falta de servicios pesan en el ánimo de los vecinos. Sostener el suministro ayuda a recuperarla.' },
 ])
-const instructions = [
-  { icon: Gauge, title: 'Cuidá el margen', body: 'Si queda en rojo, pausá y limitá un sector. Tenés 5 minutos de tolerancia en toda la guardia. Después, el déficit baja tu puntaje aunque evites un corte. Con 20 minutos de sobrecarga acumulada actúa la protección.' },
-  { icon: Zap, title: 'Devolvé la luz por etapas', body: 'Compará los minutos sin luz. Al reconectar, muchos equipos arrancan juntos. La previsión incluye ese pico de hasta 15 minutos. Esperá a que baje antes de seguir.' },
-  { icon: Truck, title: 'Despachá las cuadrillas', body: 'Una avería local necesita reparación. Elegí la zona afectada, enviá un equipo y esperá el aviso. Cuando termine, reconectá el sector desde su ficha.' },
-  { icon: HeartPulse, title: 'Cuidá el agua y el hospital', body: 'Revisá las reservas y repartí las restricciones. Cada minuto al 50 % equivale a medio minuto de corte. Las decisiones por radio detienen el reloj hasta que respondas.' },
-]
-const keys = [
-  ['H','Pista de Vero'], ['G','Misión'], ['E','Origen de la energía'],
-  ['F', 'Familia'], ['V', 'Ver la cuadra'], ['C', 'Tránsito y señal'],
-  ['Enter', 'Comenzar'], ['Espacio', 'Pausa o marcha'], ['1 · 2 · 4', 'Velocidad'],
-  ['T', 'Teléfono'], ['U', 'Unifilar'], ['R', 'Radio'], ['L', 'Sectores'], ['M', 'Sonido'], ['Esc', 'Cerrar ventana'],
-]
 function dismiss() {
   if (!decision.value) emit('close')
 }
 function sync() {
-  replay.value=false
   const el = root.value
   if (!el) return
   if (!view.value) {
@@ -162,6 +125,7 @@ watch(view, sync, { flush: 'post' })
             <button v-for="(item,i) in decision.options" :key="item.id" class="bo-answer" :data-answer="item.id" @click="act({ type: 'choice', id: item.id })">
               <span class="bo-letter">{{ String.fromCharCode(65 + i) }}</span>
               <span><strong>{{ item.label }}</strong><small>{{ item.detail }}</small>
+                <small v-if="reserveForecast(game,item)" class="bo-estimate" :class="{'bo-warn':reserveForecast(game,item,true)}">{{ reserveForecast(game,item) }}</small>
                 <small v-if="item.bonus" class="bo-estimate">Margen previsto {{ signed(engine.preview(game, { type: 'choice', id: item.id }).margin) }} MW</small>
               </span>
               <ArrowRight :size="19" />
@@ -169,25 +133,8 @@ watch(view, sync, { flush: 'post' })
           </div>
         </template>
 
-        <template v-else-if="view === 'help'">
-          <p class="bo-lead">Tu guardia va de {{ formatTime(story,0) }} a {{ formatTime(story,story.duration) }}. Abastecé a la mayor cantidad de vecinos posible sin dejar siempre a oscuras al mismo barrio.</p>
-          <div v-if="s.goal.value" class="bo-guide"><GraduationCap :size="19"/><div><h3>Pedile una pista a Vero</h3><p>Tocá su retrato o apretá H durante el turno. Desde el menú podés repetir la guía en el mapa o desactivar las sugerencias automáticas. La práctica de tres minutos es independiente.</p></div></div>
-          <div v-for="step in instructions" :key="step.title" class="bo-guide">
-            <component :is="step.icon" :size="19" /><div><h3>{{ step.title }}</h3><p>{{ step.body }}</p></div>
-          </div>
-          <div class="bo-guide">
-            <MapPin :size="19" /><div><h3>Recorré el mapa</h3><p>Arrastrá para moverte. Usá la rueda, los botones de zoom o dos dedos para acercarte. Tocá un sector para operarlo o una referencia para conocer el lugar.</p></div>
-          </div>
-          <div v-if="game.family" class="bo-guide"><MessagesSquare :size="19"/><div><h3>Hay un mensaje de casa</h3><p>Tu familia vive en el Sur. En el teléfono podés contestar, avisar que se organicen o dar tu palabra. En una hora comprueban si volvió la luz. El vínculo familiar es independiente de la confianza pública. Tocá un sector y elegí Ver la cuadra para mirar desde la calle.</p></div></div>
-          <div v-if="game.crisis" class="bo-guide"><Siren :size="19"/><div><h3>Anticipá las demoras</h3><p>Con un corte de 10 minutos fallan los semáforos. A los 35 se demoran los mensajes y a los 75 hay protestas. Desde Tránsito y señal podés abrir un corredor durante 45 minutos antes de enviar a los equipos. La luz plena normaliza la situación por etapas.</p></div></div>
-          <div v-if="game.crews[0]?.team" class="bo-guide"><Truck :size="19"/><div><h3>Elegí quién va</h3><p>Compará los tiempos de los especialistas o usá el envío rápido. El apoyo de Don Cacho cubre una sola salida. Las horas extra aceleran la tarea pero cansan. En Cuadrillas, un descanso de 20 minutos recupera al equipo.</p></div></div>
-          <div class="bo-guide"><Smartphone :size="19"/><div><h3>Escuchá a los vecinos</h3><p>En el teléfono tenés llamadas, noticias, radio y pronóstico. Una cuadra puede seguir apagada aunque el sector figure con luz. Mandá un equipo a verificar. Si hay daño puntual, se queda para repararlo.</p></div></div>
-          <div v-if="city.id==='tucuman'" class="bo-guide"><Newspaper :size="19"/><div><h3>Tres miradas sobre la guardia</h3><p>En Teléfono → Prensa compará las tapas de La Garcheta, el tucumeño y Sintexto Tucumán. En Entrevistas, seguí la llamada entre las tres empresas y llevá sus versiones al ERSEPT. También podés consultar el archivo real, tocar la ilustración para ir al sector y cambiar de diario al cierre.</p></div></div>
-          <div class="bo-guide"><Radio :size="19"/><div><h3>Tu palabra al aire</h3><p>Una vez por turno podés prometer luz plena en una hora desde la ficha de un sector restringido. La confianza sube 8 puntos si cumplís y baja 8 si fallás.</p></div></div>
-          <div class="bo-guide"><Network :size="19"/><div><h3>Operación avanzada</h3><p>Elegila en Campaña. Abrí el unifilar con U. Si una estación se calienta, transferí un sector o usá el generador. Tras un disparo, esperá que enfríe, rearmala y reconectá por etapas.</p></div></div>
-          <div class="bo-keys"><span v-for="key in keys" :key="key[0]"><kbd>{{ key[0] }}</kbd> {{ key[1] }}</span></div>
-          <button class="gold bo-full" @click="dismiss">Entendido <ArrowRight :size="17" /></button>
-        </template>
+        <GuardHelp v-else-if="view==='help'" :s="s" @close="dismiss"/>
+        <BackupPanel v-else-if="view==='backup'" :intro="intro"/>
 
         <template v-else-if="view==='mission'&&s.goal.value">
           <MissionPanel :chapter="chapter" :goal="s.goal.value" :record="s.highest.value"/>
@@ -224,6 +171,7 @@ watch(view, sync, { flush: 'post' })
             <button role="switch" :aria-checked="calm" aria-label="Reducir movimiento" @click="calm = !calm">
               <Sparkles :size="18" /><span>Reducir movimiento<small>Menos animaciones en el mapa</small></span><span class="bo-switch" />
             </button>
+            <button data-backup @click="emit('show','backup')"><Download :size="18"/><span>Copias de la campaña<small>{{intro?'Exportar o importar progreso':'Exportar progreso'}}</small></span><ChevronRight :size="16"/></button>
             <button @click="emit('show','help')"><CircleHelp :size="18" /><span>Cómo jugar</span><ChevronRight :size="16" /></button>
             <button @click="emit('show','credits')"><Compass :size="18" /><span>Créditos y cartografía</span><ChevronRight :size="16" /></button>
             <template v-if="!intro && view === 'menu'">
@@ -235,49 +183,17 @@ watch(view, sync, { flush: 'post' })
         </template>
 
         <template v-else-if="view === 'reset'">
-          <p class="bo-lead">Vas a reemplazar la guardia de las {{ formatTime(story, (intro ? stored?.minute : game.minute) ?? s.savedMinute) }} por una nueva a las {{ formatTime(story,0) }}. Tu mejor puntaje se conserva.</p>
+          <p class="bo-lead">Vas a reemplazar la guardia de las {{ formatTime(story, (intro ? stored?.minute : game.minute) ?? s.savedMinute) }} por una nueva a las {{ formatTime(story,0) }}. Tu mejor puntaje se conserva. Repetir igual mantiene la semilla {{run.seed}}. Una variante sortea otras averías.</p>
           <div class="bo-actions">
             <button class="bo-secondary" @click="dismiss">Cancelar</button>
-            <button class="gold" @click="emit('reset')"><RotateCcw :size="16" /> Reiniciar turno</button>
+            <button class="bo-secondary" @click="emit('reset')" data-same><RotateCcw :size="16"/> Repetir igual</button>
+            <button v-if="!run.classic" class="gold" @click="emit('variant')" data-variant><Dices :size="16"/> Nueva variante</button>
           </div>
         </template>
 
-        <template v-else-if="view === 'credits'">
-          <p class="bo-lead">BLACKOUT es una obra de ficción y sátira ambientada en {{ city.name }}. La red, las cifras y los incidentes son parte del juego. Las entrevistas, acusaciones y respuestas son inventadas. Ninguna declaración del juego debe atribuirse a una persona o institución real.</p>
-          <p>Las marcas y nombres comerciales pertenecen a sus respectivos titulares. Las menciones a EDET, TRANSNOA, TRANSENER, ERSEPT y otras entidades tienen fines narrativos. El juego es independiente y no cuenta con su patrocinio ni aval. Los diarios del juego son parodias.</p>
-          <div class="bo-guide">
-            <Layers3 :size="20" /><div><h3>Cartografía</h3>
-              <p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">colaboradores de OpenStreetMap</a>. Datos bajo <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL 1.0</a>. El mapa agrupa los barrios en sectores de juego.</p>
-              <p v-for="link in profile?.links" :key="link.url"><a :href="link.url" target="_blank" rel="noopener noreferrer">{{ link.name }}</a></p>
-            </div>
-          </div>
-          <div class="bo-guide">
-            <MountainSnow :size="20" /><div><h3>Relieve</h3>
-              <p><a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Mapzen Terrain Tiles</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener noreferrer">Créditos del terreno</a>.</p>
-              <p lang="en">United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.</p>
-            </div>
-          </div>
-          <div class="bo-guide">
-            <AudioLines :size="20" /><div><h3>Sonido</h3><p>Ambiente, festejo de la cuadra y micros de la radio generados con Sound. Señales de la consola sintetizadas en el navegador.</p></div>
-          </div>
-          <div class="bo-guide">
-            <Sparkles :size="20" /><div><h3>Interfaz</h3><p>Íconos de <a href="https://lucide.dev/license" target="_blank" rel="noopener noreferrer">Lucide</a>. Tipografías Barlow Condensed, Inter e IBM Plex Mono.</p></div>
-          </div>
-        </template>
+        <GameCredits v-else-if="view==='credits'" :city="city" @close="dismiss"/>
 
-        <template v-else-if="view === 'log'">
-          <p class="bo-label">Más recientes primero · {{ logs.length }} mensajes</p>
-          <p v-if="!logs.length" class="bo-lead">La radio todavía no recibió avisos.</p>
-          <component v-for="msg in logs" :is="msg.zone ? 'button':'article'" :key="msg.id"
-            class="bo-message" :class="'bo-msg-' + msg.kind" @click="msg.zone && emit('select', msg.zone)">
-            <component :is="radioIcons[msg.kind]" :size="17" />
-            <span>
-              <span class="bo-meta"><strong>{{ msg.from }}</strong><time>{{ formatTime(story,msg.minute) }}</time></span>
-              <span class="bo-body">{{ msg.text }}</span>
-              <span v-if="msg.zone" class="bo-goto">{{ zoneNames[msg.zone] }} <ArrowUpRight :size="13" /></span>
-            </span>
-          </component>
-        </template>
+        <RadioLog v-else-if="view==='log'" :game="game" :city="city" :story="story" @select="emit('select',$event)"/>
 
         <template v-else-if="view === 'list'">
           <p class="bo-caption">Elegí un sector para cambiar el suministro o enviar una cuadrilla. La espera suma minutos equivalentes sin luz.</p>
@@ -306,6 +222,7 @@ watch(view, sync, { flush: 'post' })
             <strong>{{ signed(m.margin) }} MW</strong>
           </div>
           <p v-if="m.tripIn !== null" class="bo-warning">Quedan {{ m.tripIn }} min de sobrecarga antes del próximo corte automático.</p>
+          <p v-if="m.margin<0" class="bo-warning">Después de 5 minutos de déficit acumulado, el aporte cubre el {{Math.floor(100*Math.max(0,m.available)/m.load)}} % de la carga actual. Las reservas se reponen más lento y baja la confianza.</p>
           <dl class="bo-values">
             <div><dt>Aporte disponible</dt><dd>{{ decimal(m.available) }} MW</dd></div>
             <div><dt>Demanda total</dt><dd>{{ decimal(m.demand) }} MW</dd></div>
@@ -323,49 +240,7 @@ watch(view, sync, { flush: 'post' })
           </div>
         </template>
 
-        <template v-else-if="view === 'report'">
-          <div class="bo-replay-nav">
-            <button class="bo-tab" :aria-pressed="!replay" @click="replay=false">Resumen</button>
-            <button class="bo-tab" :aria-pressed="replay" @click="replay=true">Repetición por sector</button>
-          </div>
-          <Replay v-if="replay" :game="game" :city="city" :story="story"/>
-          <template v-else>
-          <MissionPanel v-if="s.goal.value" :chapter="chapter" :goal="s.goal.value" :stars="s.stars.value" :record="s.highest.value"/>
-          <button v-if="s.complete.value" class="season-replay" data-finale-open @click="emit('finale')"><Sunrise :size="18"/>Volver a ver el fin del verano <ChevronRight :size="15"/></button>
-          <ClosingPress :s="s" :neighbor="closing"/>
-          <div class="bo-result">
-            <div class="bo-grade">
-              <div :style="{ '--arc': report.score * 3.6 + 'deg' }"><strong>{{ report.score }}</strong><span>de 100</span></div>
-              <span v-if="report.score > previousBest"><Trophy :size="14" /> Nueva marca</span>
-              <small>Récord · {{ best }}</small>
-            </div>
-            <div class="bo-breakdown">
-              <div v-for="part in report.parts" :key="part.label">
-                <span>{{ part.label }}</span><progress :max="part.max" :value="part.points" :aria-label="part.label" /><b>{{ part.points }} / {{ part.max }}</b>
-              </div>
-            </div>
-          </div>
-          <dl class="bo-values bo-summary">
-            <div><dt><Clock3 :size="15" /> Corte promedio por usuario</dt><dd>{{ duration(report.averageOutage) }}</dd></div>
-            <div><dt><Users :size="15" /> Mayor espera · {{ zoneNames[report.worstZone] }}</dt><dd>{{ duration(report.worstOutage) }}</dd></div>
-            <div><dt><Truck :size="15" /> Averías reparadas</dt><dd>{{ game.stats.repairs }} / {{ game.stats.faults }}</dd></div>
-            <div v-if="game.pledge"><dt><Radio :size="15"/> Palabra al aire · {{zoneNames[game.pledge.zone]}}</dt><dd>{{game.pledge.status==='kept'?'Cumplida':'Incumplida'}}</dd></div>
-            <div><dt><ClipboardList :size="15" /> Cortes automáticos</dt><dd>{{ game.stats.trips }}</dd></div>
-            <div><dt><Gauge :size="15" /> Tiempo en déficit</dt><dd>{{ game.stats.deficitMinutes }} min</dd></div>
-          </dl>
-          <p v-if="game.stats.deficitMinutes>5" class="bo-lead">Pasaste {{ game.stats.deficitMinutes-5 }} min en rojo después de la tolerancia. La duración afecta a Red y la demanda sin respaldo afecta a Continuidad.</p>
-          <div class="ur-after" v-if="game.family||game.crisis">
-            <p v-if="game.family"><House :size="16"/>{{familySummary(game)}}</p>
-            <p v-if="game.crews[0]?.team"><Truck :size="16"/>{{teamSummary(game)}}</p>
-            <p v-if="game.crisis"><Siren :size="16"/>Pico de sectores con demoras · {{game.crisis.stats.peak}} de {{city.zones.length}}. Corredores abiertos · {{game.crisis.stats.corridors}}. Protestas · {{game.crisis.stats.protests}}.</p>
-          </div>
-          </template>
-          <div class="bo-actions">
-            <button class="bo-secondary" @click="emit('home')"><House :size="16" /> Volver al inicio</button>
-            <button class="bo-secondary" @click="emit('reset')"><RotateCcw :size="16" /> Repetir</button>
-            <button class="gold" @click="emit('campaign',later?chapter+1:0)">{{later?'Siguiente guardia':'Ver campaña'}}<ArrowRight :size="16" /></button>
-          </div>
-        </template>
+        <ShiftReport v-else-if="view==='report'" :s="s" @reset="emit('reset')" @variant="emit('variant')" @home="emit('home')" @campaign="emit('campaign',$event)" @finale="emit('finale')"/>
       </div>
     </section>
   </dialog>

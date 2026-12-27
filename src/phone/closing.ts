@@ -1,5 +1,4 @@
-import type { City, Game, Report, Story } from '../core'
-import { formatTime } from '../core'
+import { type City, type Game, type Report, type Story, formatTime } from '../core'
 import { count } from '../ui'
 import type { Outlet } from './newsroom'
 

@@ -27,7 +27,7 @@ export function network(city: City, story: Story) {
   const fallback = Math.max(1, ...Object.values(weighted))
   const ratings = { ...weighted }
   for (const id of BUSES) if (!ratings[id]) ratings[id] = fallback
-  return { routes, ratings, capacity: power(city), reserve: reserve(story) }
+  return { routes, ratings, capacity: power(city), reserve: reserve(story), limit: story.stationLimit }
 }
 type Network = ReturnType<typeof network>
 
@@ -86,7 +86,8 @@ function cooling(b: Branch) {
   return b.tripped ? Math.max(0, Math.ceil((Math.max(b.line, b.transformer) - REARM) / COOLING)) : 0
 }
 
-export function inspectGrid(net: Network, state: GridState, m: Metrics) {
+export function inspectGrid(net: Network, state: GridState, m: Metrics, minute: number) {
+  const limit = net.limit && minute >= net.limit.from && minute < net.limit.until ? net.limit : undefined
   const buses = BUSES.map(id => {
     const b = state.branches[id]
     const zones = Object.keys(state.routes).filter(z => state.routes[z] === id)
@@ -95,8 +96,9 @@ export function inspectGrid(net: Network, state: GridState, m: Metrics) {
     const flow = load - local
     const heat = Math.max(0, m.temperature - 35)
     const storm = m.weather === 'storm' ? 0.81 : m.weather === 'rain' ? 0.92 : 1
-    const line = equipment(flow, Math.max(1, Math.round(net.ratings[id] * 1.43 * storm * Math.max(0.75, 1 - heat * 0.012))), b.line, !!b.tripped, false)
-    const transformer = equipment(flow, Math.max(1, Math.round(net.ratings[id] * 1.36 * Math.max(0.75, 1 - heat * 0.01))), b.transformer, !!b.tripped, true)
+    const rating = net.ratings[id] * (limit?.bus === id ? limit.fraction : 1)
+    const line = equipment(flow, Math.max(1, Math.round(rating * 1.43 * storm * Math.max(0.75, 1 - heat * 0.012))), b.line, !!b.tripped, false)
+    const transformer = equipment(flow, Math.max(1, Math.round(rating * 1.36 * Math.max(0.75, 1 - heat * 0.01))), b.transformer, !!b.tripped, true)
     const peak = Math.max(line.ratio, transformer.ratio)
     const tripIn = Math.min(line.tripIn ?? Infinity, transformer.tripIn ?? Infinity)
     const coolIn = cooling(b)
@@ -112,7 +114,7 @@ export function inspectGrid(net: Network, state: GridState, m: Metrics) {
   else if (out) alert = `${out.name} · ${out.coolIn ? 'Enfría en ' + out.coolIn + ' min' : 'Lista para rearmar'}`
   else if (state.generator && state.fuel <= 10) alert = `Grupo · ${state.fuel} min de reserva`
   const injection = buses.reduce((sum, b) => sum + b.local, 0)
-  return { alert, buses, injection, capacity: net.capacity, reserve: net.reserve, upstream: m.available - injection }
+  return { alert, buses, injection, capacity: net.capacity, reserve: net.reserve, upstream: m.available - injection, limit }
 }
 export type GridMetrics = ReturnType<typeof inspectGrid>
 
@@ -165,7 +167,8 @@ export function operate(g: Game, city: City, cmd: GridCommand, send: Notify) {
 /** Todas las ramas se integran a partir de la misma foto. Una transferencia recién afecta el minuto siguiente. */
 export function advanceGrid(g: Game, net: Network, m: Metrics, send: Notify) {
   const state = g.grid!
-  const before = inspectGrid(net, state, m)
+  // Se integra el minuto que acaba de transcurrir. La vista ya muestra el siguiente.
+  const before = inspectGrid(net, state, m, g.minute - 1)
   if (state.generator) {
     state.fuel--
     if (state.fuel === 10) send(g, 'alert', 'Generación local', 'Quedan 10 min de combustible. Prepará el relevo del grupo.')
@@ -198,7 +201,7 @@ export function advanceGrid(g: Game, net: Network, m: Metrics, send: Notify) {
   }
   for (const id of lost) {
     const zones = Object.keys(state.routes).filter(zone => state.routes[zone] === id)
-    const alternatives = inspectGrid(net, state, m).buses.filter(b => !b.tripped)
+    const alternatives = inspectGrid(net, state, m, g.minute - 1).buses.filter(b => !b.tripped)
     const spare = (bus: typeof alternatives[number]) => Math.min(bus.line.rating, bus.transformer.rating) - bus.flow
     const backup = alternatives.sort((a, b) => spare(b) - spare(a))[0]
     if (backup) {

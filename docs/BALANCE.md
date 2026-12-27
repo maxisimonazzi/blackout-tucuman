@@ -1,51 +1,56 @@
-# Pruebas y balance de BLACKOUT v4.0
+# BLACKOUT · Pruebas y balance de la v4.4
 
-El objetivo es que las seis misiones se puedan resolver con la información disponible durante la guardia. El jugador puede terminar aunque pierda la misión. La tercera estrella exige resolverla, cerrar con todos los usuarios con luz y alcanzar al menos 85 puntos.
+El criterio de esta edición es que el jugador pueda prever el costo de cada orden, detener el reloj y recuperarse de un error. La primera estrella reconoce que llegó al relevo. El encargo opcional puede mejorar la confianza al iniciar otra guardia, y la misión principal determina si puede conseguir dos o tres estrellas.
 
-## Cómo repetir la prueba
+## Campaña con relevo
 
-Desde la raíz del proyecto con las dependencias de desarrollo instaladas, ejecutá los siguientes comandos.
+Se simularon **720 turnos** con diez semillas, seis episodios, tres dificultades, dos modos de operación y dos estrategias. El perfil activo atendió la red y despachó cuadrillas. El pasivo contestó las mismas llamadas. Cada perfil heredó su propio relevo, incluidos los resultados de los encargos. El cierre se volvió a cargar desde el guardado para verificar la nota, la misión y el encargo. Cada celda muestra el promedio redondeado del activo y del pasivo, en ese orden.
+
+| Dificultad y operación | Diciembre | Navidad | Cerro | Clásico | Madrugada | El Bracho |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Tranquila · Simple | 92 / 5 | 92 / 5 | 92 / 6 | 92 / 40 | 91 / 14 | 87 / 0 |
+| Tranquila · Avanzado | 92 / 3 | 93 / 5 | 92 / 5 | 90 / 4 | 90 / 13 | 86 / 0 |
+| Normal · Simple | 87 / 7 | 88 / 6 | 86 / 7 | 88 / 37 | 88 / 15 | 85 / 0 |
+| Normal · Avanzado | 87 / 4 | 88 / 6 | 86 / 6 | 88 / 4 | 87 / 14 | 85 / 0 |
+| Brava · Simple | 81 / 7 | 84 / 6 | 81 / 7 | 83 / 37 | 84 / 16 | 83 / 0 |
+| Brava · Avanzado | 81 / 4 | 84 / 6 | 80 / 7 | 84 / 4 | 83 / 14 | 82 / 0 |
+
+Los 360 turnos activos cumplieron la misión y entregaron toda la ciudad con luz. En ninguno de los 60 clásicos pasivos se cumplió la misión. Los 60 apagones pasivos de la sexta guardia dieron cero en Equidad. La dificultad Brava suele dejar a este perfil activo por debajo de 85 puntos, el umbral de la tercera estrella.
+
+## Déficit y servicios esenciales
+
+Luego de los cinco minutos acumulados de tolerancia, la fracción de carga respaldada se aplica a la alimentación de las bombas y del hospital y al cálculo de confianza. Si la ciudad pide 100 MW y recibe 80, un hospital que figura a pleno aporta el 80 % de su recarga habitual antes de descontar el consumo. La regla se aplica por minuto. Al recuperar margen se vuelve a la tasa normal. La protección de veinte minutos y el puntaje de Red conservan sus reglas.
+
+En El Cerro, semilla 482, antes de este ajuste el jugador que demoró la respuesta pasó 174 minutos en déficit y terminó con 81 puntos. El atento consiguió 80. Con la corrección, ambos obtuvieron 80. La simulación compara las mismas respuestas de radio y permite maniobrar en pausa.
+
+En Normal y Simple, el jugador atento superó al que esperaba hasta el minuto 18 en 59 de 60 pares. Hubo un empate y ninguna victoria de la demora. Con el perfil pasivo de control se jugaron 180 turnos en esta serie.
+
+## Seguir a Vero
+
+En otra serie en Normal se jugaron las seis guardias con diez semillas, las dos modalidades y dos formas de responder por radio. El jugador mira cada ocho minutos y cuando lo llaman. Puede ejecutar varias órdenes en la misma pausa. Se resolvieron **239 de 240 misiones principales y 220 de 240 encargos**. Hubo 240 cierres con servicio pleno y ningún disparo térmico en los 120 turnos avanzados. La misión perdida de Navidad tuvo una recuperación lograda. Ver el [detalle por episodio](OBJETIVOS-44.md).
+
+En los 20 turnos avanzados de Madrugada el jugador hizo 20 transferencias en total. En los 20 de El Bracho, 24 transferencias y 20 maniobras de grupo. Las ventanas de capacidad reducida motivaron decisiones concretas de red sin provocar cortes térmicos en esta muestra.
+
+## Elegir por radio
+
+Con las semillas 1 a 40, las llamadas desparejas pasaron de **13 de 20 a 0 de 20** al incorporar los pedidos locales. Los pares con distinta duración de reservas bajas pasaron de 30 a 212. Hubo 173 empates en el catálogo original y 228 al aplicar las variantes.
+
+El control de las semillas 101 a 140 dejó **2 de 20** llamadas por encima del umbral. En Siesta se impuso la opción B en 21 de 24 desempates, con 16 empates. En Previa se impuso la opción B en 22 de 26 desempates, con 14 empates. En esta serie hubo 213 empates y 201 pares con distinta duración de reservas bajas. Se repitieron las tres series con la regla final de aporte efectivo a las reservas y a la confianza. Ver [método y detalle por llamada](DECISIONES-44.md).
+
+## Controles de desarrollo
+
+Desde la raíz del proyecto, con las dependencias instaladas, podés repetir las series.
 
 ```powershell
-npm test
+npm run verify
 npm run balance -- 42 777 1123 17 16 91 2000 4 2026 482
-npm run build
+npm run balance -- fair 42 777 1123 17 16 91 2000 4 2026 482
+npm run balance:vero
+npm run balance:decisions -- 40 --desde=101
 ```
 
-El [simulador de pruebas](../tools/balance.ts) recorre diez semillas, tres dificultades, dos modos, seis guardias y dos estrategias. Cada campaña arrastra los resultados de la guardia anterior. Ambas estrategias responden los mismos llamados. La pasiva deja la red como está. La activa prioriza hospital y agua, rota según el tiempo de corte, envía cuadrillas, verifica reclamos, consulta el margen y vigila el calentamiento de las estaciones. Conoce la hora del brindis y la del relevo. No consulta el calendario oculto de averías.
+La entrega cuenta con 207 pruebas automatizadas de motor, contenido y controles. La prueba con Playwright abre el portátil sin conexión en perfiles temporales, prueba el avance y los filtros de radio, cambia la categoría en Campaña, exporta e importa una partida, rechaza un archivo inválido y verifica la protección entre pestañas, las estrellas y las dos posibilidades de repetición. Se probaron tamaños de pantalla móviles emulados, además del escritorio. La comprobación de [guardados](GUARDADOS.md) también abarcó estados generados con el motor de la v4.3.
 
-El programa comprueba que la misión y la nota se conserven al guardar y volver a abrir cada cierre. Devuelve un error si la estrategia activa pierde una misión, deja usuarios sin servicio al entregar o llega al brindis con déficit. Para una revisión rápida, `npm run balance` usa tres semillas.
+Estas series tienen casos en común. Los perfiles simulados permiten detectar órdenes injustas y regresiones en la puntuación. Para medir diversión, legibilidad y dificultad percibida hace falta observar a personas jugando.
 
-## Qué ocurrió en la simulación
-
-Las 360 guardias activas lograron su misión y terminaron con servicio pleno. Las otras 360 sirvieron como referencia. Cada celda muestra la nota media sobre 100 con intervención y sin ella, redondeada a enteros.
-
-| Dificultad y modo | Diciembre | Navidad | Cerro | Clásico | Madrugada | El Bracho |
-| --- | --- | --- | --- | --- | --- | --- |
-| Tranquila · Simple | 92 / 6 | 93 / 5 | 93 / 6 | 92 / 40 | 92 / 15 | 87 / 15 |
-| Tranquila · Avanzado | 92 / 10 | 93 / 5 | 93 / 9 | 90 / 14 | 92 / 15 | 87 / 15 |
-| Normal · Simple | 88 / 8 | 87 / 6 | 90 / 7 | 88 / 37 | 89 / 16 | 85 / 15 |
-| Normal · Avanzado | 88 / 11 | 88 / 6 | 89 / 10 | 88 / 12 | 89 / 16 | 85 / 15 |
-| Brava · Simple | 82 / 8 | 84 / 9 | 84 / 9 | 83 / 37 | 86 / 17 | 83 / 15 |
-| Brava · Avanzado | 82 / 11 | 84 / 9 | 84 / 10 | 84 / 12 | 86 / 17 | 83 / 15 |
-
-En Brava completar la misión a menudo deja la nota por debajo de la tercera estrella. En Avanzado un margen global positivo puede coexistir con una rama recalentada. La estrategia atiende la alarma de la estación y espera a que se enfríe. Son resultados de una estrategia automatizada sobre una muestra acotada. No miden cuántos jugadores nuevos ganarían.
-
-## Ajustes que se probaron
-
-- En Navidad el aporte sube 90 MW de las 23:42 a las 00:16. El cambio se incorpora después del sorteo de los cupos para conservar el resto de la semilla. La cobertura se fija con las órdenes anteriores a las 00:00. Actuar en pausa después del brindis conserva ese resultado.
-- En el clásico cuentan los minutos efectivamente jugados. Una interrupción que empieza al terminar el partido queda fuera del objetivo. Se registran la pérdida y el regreso de la reserva sanitaria.
-- En la última guardia se evita restituir carga sin potencia disponible antes de las 20:12. En Avanzado se admite el grupo local cuando puede cubrir el arranque. El margen y el servicio del relevo deciden el resultado.
-- El final distingue las mejores marcas de los resultados recientes. Una campaña de 18 estrellas en los seis informes recientes obtiene el desenlace de excelencia aunque un barrio haya acumulado una espera larga.
-
-## Controles de la edición entregada
-
-- Pasaron 138 pruebas automatizadas. La comprobación de tipos y la compilación de la edición portátil y la web se completaron.
-- Se generaron 92 guardados con el código de la v3.1 y se abrieron y guardaron otra vez con la v4.0 en los dos modos. Se controlaron el minuto, las estadísticas y la cantidad de mensajes. Cada guardia recibió el cupo hidroeléctrico intacto.
-- En Chrome, con pantallas simuladas de 320, 390 y 1440 píxeles de ancho, se recorrieron la práctica, la campaña, las misiones, las dos opciones de refuerzo, el apagón inicial y la vuelta del enlace. Se probó recargar con el refuerzo en curso, usar atajos y jugar con movimiento reducido.
-- Para probar la despedida se cargaron cinco informes y una sexta guardia en sus últimos diez minutos generados por el motor. En la interfaz se recuperó el último sector, se llegó al relevo y se recorrieron las cinco páginas, los tres diarios, la despedida de FM, el informe y la segunda lectura. Una repetición con una estrella mantuvo el récord de tres.
-- Se abrió el archivo portátil sin conexión y se repitió la carga de la edición web sin red después de preparar la caché local.
-
-## Prueba pendiente con personas
-
-Conviene observar una primera partida sin dar instrucciones. Registrar en qué paso necesita ayuda el jugador, si reconoce la diferencia entre potencia y energía disponible, cuándo entiende que el móvil repara pero no reconecta y qué haría distinto al repetir la guardia. La duración de tres minutos de la práctica es orientativa.
+[Guía vigente](../GUIA.md) · [Seguimiento del informe](ESTADO-44.md) · [Reglas y pruebas de la v4.2](BALANCE-42.md) · [Registro de la v4.0](BALANCE-40.md)

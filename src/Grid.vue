@@ -5,7 +5,7 @@ import {
   Power, RadioTower, RotateCcw, Thermometer, TriangleAlert, X, Zap,
 } from 'lucide-vue-next'
 import type { session } from './session'
-import type { Bus, Command, GridCommand, Mode } from './core'
+import { formatTime, type Bus, type Command, type GridCommand, type Mode } from './core'
 import { decimal, signed, zoneMode } from './ui'
 import Portrait from './phone/Portrait.vue'
 import {gridPlan, sameOrder, type GridOrder, type Plan} from './coach/gridPlan'
@@ -213,6 +213,10 @@ onBeforeUnmount(() => dlg.value?.close())
         </div>
       </div>
       <div ref="board" class="fl-scroll">
+        <div v-if="!practice&&net.limit" class="fl-derating" role="status">
+          <Thermometer :size="19"/>
+          <span><b>{{net.buses.find(b=>b.id===net.limit?.bus)?.name}} al {{Math.round(net.limit.fraction*100)}} % de su capacidad hasta las {{formatTime(s.story,net.limit.until)}}</b> · {{net.limit.cause}}</span>
+        </div>
         <div v-if="help" class="fl-help">
           <strong>Repartí la carga antes de que salte una protección.</strong>
           <p>Elegí un sector bajo las estaciones y revisá la carga prevista en cada destino. Moverlo conserva la demanda. Un grupo puede aportar hasta {{ net.capacity }} MW a una estación. Encendido consume un minuto de combustible por minuto de juego.</p>

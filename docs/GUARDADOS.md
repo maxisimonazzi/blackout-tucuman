@@ -1,4 +1,22 @@
-# Guardados de campaña desde la v4.2
+# Guardados de campaña · v4.4
+
+## Copias y restauración
+
+Desde **Ajustes → Copias de la campaña** en la portada, elegí **Exportar campaña**. Durante un turno también se puede exportar desde el menú de guardia. La copia guarda los turnos, los cierres con su relevo, el episodio reciente, los ajustes de dificultad y operación, las mejores puntuaciones y las estrellas. Los ajustes de sonido y ayuda quedan en el dispositivo.
+
+Para continuar en otro navegador, volvé a la portada, elegí **Importar campaña** y seleccioná el JSON. La vista previa muestra cuántas guardias están en curso y cuántas se completaron. Revisá que sea la copia correcta. **Confirmar reemplaza el conjunto de la campaña local**. Si ya tenés progreso, conviene exportarlo antes. Cancelar deja los guardados como estaban.
+
+El [lector de copias](../src/saves/archive.ts) admite archivos de hasta 4 MiB con formato `blackout.campaign`, versión 1. Solo admite claves de campaña conocidas. Valida episodios, categorías, puntuaciones y estados con el motor antes de cambiar nada. Si otra pestaña actualizó el progreso entre la selección y la confirmación, suspende la importación. Si falla una escritura intenta restaurar la copia previa e informa si el navegador impidió completar la operación.
+
+La [protección entre pestañas](../src/saves/guard.ts) revisa los cambios de almacenamiento y contrasta el turno ante cada escritura. Si detecta un cambio ajeno, pausa la sesión y permite recargar. Funciona entre copias de la v4.4 que comparten el mismo almacenamiento local. Otra computadora, otro navegador o un origen web distinto requieren una exportación manual. Una versión anterior abierta podría seguir escribiendo sin esta protección.
+
+## Estrellas y relevo
+
+Cada combinación de dificultad y modo tiene su mejor marca por episodio. Las estrellas anteriores conservan su máximo histórico, sin acreditar categorías que la edición anterior no registró. Los informes antiguos siguen siendo válidos. La lectura de la radio tiene un contador propio y el avance del encargo se calcula con el registro de órdenes.
+
+En la comprobación local de la migración 4.3 → 4.4, se abrieron y volvieron a guardar 3.516 estados de 72 guardias. Se combinaron los seis episodios, tres dificultades, ambos modos y semillas 42 y 777. Se cotejaron hora, órdenes por sector, estaciones y decisiones, incluidas llamadas pendientes. En un turno migrado pueden cambiar las opciones de una llamada pendiente y las restricciones de estación desde el siguiente minuto. La simulación mantiene las órdenes que ya diste.
+
+## Formato del motor desde la v4.2
 
 Al abrir una guardia, [el lector del motor](../src/core/validation.ts) acepta los estados internos de formato 1, usados hasta la v4.1, y de formato 2. La campaña conserva sus claves del navegador, el escenario, la semilla, el relevo y el índice de lectura. El lector trabaja sobre una copia en memoria. Devuelve un estado válido de formato 2 o devuelve `null` si encuentra datos incompatibles.
 

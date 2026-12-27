@@ -27,6 +27,7 @@
     "tests/**/*.ts",
     "tools/balance.ts",
     "tools/gridCoach.ts",
+    "tools/decisiones.ts",
     "vite.config.ts"
   ]
 }

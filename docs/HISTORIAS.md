@@ -19,7 +19,7 @@ Vero despacha y ayuda a leer el tablero. Lili trabaja en enfermería y lleva un 
 
 Una misma escena puede tener tres mensajes según el suministro del sector. En plena Navidad, por ejemplo, las empanadas de Rocío pueden salir del horno, cruzar a otra cuadra o esperar a que su tía prenda el horno de barro. La condición `ifMode` se evalúa cuando llega el mensaje. El historial conserva la versión que realmente vio el jugador.
 
-El verano suma veinte decisiones de dos respuestas. Cada guardia tiene cuatro titulares de cierre posibles. Cada respuesta tiene una consecuencia inmediata que el motor registra en la conversación. El relevo conserva además una decisión clave de la guardia anterior y el resultado de atender la última cuadra.
+El verano suma veinte decisiones de dos respuestas. Cada guardia tiene cuatro titulares de cierre posibles. Cada respuesta tiene una consecuencia inmediata que el motor registra en la conversación. Catorce llamadas admiten [variantes en los pedidos](DECISIONES-44.md). El relevo conserva una decisión clave, el resultado de la última cuadra, el compromiso de radio y el [encargo vecinal](OBJETIVOS-44.md).
 
 | Guardia de origen | Decisión que retoma la siguiente | Alternativas, en orden |
 | --- | --- | --- |
@@ -63,5 +63,5 @@ El primer escalón conserva el valor de base en Normal y Brava. En Tranquila rec
 
 1. Definí un `Story` con identificador único, introducción, inicio, duración, curvas, eventos y cuatro titulares. `src/content/tucuman/voces.ts` reúne las funciones de mensajes, averías y llamadas. `reply` genera el detalle de la respuesta a partir de los mismos cambios que se aplican al elegirla.
 2. Registrá el par en `campania.ts`. El inicio y los perfiles de demanda usan minutos del día. El aporte, el clima, la temperatura, los eventos y los pronósticos usan minutos transcurridos desde el inicio. Las duraciones de los trabajos excluyen el viaje.
-3. Configurá el pronóstico y las posibles incidencias en `variantes.ts`. Reservá una zona sin averías para el reclamo de `campaign.ts`. Para otra ciudad, registrá su propio catálogo en `src/content/index.ts` y su presentación geográfica en `src/geo/index.ts`.
+3. Configurá el pronóstico y las posibles incidencias en `variantes.ts`. Reservá una zona sin averías para el reclamo de `src/content/tucuman/relevo.ts`. Para otra ciudad, registrá su propio catálogo en `src/content/index.ts` y su presentación geográfica en `src/geo/index.ts`.
 4. Comprobá las dos alternativas de cada decisión y el efecto del relevo. `node --import tsx --test tests/episodes.test.ts` valida el contenido y compara guardias activas y pasivas en las tres dificultades. `npm test` ejecuta también las demás pruebas.

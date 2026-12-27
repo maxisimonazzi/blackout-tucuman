@@ -11,6 +11,8 @@ El teléfono conserva la hora de la simulación. Abrirlo pone la guardia en paus
 - **Radio** contiene la apertura del episodio y los partes de la guardia. FM del Parque es una emisora de ficción. La apertura requiere reproducción manual y sonido habilitado. Se detiene al cambiar de sección, cerrar el teléfono, silenciar el juego u ocultar la pestaña. La transcripción permanece disponible aunque el archivo de voz falle.
 - **Prensa** muestra tres diarios ficticios en Tucumán. La Garcheta sigue los datos de servicio y reservas. El portal el tucumeño cuestiona a las autoridades y compara la espera de los barrios. Sintexto Tucumán da prioridad al impacto de la noticia y publica reacciones ficticias de lectores, con lenguaje fuerte. Tocá la ilustración para volver al mapa.
 
+La tarjeta de radio del tablero conserva las alertas pendientes aunque lleguen mensajes cotidianos. **R** abre el registro, que permite filtrar alertas y desplegar grupos. Los chats del teléfono se leen por separado. Ver [ritmo de la guardia](RITMO-44.md).
+
 ## Notas y entrevistas
 
 Las tres portadas comparten la hora y los datos de la partida. La nota desplegable **El pase de factura** permite leer cómo trata cada redacción el precio de la luz, la respuesta oficial y la experiencia del barrio. Se suman el último parte, la decisión que ya tomaste y los compromisos públicos. El grupo de Fede y Mamá es privado.

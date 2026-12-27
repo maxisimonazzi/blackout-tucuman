@@ -1,3 +1,5 @@
+.fl-derating{padding:10px 12px;background:#ffb24515;color:#ffcf87;font-size:13px;line-height:1.4;display:flex;align-items:center;gap:10px;border-radius:9px;border:1px solid #ffb24544;margin:0 0 10px}
+.fl-derating svg{flex:none}
 .fl-modal {
   position: fixed;
   inset: 0;

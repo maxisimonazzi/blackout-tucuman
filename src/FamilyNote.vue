@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import {ChevronRight} from 'lucide-vue-next'
-import type {Game,Story} from './core'
-import {formatTime} from './core'
+import { type Game, type Story, formatTime } from './core'
 import {familyPrompt,familyFollowup,names,unreadFamily} from './family/engine'
 import Avatar from './family/Avatar.vue'
 

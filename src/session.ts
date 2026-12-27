@@ -3,10 +3,12 @@ import type {Game,Command} from './core'
 import {scenario, key, bestKey, readSaved, finishRecord, forgetSave, recordKey, type Run, type HandOff, completed, bestStars, starsKey} from './campaign'
 import {episodes} from './content'
 import {mission,starsFor,summerRecord} from './missions'
+import {useRhythm} from './rhythm/useRhythm'
+import {createSaveGuard} from './saves/guard'
 import {soundSystem} from './sound'
 import {storageRead,storageWrite} from './ui'
 
-export type Dialog='help'|'menu'|'reset'|'credits'|'log'|'report'|'atlas'|'list'|'options'|'resources'|'campaign'|'phone'|'grid'|'street'|'crisis'|'family'|'training'|'generation'|'mission'|'finale'
+export type Dialog='backup'|'help'|'menu'|'reset'|'credits'|'log'|'report'|'atlas'|'list'|'options'|'resources'|'campaign'|'phone'|'grid'|'street'|'crisis'|'family'|'training'|'generation'|'mission'|'finale'
 export function session(run:Run){
  const {chapter}=run
  const {city,story,engine,forecast,fresh}=scenario(run)
@@ -22,7 +24,7 @@ export function session(run:Run){
  const report=computed(()=>engine.report(game.value))
  const goal=computed(()=>run.classic?undefined:mission(city,story,game.value,metrics.value))
  const stars=computed(()=>starsFor(game.value,goal.value,report.value.score,metrics.value.offline))
- const highest=ref(bestStars(chapter))
+ const highest=ref(bestStars(chapter,run))
  const history=shallowRef(episodes.map((_,i)=>completed(i)).filter((r):r is HandOff=>!!r))
  const complete=computed(()=>history.value.length===episodes.length)
  const sound=soundSystem()
@@ -30,33 +32,48 @@ export function session(run:Run){
  const calm=ref(storageRead('calm')?storageRead('calm')==='yes':matchMedia('(prefers-reduced-motion: reduce)').matches)
  const best=ref(Number(storageRead(bestKey(run)))||0)
  const previousBest=ref(best.value)
- const active=computed(()=>!paused.value&&!intro.value&&!game.value.finished&&!game.value.decision&&!dialog.value)
+ const blocked=ref(false)
+ const active=computed(()=>!blocked.value&&!paused.value&&!intro.value&&!game.value.finished&&!game.value.decision&&!dialog.value)
  const last=computed(()=>game.value.messages.at(-1))
  const timeText=computed(()=>metrics.value.time)
  const cheerZone=ref('')
  let clearCheer=0
  let timer=0,carry=0,prev=performance.now()
+ const guard=createSaveGuard(saveKey,()=>{
+   blocked.value=true
+   paused.value=true
+   sound.hush()
+ })
+ const rhythm=useRhythm({city,story,engine,game,paused,dialog,intro,sound,save,finish,classic:!!run.classic,locked:()=>blocked.value,resetClock:()=>{carry=0;prev=performance.now()}})
  function save(){
    if(intro.value||game.value.finished)return
-   const ok=storageWrite(saveKey,JSON.stringify({run,readId:readId.value,raw:engine.save(game.value)}))
+   const ok=guard.write({run,readId:readId.value,radioRead:rhythm.reviewed.value,raw:engine.save(game.value)})
+   if(blocked.value)return
    hasSave.value=true
-   storageWrite('recent',JSON.stringify(run))
+   if(ok)storageWrite('recent',JSON.stringify(run))
    if(!ok)warning.value='Guardado local no disponible. Mantené esta pestaña abierta para completar la guardia.'
    stored.value=game.value
  }
  function finish(){
    paused.value=true
+   if(!guard.check())return
    previousBest.value=best.value
    best.value=Math.max(best.value,report.value.score)
    storageWrite(bestKey(run),String(best.value))
-   const record=finishRecord(game.value,report.value.score,run.classic,goal.value?summerRecord(game.value,metrics.value,report.value,stars.value):undefined)
+   const record=finishRecord(game.value,report.value.score,run.classic,goal.value?summerRecord(game.value,metrics.value,report.value,stars.value,goal.value):undefined)
    const previous=complete.value
    history.value=[...history.value.filter(r=>r.episode!==record.episode),record]
      .sort((a,b)=>episodes.findIndex(p=>p.story.id===a.episode)-episodes.findIndex(p=>p.story.id===b.episode))
-   highest.value=Math.max(stars.value,highest.value,bestStars(chapter))
-   if(!storageWrite(recordKey(chapter),JSON.stringify(record))||!storageWrite(starsKey(chapter),String(highest.value)))
+   highest.value=Math.max(stars.value,highest.value,bestStars(chapter,run))
+   const savedRecord=storageWrite(recordKey(chapter),JSON.stringify(record))
+   const savedStars=run.classic||storageWrite(starsKey(chapter,run),String(highest.value))
+   const savedAlbum=run.classic||storageWrite(starsKey(chapter),String(Math.max(bestStars(chapter),highest.value)))
+   if(!savedRecord||!savedStars||!savedAlbum)
      warning.value='No se pudo guardar el cierre en este navegador.'
-   forgetSave(chapter);stored.value=null;hasSave.value=false
+   if(savedRecord&&savedStars&&savedAlbum){
+     forgetSave(chapter);guard.refresh();stored.value=null;hasSave.value=false
+     storageWrite('recent',JSON.stringify(run))
+   }
    dialog.value=complete.value&&(!previous||chapter===episodes.length-1)?'finale':'report'
    sound.cue('done')
  }
@@ -70,15 +87,16 @@ export function session(run:Run){
      game.value=engine.step(game.value)
      if(game.value.finished){finish();return}
      if(old!==last.value?.id){
-       sound.cue(last.value?.kind==='alert'||game.value.decision?'alert':'radio')
+       rhythm.notify(old??0)
        save()
      } else if(game.value.minute%5===0)save()
    }
  }
  function play(resume:boolean){
-   if(resume&&!stored.value)return
+   if(!guard.check()||(resume&&!stored.value))return
    cheerZone.value='';sound.hush()
    game.value=resume?stored.value!:fresh()
+   rhythm.reset(resume,saved?.radioRead)
    readId.value=resume?Math.min(game.value.messages.length,Math.max(0,readId.value)):0
    warning.value=''
    storageWrite('campaign.settings',JSON.stringify({difficulty:run.difficulty,advanced:run.advanced}))
@@ -94,6 +112,7 @@ export function session(run:Run){
    game.value=fresh();speed.value=1;sound.sleep()
  }
  function act(cmd:Command){
+   if(blocked.value)return
    const preview=engine.preview(game.value,cmd)
    if(!preview.ok||intro.value||game.value.finished)return
    const previous=game.value
@@ -113,7 +132,7 @@ export function session(run:Run){
    save()
  }
  function setSpeed(n?:number){
-   if(intro.value||dialog.value||game.value.decision||game.value.finished)return
+   if(blocked.value||intro.value||dialog.value||game.value.decision||game.value.finished)return
    if(n){speed.value=n;paused.value=false}
    else paused.value=!paused.value
    if(paused.value)save()
@@ -132,12 +151,14 @@ export function session(run:Run){
    timer=window.setInterval(frame,75)
    document.addEventListener('visibilitychange',visibility)
    window.addEventListener('pagehide',save)
+   window.addEventListener('storage',guard.changed)
  })
  onUnmounted(()=>{
    clearTimeout(clearCheer)
    clearInterval(timer);sound.dispose()
    document.removeEventListener('visibilitychange',visibility)
    window.removeEventListener('pagehide',save)
+   window.removeEventListener('storage',guard.changed)
  })
- return {run,chapter,forecast,readId,hasSave,savedMinute,engine,city,story,game,metrics,report,goal,stars,highest,history,complete,stored,active,warning,sound,calm,intro,paused,speed,dialog,best,previousBest,last,timeText,cheerZone,play,toHome,act,setSpeed,save}
+ return {rhythm,blocked,run,chapter,forecast,readId,hasSave,savedMinute,engine,city,story,game,metrics,report,goal,stars,highest,history,complete,stored,active,warning,sound,calm,intro,paused,speed,dialog,best,previousBest,last,timeText,cheerZone,play,toHome,act,setSpeed,save}
 }

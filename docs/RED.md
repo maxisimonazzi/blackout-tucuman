@@ -2,6 +2,8 @@
 
 Complemento de la [guía de juego](../GUIA.md) y el [contrato del motor](MOTOR.md). Todos los equipos, sus conexiones y sus reglas son ficticios. El diagrama distribuye fichas de carga sin consultar coordenadas, calles ni instalaciones. Sus porcentajes y plazos sirven exclusivamente para jugar.
 
+En la v4.4, Bruma y Cuarzo sufren limitaciones temporales en las dos últimas guardias de Avanzado. El unifilar indica la capacidad disponible y hasta cuándo dura la restricción. Ver [horarios y condiciones](DECISIONES-44.md) y [ensayo sin afectar el turno](UNIFILAR-VERO.md).
+
 ## Cómo leer el unifilar
 
 El diagrama se abre en operación avanzada y pausa el reloj. Arriba aparecen el consumo, el aporte del grupo, el margen general y el aporte regional. Cada columna representa una subestación inventada con su línea, su transformador y los sectores que alimenta.

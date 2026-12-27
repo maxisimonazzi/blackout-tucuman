@@ -348,3 +348,14 @@
   .bo-dialog[open]:not(.bo-calm) { animation: none }
   .bo-dialog button, .bo-switch::after { transition: none }
 }
+.bo-actions.bo-end-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.bo-actions.bo-end-actions button,.bo-backup .bo-actions button,.bo-reset .bo-actions button{min-height:44px;height:auto;white-space:normal}
+.bo-backup input[hidden]{display:none}
+.bo-backup [role=status]:empty{display:none}
+.bo-answer .bo-estimate.bo-warn{color:#ffa894}
+.conflict-cover{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#020b13d9;z-index:4000}
+.conflict-cover section{border-radius:18px;max-width:410px;line-height:1.5;padding:24px}
+.conflict-cover h2{font-size:21px;margin:0 0 12px}
+.conflict-cover p{font-size:15px;color:#c2d4e5}
+.conflict-cover button{width:100%;min-height:44px}
+@media(max-width:480px){.bo-actions.bo-end-actions,.bo-reset .bo-actions,.bo-backup .bo-actions{display:grid;grid-template-columns:1fr;gap:7px}}

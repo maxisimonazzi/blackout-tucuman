@@ -5,6 +5,7 @@ export const blackout: Story = {
   id: 'blackout', title: 'BLACKOUT · La caída de El Bracho', date: '14 de febrero',
   intro: 'Falló el enlace de El Bracho. Las dos ciudades están a oscuras. Recuperá los siete sectores por etapas y sostené la red hasta las 06:00.',
   start: 20 * 60, duration: 600,
+  stationLimit: { bus: 'C', from: 198, until: 256, fraction: .58, cause: 'Cuarzo sigue con un equipo de respaldo.' },
   supply: [[0, 0], [12, 149], [63, 290], [111, 390], [167, 490], [217, 526], [262, 295], [324, 341], [392, 402], [452, 447], [504, 530]],
   temperature: [[0, 39], [83, 37], [232, 35], [296, 30], [406, 28], [600, 26]],
   weather: [[0, 'cloud'], [150, 'clear'], [213, 'cloud'], [255, 'storm'], [318, 'rain'], [393, 'cloud'], [515, 'clear']],

@@ -16,9 +16,7 @@
 }
 @media(max-width:390px){
  .with-vero .group{gap:5px}
- .with-vero .group .icon,.with-vero .vero-help{height:31px;width:31px;min-height:31px}
- .with-vero .vero-help .phone-avatar{width:25px;height:25px}
 }
-@media(max-width:365px){
- .with-vero:has(.wiring) .conditions{display:none}
+@media(pointer:coarse),(max-width:760px){
+ .gamebar.with-vero .vero-help{min-height:44px;min-width:44px;justify-content:center}
 }

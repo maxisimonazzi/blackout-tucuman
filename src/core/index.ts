@@ -1,5 +1,5 @@
 import type { City, Command, EngineOptions, Game, GridCommand, Message, MessageKind, Metrics, Mode, Preview, Service, Story, ZoneState } from './types'
-import { autoTrip, clamp, DECAY, DEFICIT_GRACE, evaluate, LIMIT, read, responseTime, switchTo } from './model'
+import { autoTrip, clamp, DECAY, DEFICIT_GRACE, evaluate, formatTime, LIMIT, read, reservesAfter, responseTime, switchTo } from './model'
 import { advanceGrid, blocked, copyGrid, createGrid, gridAfter, inspectGrid, network, operate } from './grid'
 import { assignClaim, inspect, openClaim } from './claim'
 import { copyCrew, createCrews, crewName, forecastCrew, releaseCrew, restCrew, restReason, REST_MINUTES, sendCrew, tickCrew } from './teams'
@@ -11,7 +11,7 @@ import { HYDRO, advanceHydro, current, hydroBlock, startHydro } from './sources'
 
 export type * from './types'
 export { validate } from './validation'
-export { formatTime } from './model'
+export { formatTime, reserveForecast } from './model'
 export { HYDRO } from './sources'
 export { available as crewAvailable, spent as crewSpent, REST_MINUTES, EXTRA_FATIGUE } from './teams'
 export { PLEDGE_MINUTES, PLEDGE_TRUST } from './pledge'
@@ -53,7 +53,7 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
   const grid = (game: Game, cmd?: GridCommand) => {
     if (!net || !game.grid) return undefined
     const state = cmd && !blocked(game.grid, cmd) ? gridAfter(game.grid, cmd) : game.grid
-    return inspectGrid(net, state, metrics({ ...game, grid: state }))
+    return inspectGrid(net, state, metrics({ ...game, grid: state }), game.minute)
   }
   const services = (service: Service) => city.zones.filter(s => s.service === service)
   const pumps = services('water')
@@ -67,6 +67,17 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
   }
 
   function events(g: Game) {
+    const limit = net?.limit
+    if (limit && (g.minute === Math.max(0, limit.from-10) || g.minute === limit.from || g.minute === limit.until)) {
+      const bus = grid(g)?.buses.find(b=>b.id===limit.bus)
+      if (bus && g.minute === limit.until)
+        send(g, 'success', 'Unifilar', bus.name+' recuperó su capacidad normal. Revisá si hace falta devolver carga o apagar el grupo.')
+      else if (bus) {
+        const interval = 'De '+formatTime(story,limit.from)+' a '+formatTime(story,limit.until)
+        const text = limit.cause+' '+interval+', capacidad al '+Math.round(limit.fraction*100)+' %. Revisá el unifilar.'
+        send(g, g.minute === limit.from?'alert':'radio', bus.name, text)
+      }
+    }
     if (options.claim?.at === g.minute) openClaim(g, options.claim, send)
     for (const event of story.events) {
       if (event.at !== g.minute) continue
@@ -221,8 +232,11 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       const c = d.options.find(option => option.id === cmd.id)!
       g.choices[d.id] = c.id
       g.trust = clamp(g.trust + (c.trust ?? 0))
-      g.water = clamp(g.water + (c.water ?? 0))
-      g.hospital = clamp(g.hospital + (c.hospital ?? 0))
+      Object.assign(g, reservesAfter(g,c))
+      if (game.water > 30 && g.water <= 30)
+        send(g, 'alert', 'Agua', 'Queda poca reserva tras el reparto. Dale prioridad al bombeo.', pumps[0]?.id)
+      if (game.hospital > 30 && g.hospital > 0 && g.hospital <= 30)
+        send(g, 'alert', 'Guardia', 'Queda poco combustible tras el reparto. Revisá la alimentación del hospital.', hospitals[0]?.id)
       hospitalChange(g, game.hospital)
       if (c.bonus) g.bonuses.push({ mw: c.bonus.mw, until: g.minute + c.bonus.minutes })
       g.decision = null
@@ -240,8 +254,13 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
       z.surge = Math.max(0, z.surge - DECAY)
       if (z.surge < 1e-9) z.surge = 0
     }
+    // La cobertura del mapa describe conexiones. Agotada la tolerancia,
+    // las reservas y la confianza solo se sostienen con la carga respaldada.
+    // service se evalúa antes de sumar este minuto en protection.
+    const backed = m.margin < 0 && m.load > 0 && g.stats.deficitMinutes >= DEFICIT_GRACE
+      ? Math.max(0, m.available / m.load) : 1
     const mean = (zones: typeof pumps) => zones.length
-      ? zones.reduce((total, zone) => total + m.zones[zone.id].fraction, 0) / zones.length : 1
+      ? backed * zones.reduce((total, zone) => total + m.zones[zone.id].fraction, 0) / zones.length : 1
     const water = g.water
     const hospital = g.hospital
     g.water = clamp(water + 1.14 * mean(pumps) - 0.78)
@@ -257,7 +276,7 @@ export function createEngine(city: City, story: Story, options: EngineOptions = 
     hospitalChange(g, hospital)
     if (g.hospital === 0) g.stats.emergencyMinutes++
     const recovered = m.coverage > 99.99 && m.margin >= 0 ? 0.055 : 0
-    const lost = (100 - m.coverage) * 0.0032 + (g.water <= 30 ? 0.065 : 0) + (g.hospital <= 30 ? 0.09 : 0)
+    const lost = (100 - m.coverage * backed) * 0.0032 + (g.water <= 30 ? 0.065 : 0) + (g.hospital <= 30 ? 0.09 : 0)
     g.trust = clamp(g.trust + recovered - lost)
   }
 

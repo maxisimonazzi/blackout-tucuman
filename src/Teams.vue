@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { ArrowUpRight, ChevronDown, Coffee, Route, Truck, Wrench, Siren, X } from 'lucide-vue-next'
-import { crewSpent, EXTRA_FATIGUE, REST_MINUTES } from './core'
-import type { Game, Crew, DispatchOrder, Command, Preview, TeamSpec } from './core'
+import {
+  crewSpent, EXTRA_FATIGUE, REST_MINUTES, type Game, type Crew, type DispatchOrder, type Command,
+  type Preview, type TeamSpec,
+} from './core'
 
 const props = defineProps<{
   game: Game

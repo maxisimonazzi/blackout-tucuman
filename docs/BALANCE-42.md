@@ -74,4 +74,4 @@ En conjunto hubo 419 pares favorables al atento, un empate y ninguna victoria de
 
 Los perfiles tienen prioridades fijas y responden las llamadas de inmediato. Conocen los objetivos públicos, como la hora del brindis. No leen el guion futuro para decidir qué reparar. El perfil de seis minutos aplica varias órdenes en la misma pausa y representa solo una posible cadencia de juego. La comparación directa contra la demora se hizo en Normal simple. La campaña completa cubre las tres dificultades y ambos modos con dos estrategias distintas. Queda por observar a personas jugando para evaluar si entienden los avisos y si el ritmo les resulta entretenido.
 
-[Guía del juego](../GUIA.md) · [Pruebas anteriores de la v4.0](BALANCE.md)
+[Guía del juego](../GUIA.md) · [Pruebas anteriores de la v4.0](BALANCE-40.md)

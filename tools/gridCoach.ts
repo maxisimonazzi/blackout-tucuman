@@ -39,7 +39,7 @@ function follow(chapter:number,seed:number,every:number,advanced:boolean,respons
     g=e.step(g)
   }
   const goal=mission(s.city,s.story,g,e.metrics(g))
-  return {score:e.report(g).score,won:goal?.status==='won',trips:g.grid?.trips??0,orders,counts,off:e.metrics(g).offline>0}
+  return {score:e.report(g).score,won:goal?.status==='won',trips:g.grid?.trips??0,orders,counts,off:e.metrics(g).offline>0,secondary:goal?.secondary}
 }
 
 const all=process.argv.includes('--todas')
@@ -55,7 +55,8 @@ for(const chapter of all?[0,1,2,3,4,5]:[0,1,2,3]){
   const total=(key:'trips'|'orders'|'score'|'won'|'off')=>rows.reduce((a,r)=>a+Number(r[key]),0)
   const mean=(key:'score'|'orders')=>(total(key)/rows.length).toFixed(1)
   const moves=['transfer','generator','resetGrid'].map(k=>rows.reduce((a,r)=>a+(r.counts[k]??0),0))
-  console.log('G'+(chapter+1),'media',mean('score'),'mínimo',Math.min(...rows.map(x=>x.score)),'misiones',total('won'),'cierres incompletos',total('off'),'disparos térmicos',total('trips'),'órdenes medias',mean('orders'),'transferencias/grupo/rearme',moves.join('/'))
+  const extras=rows.filter(r=>r.secondary?.status==='won')
+  console.log('G'+(chapter+1),'media',mean('score'),'mínimo',Math.min(...rows.map(x=>x.score)),'misiones',total('won'),'cierres incompletos',total('off'),'disparos térmicos',total('trips'),'órdenes medias',mean('orders'),'transferencias/grupo/rearme',moves.join('/'),'encargos',extras.length,'recuperaciones',extras.filter(r=>r.secondary?.recovery).length)
   if(total('score')/rows.length<80)process.exitCode=1
 }
 }

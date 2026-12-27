@@ -162,6 +162,10 @@
  .entrance:has(.choose-story){margin-top:11px}
 }
 
+.cp-album{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;font-size:12px;line-height:1.5;color:#bbccd8;margin:9px 0 14px}
+.cp-album span:first-child{display:flex;align-items:center;gap:5px;color:var(--gold,#ffd76d)}
+.cp-album small{font-size:11px;color:#a4b5ca;width:100%}
+.campaign .cp-content .season-task>span{white-space:normal;min-width:90px}
 .word{display:flex;align-items:center;gap:7px;flex-wrap:wrap;border:1px solid #7b99cd52;background:#6c83c716;border-radius:7px;padding:10px;font-size:12px;color:#cee0ff;margin-top:9px}
 .word>button{width:100%;font-weight:560;justify-content:start;font-size:12px}
 .word>button svg:last-child{margin-left:auto}

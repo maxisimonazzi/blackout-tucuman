@@ -2,6 +2,7 @@ import { HYDRO, type City, type Game, type Metrics, type Story, type createEngin
 import { gridPlan, recovery } from './gridPlan'
 import { current } from '../core/sources'
 import { decimal } from '../ui'
+import { mission } from '../missions'
 
 export type Focus =
   | { kind:'zone'; zone:string; mode?:'limited'|'full' }
@@ -125,7 +126,7 @@ function toast(ctx:Context):Advice|undefined{
   }
 }
 
-function discover({rotation=0,game:g}:Context):Advice {
+function discover({rotation=0,game:g,city,story,metrics}:Context):Advice {
   const options:Advice[] = []
   if (g.sources) options.push(
     hint('discover:mission','¿Cuál es la meta?','Abrí Misión. Ahí tenés el objetivo de hoy y cómo ganar las tres estrellas.',{kind:'mission'}),
@@ -137,7 +138,15 @@ function discover({rotation=0,game:g}:Context):Advice {
     'Mirá Tránsito y señal. Si hay cruces sin semáforos, abrir un corredor puede acortar el viaje.',{kind:'urban'}))
   if (g.grid) options.push(hint('discover:grid','El calor de las estaciones',
     'Abrí el unifilar. Una rama puede recalentarse aunque sobre potencia en la ciudad.',{kind:'grid'}))
-  return options[Math.max(0,Math.floor(rotation))%options.length]
+  const next=options[Math.max(0,Math.floor(rotation))%options.length]
+  // El encargo sólo reemplaza el recordatorio de Misión durante una pausa tranquila.
+  // No compite con la atención a las averías, la reserva ni la recuperación normal.
+  if(next.key==='discover:mission'){
+    const extra=mission(city,story,g,metrics)?.secondary
+    if(extra?.status==='open')
+      return hint(next.key,extra.title,'Tocá la bandera. '+extra.goal+' '+extra.detail,next.focus)
+  }
+  return next
 }
 
 /** Solo usa el parte actual y las previsiones visibles. La interfaz decide cuándo mostrarlo. */

@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, reactive, ref, shallowRef, watch} from 'vue'
-import {Plus,Minus,LocateFixed, Trees,Landmark,MountainSnow,FlagTriangleRight, Amphora, MapPin, X, Goal, Zap, TriangleAlert, Wrench, Droplets, Hospital, MapPinned, ArrowUpRight, Crosshair, RotateCcw} from 'lucide-vue-next'
+import {
+  Plus, Minus, LocateFixed, Trees, Landmark, MountainSnow, FlagTriangleRight, Amphora, MapPin, X, Goal,
+  Zap, TriangleAlert, Wrench, Droplets, Hospital, MapPinned, ArrowUpRight, Crosshair, RotateCcw,
+  Binoculars, House,
+} from 'lucide-vue-next'
 import {createTerrain} from './terrain'
-import {Binoculars, House} from 'lucide-vue-next'
 import Panorama from './street/Panorama.vue'
 import {hasStreets,scene} from './street/model'
 import {carryLights,lightWaves,litSince,LIGHT_TIME} from './street/lights'
@@ -124,15 +127,18 @@ function fit(){
  const intro=props.intro&&!props.explore
  const compact=mobile.value
  const side=compact?0:(intro?Math.max(320,Math.min(w*.325,455)):props.intro?0:Math.max(300,Math.min(w*.255,342)))
- const right=compact?(!props.intro&&!props.panel&&h<780?38:0):70
- const top=compact?(intro?38:props.intro?54:props.game.sources&&!props.panel?146:109):props.intro?60:82
- const bottom=compact?(intro?h*.49:props.panel?h*.43:props.intro?42:173):intro?50:props.intro?30:116
+ const dualRail=compact&&!props.intro&&!props.panel&&h<=760&&h>565
+ const left=dualRail?22:0
+ const right=compact?(!props.intro&&!props.panel&&h>565?47:0):70
+ const short=!props.intro&&!props.panel&&(compact?h<=565:h<=500)
+ const top=short?(compact&&w<=558?225:113):compact?(intro?38:props.intro?54:(props.game.sources&&!props.panel?146:109)+(w<=558?43:0)):props.intro?60:82
+ const bottom=short?(compact&&w<=558?115:compact?62:87):compact?(intro?h*.49:props.panel?h*.43:props.intro?42:173):intro?50:props.intro?30:116
  const height=h-top-bottom
- const width=w-side-right
+ const width=w-side-right-left
  const focus=a.focus
  camera.base=Math.max(0.14,Math.min(width/focus.w, Math.max(height,125)/focus.h))
  camera.z=1
- camera.cx=focus.x+focus.w*.5-(side-right)/2/camera.base
+ camera.cx=focus.x+focus.w*.5-(side+left-right)/2/camera.base
  camera.cy=focus.y+focus.h*.5-(top-bottom)/2/camera.base
  if(compact&&intro)camera.cy+=40
  if(isSurvey.value&&surveys.value){

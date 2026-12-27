@@ -42,6 +42,10 @@ export function validate(city: City, story: Story, options: EngineOptions = {}):
   check(id(story.id) && text(story.title) && text(story.date) && text(story.intro), 'Revisar los datos del episodio')
   check(['excellent', 'good', 'poor', 'bad'].every(k => text(story.endings[k as keyof Story['endings']])), 'Faltan titulares del cierre')
   check(integer(story.start, 0, 1439) && integer(story.duration, 1), 'Inicio o duración inválidos')
+  const limit = story.stationLimit
+  if (limit) check(['A','B','C'].includes(limit.bus) && integer(limit.from, 1, story.duration-1)
+    && integer(limit.until, limit.from+1, story.duration) && limit.fraction > 0 && limit.fraction < 1
+    && Number.isFinite(limit.fraction) && text(limit.cause), 'Revisar la capacidad temporal de la estación')
   const claim = options.claim
   if (claim) check(integer(claim.at, 0, story.duration - 1) && ids.includes(claim.zone) && typeof claim.real === 'boolean'
     && (claim.repair === undefined || integer(claim.repair, 1)) && (claim.from === undefined || text(claim.from))

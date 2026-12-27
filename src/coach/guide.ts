@@ -1,6 +1,5 @@
 import type { City, Game, Metrics, Preview, Command } from '../core'
-import type { Layer } from '../ui'
-import { decimal, signed } from '../ui'
+import { type Layer, decimal, signed } from '../ui'
 import type { Advice, Focus } from './advice'
 import type { Cue } from './narration'
 
