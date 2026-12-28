@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
 import { check45 } from './ui45.mjs'
 import { checkPress } from './press.mjs'
+import { checkPages } from './pages.mjs'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -10,9 +11,10 @@ import { scenario, newRun, key, starsKey } from '../src/campaign.ts'
 
 const chrome =
   process.env.BLACKOUT_CHROME ||
-  ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find((p) =>
-    existsSync(p),
-  )
+  (!process.env.GITHUB_ACTIONS &&
+    ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome'].find((p) =>
+      existsSync(p),
+    ))
 const browser = await chromium.launch({ headless: true, ...(chrome ? { executablePath: chrome } : {}) })
 const url = pathToFileURL(resolve(process.argv[2] || 'Jugar.html')).href
 const errors = []
@@ -174,6 +176,7 @@ try {
   console.log('OK · acciones visibles, controles táctiles, grupo móvil, Brava y ensayo de Vero')
   await checkPress(start, shot)
   console.log('OK · siglas, tres rondas de entrevistas, comprobante y archivo real')
+  if (!process.argv[2]) await checkPages(browser)
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

@@ -1,25 +1,117 @@
 name: BLACKOUT
+
 on:
   push:
+    branches: [main]
+    paths-ignore: &docs
+      - '*.md'
+      - 'docs/**'
+      - 'images/**'
   pull_request:
+    paths-ignore: *docs
   workflow_dispatch:
+    inputs:
+      balance:
+        description: Simular las campañas, el reparto de cortes, Vero y El Bracho
+        type: boolean
+        default: true
+      publicar:
+        description: Publicar en Pages si se ejecuta desde main
+        type: boolean
+        default: false
+
 permissions:
   contents: read
+
+# Cancelar revisiones obsoletas sin interrumpir una publicación en curso.
+concurrency:
+  group: blackout-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name == 'workflow_dispatch' && !inputs.publicar && 'manual' || 'ci' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  game:
+  verify:
+    name: Verificar el juego
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      BLACKOUT_PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      PUBLICAR: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publicar)) }}
+    outputs:
+      index_hash: ${{ steps.web.outputs.index_hash }}
+      worker_hash: ${{ steps.web.outputs.worker_hash }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run verify
-      - run: npm run balance -- 42 777 1123 17 16 91 2000 4 2026 482
-      - run: npm run balance -- fair 42 777 1123 17 16 91 2000 4 2026 482
-      - run: npm run balance:vero
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Revisar código y formato
+        run: npm run lint && npm run format:check
+      - name: Probar motor y campaña
+        run: npm test
+      - name: Compilar web y portátil y revisar privacidad
+        run: npm run build
+      - name: Preparar Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Probar el portátil y la web con y sin conexión
+        run: npm run test:ui
+      - name: Simular partidas y comprobar el balance
+        if: github.event_name == 'workflow_dispatch' && inputs.balance
+        run: |
+          seeds=(42 777 1123 17 16 91 2000 4 2026 482)
+          npm run balance -- "${seeds[@]}"
+          npm run balance -- fair "${seeds[@]}"
+          npm run balance:vero
+          npm run balance:45
+        shell: bash
+      - name: Identificar la compilación verificada
+        id: web
+        if: env.PUBLICAR == 'true'
+        run: |
+          echo "index_hash=$(sha256sum dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "worker_hash=$(sha256sum dist/sw.js | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Preparar solo la web verificada
+        if: env.PUBLICAR == 'true'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  deploy:
+    name: Publicar en GitHub Pages
+    needs: verify
+    if: github.ref == 'refs/heads/main' && needs.verify.outputs.index_hash != '' && needs.verify.outputs.worker_hash != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Publicar la compilación aprobada
+        id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Comprobar la portada y la versión de la caché en la URL pública
+        env:
+          SITE: ${{ steps.pages.outputs.page_url }}
+          INDEX_HASH: ${{ needs.verify.outputs.index_hash }}
+          WORKER_HASH: ${{ needs.verify.outputs.worker_hash }}
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          for attempt in {1..12}; do
+            if curl -fsSL --max-time 15 "${SITE%/}/?build=$GITHUB_SHA" -o index.html &&
+               curl -fsSL --max-time 15 "${SITE%/}/sw.js?build=$GITHUB_SHA" -o sw.js &&
+               printf '%s  index.html\n%s  sw.js\n' "$INDEX_HASH" "$WORKER_HASH" | sha256sum --check; then
+              echo "### [Jugar BLACKOUT]($SITE)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::La versión servida en Pages todavía no coincide con la compilación verificada."
+          exit 1

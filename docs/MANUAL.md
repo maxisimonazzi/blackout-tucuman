@@ -74,7 +74,7 @@ El servidor de desarrollo escucha en [127.0.0.1:5182](http://127.0.0.1:5182). En
 | `npm run verify` | Ejecuta ESLint, comprueba el formato de los módulos seleccionados, corre pruebas, compila y juega sin conexión en un perfil aislado. |
 | `npm run lint` | Revisa TypeScript, componentes Vue y herramientas. |
 | `npm run format:check` | Comprueba el estilo de copias, diálogos extraídos y sus pruebas. `npm run format` lo aplica. |
-| `npm run test:ui` | Prueba el juego portátil ya compilado con Playwright y Chromium. |
+| `npm run test:ui` | Prueba el portátil y sirve `dist/` en una subcarpeta local. Comprueba que la web almacene todos los recursos y permita reanudar sin conexión. |
 | `npm run balance:decisions` | Compara respuestas alternativas a las llamadas. |
 | `npm run balance:vero` | Recorre las seis guardias de las dos modalidades siguiendo las pistas. |
 | `npm run balance:45` | Compara las tres opciones de Defensa Civil y Avanzado con 60 semillas, con y sin relevo. Informa también el resultado con el requisito anterior. |
@@ -89,6 +89,17 @@ El servidor de desarrollo escucha en [127.0.0.1:5182](http://127.0.0.1:5182). En
 Las pruebas de interfaz usan Chrome disponible en el equipo, la ruta de `BLACKOUT_CHROME` o el Chromium instalado para Playwright. Si el equipo no tiene un navegador compatible, instalá el de pruebas con `npx playwright install chromium`. En [quality.yml](../.github/workflows/quality.yml) está el flujo de integración continua para GitHub Actions. No hace falta configurar un remoto para ejecutar los controles localmente.
 
 Para la edición web hay que servir el contenido de `dist/` en HTTP local o HTTPS. La primera carga completa instala una caché para jugar sin internet. Para uso directo desde el explorador de archivos elegí `Jugar.html`. La versión web y la portátil mantienen guardados separados. La aplicación funciona íntegramente en el navegador.
+
+## Publicar en GitHub Pages
+
+[BLACKOUT en línea](https://maxisimonazzi.github.io/blackout-tucuman/) se publica desde el flujo [BLACKOUT](../.github/workflows/quality.yml). El origen de Pages en GitHub es **GitHub Actions**. El `index.html` de la raíz es la entrada de desarrollo de Vite. La web que se entrega al navegador está en `dist/`.
+
+- **Push a main.** El flujo ejecuta los controles, compila una sola vez y prueba el portátil y la web. Si pasan, el trabajo de publicación recibe únicamente el contenido de `dist/`. Después compara el HTML y el archivo de caché publicados con los de la compilación probada.
+- **Pull request.** Se ejecutan las verificaciones sin publicar. Las revisiones nuevas cancelan las anteriores de la misma propuesta.
+- **Documentación.** Cambiar solo Markdown de la raíz, `docs/` o `images/` no inicia una compilación. Las etiquetas tampoco despliegan el juego.
+- **Ejecución manual.** En **Actions → BLACKOUT → Run workflow** se pueden activar las simulaciones largas. La opción para publicar está desactivada por defecto y solo funciona desde `main`.
+
+Para mantener al día el portátil descargable, ejecutá `npm run verify` antes de confirmar cambios del juego e incluí `Jugar.html` si cambió. Las dependencias, `dist/`, los resultados de pruebas y los archivos de `docs/privado/` quedan fuera de Git. Los archivos versionados del repositorio son públicos.
 
 ## Cómo compartir la partida
 
