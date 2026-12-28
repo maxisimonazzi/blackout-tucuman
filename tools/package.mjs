@@ -39,6 +39,20 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
   await Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==key).map(k=>caches.delete(k)))
   await self.clients.claim()
 })()))
+// Solo el worker que controla la portada conoce la lista de su propia versión.
+self.addEventListener('message',event=>{
+  const port=event.ports[0]
+  if(event.data!=='blackout:check-offline'||!port)return
+  event.waitUntil((async()=>{
+    try {
+      const cache=await caches.open(key)
+      const urls=new Set((await cache.keys()).map(request=>request.url))
+      port.postMessage(files.every(path=>urls.has(new URL(path,self.registration.scope).href)))
+    } catch {
+      port.postMessage(false)
+    }
+  })())
+})
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET'||!event.request.url.startsWith(self.registration.scope))return
   event.respondWith((async()=>{

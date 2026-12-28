@@ -29,6 +29,10 @@ o lo guardás para la madrugada?
   </tr>
 </table>
 
+## Adelanto
+
+https://github.com/user-attachments/assets/d1fb65fa-49f4-4590-8e01-602c7370e5c9
+
 Para empezar, elegí **Iniciar guardia** y seguí las indicaciones de Vero. La partida queda en tu navegador.
 Después de la primera carga completa podés jugar sin conexión.
 

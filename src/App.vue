@@ -4,9 +4,10 @@ import {
   ArrowLeft, ArrowRight, BookOpen, ChevronRight, Clock3, Cloud, CloudLightning, CloudRain, SkipForward,
   Smartphone, Network, Layers3, Info, List, Map as MapIcon, MapPin, Menu, Moon, Pause, Play, Radio,
   RotateCcw, SlidersHorizontal, Sun, TriangleAlert, Truck, Volume2, VolumeX, X, Zap, Siren, PartyPopper,
-  GraduationCap,
+  GraduationCap, ArrowUpRight,
 } from 'lucide-vue-next'
 import MapView from './MapView.vue'
+import OfflineStatus from './OfflineStatus.vue'
 import Operations from './Operations.vue'
 import Dialogs from './Dialogs.vue'
 import {session,type Dialog} from './session'
@@ -227,7 +228,10 @@ onUnmounted(()=>{window.clearTimeout(clearRecovery);window.removeEventListener('
  <div v-if="intro" class="coverGradient"></div>
  <header v-if="intro" class="titlebar">
    <button v-if="explore" class="text-action glass" @click="toggleExplore"><ArrowLeft :size="16"/> Volver al inicio</button>
-   <div v-else class="station"><span class="station-mark"><Zap fill="currentColor" :size="20" :stroke-width="2.4"/></span>Centro de control <i></i> <b>{{district.region}}</b></div>
+   <template v-else>
+     <div class="station"><span class="station-mark"><Zap fill="currentColor" :size="20" :stroke-width="2.4"/></span>Centro de control <i></i> <b>{{district.region}}</b></div>
+     <OfflineStatus/>
+   </template>
    <div class="group">
      <button v-if="!explore" class="icon" aria-label="Cómo jugar" title="Cómo jugar (?)" @click="open('help')"><BookOpen :size="17"/></button>
      <button v-if="!explore&&stored" class="icon" aria-label="Explorar mapa" title="Explorar mapa" @click="toggleExplore"><MapIcon :size="18"/></button>
@@ -268,6 +272,9 @@ onUnmounted(()=>{window.clearTimeout(clearRecovery);window.removeEventListener('
       <button class="fiction-note" @click="open('credits')" aria-label="Ficción y uso de marcas. Ver créditos">
         <Info :size="14" aria-hidden="true"/><span><b>Obra de ficción.</b> Las marcas pertenecen a sus titulares. Los diálogos y las entrevistas son inventados.</span>
       </button>
+      <a class="author-link" href="https://maxisimonazzi.com.ar/" target="_blank" rel="noopener noreferrer">
+        Desarrollado por <strong>Maxi Simonazzi</strong><ArrowUpRight :size="14" aria-hidden="true"/>
+      </a>
      </div>
    </main>
    <div class="opening-footer">

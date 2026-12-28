@@ -5,6 +5,7 @@ dist/
 .vite/
 playwright-report/
 test-results/
+/assets/difusion/*.mp4
 .venv-geo/
 .geo-cache/
 .geo-revision/

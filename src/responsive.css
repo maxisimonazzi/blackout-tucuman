@@ -50,13 +50,9 @@
 }
 @media (max-height:790px) and (min-width:761px){
  .shell{--hud:16px;--top:62px}
- .welcome{top:50%}
- .title{font-size:min(7.65vw,13.6vh)}
  .subbrand{margin-top:9px}
- .teaser{margin-top:4.8vh}
  .teaser h1{font-size:32px;margin:9px 0}
  .teaser p{line-height:1.48;font-size:14px;max-width:25em}
- .entrance{margin-top:4.1vh}
  .meta{margin-top:14px}
  .begin{min-height:49px}
  .sub-actions{margin-top:8px}
@@ -82,14 +78,24 @@
  .assignment .panel-section{padding:8px 16px}
  .layers{bottom:26px}
 }
-@media(min-width:761px) and (max-height:645px){
+@media(min-width:761px) and (max-height:880px){
+ .titlebar{top:22px}
+ .title{font-size:min(7.65vw,13.6vh)}
+ .welcome{top:51%}
+ .teaser{margin-top:4vh}
+ .entrance{margin-top:3.5vh}
+}
+@media(min-width:761px) and (max-height:735px){
  .titlebar{top:14px}
- .opening-footer,.teaser .edition,.opening .map-tools .explore{display:none}
- .welcome{max-height:calc(100dvh - 95px);top:62px;transform:none;overflow-y:auto;width:clamp(306px,32vw,410px)}
- .subbrand{font-size:12px}
  .teaser,.entrance{margin-top:19px}
- .teaser p{font-size:13px}
  .teaser h1{font-size:27px}
+ .sub-actions{gap:6px}
+}
+@media(min-width:761px) and (max-height:645px){
+ .opening-footer,.teaser .edition,.opening .map-tools .explore{display:none}
+ .opening .welcome{max-height:calc(100dvh - 95px);top:62px;transform:none;overflow-y:auto;width:clamp(306px,32vw,410px)}
+ .subbrand{font-size:12px}
+ .teaser p{font-size:13px}
  .title{font-size:74px}
  .radio-banner{width:var(--panel);max-height:72px;min-height:65px;padding:9px}
  .speech>span:last-child{-webkit-line-clamp:2;font-size:11px}
@@ -105,9 +111,11 @@
  .station{font-size:10px;gap:8px;letter-spacing:.05em}
  .station-mark{width:24px;height:24px}
  .station-mark svg{width:16px}
+ .offline-ready{font-size:11px;gap:4px}
  .opening .coverGradient{background:linear-gradient(#05101a96 0%,transparent 16%,#06111a00 31%,#06101ae6 50%,#060e17 64%)}
  .welcome{width:auto;left:var(--inset);right:var(--inset);top:auto;bottom:max(26px,calc(18px + env(safe-area-inset-bottom)));transform:none;margin:auto;max-width:385px;pointer-events:none}
  .welcome button{pointer-events:auto}
+ .author-link{min-height:38px;margin-top:0}
  .logo.title{font-size:clamp(61px,min(21vw,10.5dvh),99px)}
  .subbrand{font-size:14px;letter-spacing:.4em;margin-top:9px;width:100%}
  .teaser{margin-top:clamp(17px,3.6dvh,28px)}
@@ -214,6 +222,10 @@
  .ops .mode-row,.ops .list-row{min-height:41px}
  .playing .sector b{font-size:9.5px}
  .playing .sector small{font-size:8px}
+}
+@media(max-width:600px){
+ .station:has(+ .offline-status .offline-ready){display:none}
+ .offline-status:has(.offline-ready){margin:0 auto 0 0;padding-right:6px}
 }
 @media(max-width:390px){
  .compact-head{font-size:9px;gap:3px}

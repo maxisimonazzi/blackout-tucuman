@@ -48,6 +48,11 @@ const shot = async (p, name) => {
 }
 async function playAndExport() {
   const p = await start(390)
+  assert.equal(await p.locator('.offline-ready').innerText(), 'Disponible sin conexión')
+  const signature = p.getByRole('link', { name: 'Desarrollado por Maxi Simonazzi' })
+  assert.equal(await signature.getAttribute('href'), 'https://maxisimonazzi.com.ar/')
+  assert.equal(await signature.getAttribute('target'), '_blank')
+  await signature.click({ trial: true })
   await p.locator('.fiction-note').click()
   await p.getByText(/sus respectivos titulares/).waitFor()
   await p.keyboard.press('Escape')
