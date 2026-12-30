@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { preview } from 'vite'
+import { checkCover, watchPolicy } from './cover.mjs'
 
 // Servir el dist ya compilado en una subcarpeta, igual que en Pages.
 // Una sesión nueva impide que una caché anterior oculte archivos faltantes.
@@ -13,8 +14,9 @@ export async function checkPages(browser) {
     base,
     preview: { host: '127.0.0.1', port: 0, open: false },
   })
-  const context = await browser.newContext({ viewport: { width: 1366, height: 840 } })
+  let context
   try {
+    context = await browser.newContext({ viewport: { width: 1366, height: 840 } })
     const root = resolve('dist')
     const site = new URL(base, server.resolvedUrls.local[0]).href
     const assets = readdirSync(root, { recursive: true, withFileTypes: true })
@@ -23,6 +25,7 @@ export async function checkPages(browser) {
       .sort()
     const page = await context.newPage()
     const errors = []
+    watchPolicy(context, errors)
     page.on('pageerror', (error) => errors.push(error.message))
     page.on('response', (response) => {
       if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
@@ -30,7 +33,7 @@ export async function checkPages(browser) {
     assert.equal((await page.goto(site)).status(), 200)
     await page.locator('.begin:enabled').waitFor()
     if (process.env.BLACKOUT_PUBLIC_URL) {
-      const target = process.env.BLACKOUT_PUBLIC_URL.replace(/\/?$/, '/')
+      const target = new URL(process.env.BLACKOUT_PUBLIC_URL).href.replace(/\/?$/, '/')
       assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), target)
       assert.equal(
         await page.locator('meta[property="og:image"]').getAttribute('content'),
@@ -49,12 +52,7 @@ export async function checkPages(browser) {
     })
     assert.equal(cached.scope, site)
     assert.deepEqual(cached.files, assets)
-    const indicator = page.locator('.offline-ready')
-    await indicator.waitFor()
-    assert.equal(await indicator.innerText(), 'Disponible sin conexión')
-    const signature = page.getByRole('link', { name: 'Desarrollado por Maxi Simonazzi' })
-    assert.equal(await signature.getAttribute('href'), 'https://maxisimonazzi.com.ar/')
-    await signature.click({ trial: true })
+    const indicator = await checkCover(page)
     await page.locator('.begin:enabled').click()
     await page.locator('[data-coach-dismiss]').click()
     await page.locator('[data-vero-zone="sur"]').click()
@@ -69,6 +67,19 @@ export async function checkPages(browser) {
     // El perfil es efímero. Aunque haya un worker activo, una copia incompleta no alcanza.
     await page.reload()
     await indicator.waitFor()
+    // Simular una consulta sin respuesta del navegador y volver a consultar al recuperar el foco.
+    await page.evaluate(() => {
+      const worker = navigator.serviceWorker.controller
+      worker.postMessage = () => {}
+      try {
+        window.dispatchEvent(new Event('focus'))
+      } finally {
+        delete worker.postMessage
+      }
+    })
+    await indicator.waitFor({ state: 'hidden', timeout: 7500 })
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await indicator.waitFor()
     const removed = await page.evaluate(async (key) => {
       const deleted = await (await caches.open(key)).delete('./fm-1.mp3')
       window.dispatchEvent(new Event('focus'))
@@ -77,9 +88,14 @@ export async function checkPages(browser) {
     assert.equal(removed, true)
     await indicator.waitFor({ state: 'hidden' })
     assert.deepEqual(errors, [])
-    console.log('OK · Pages, ' + assets.length + ' recursos, reanudación sin conexión y aviso de disponibilidad')
+    console.log(
+      'OK · Pages, ' + assets.length + ' recursos, reanudación sin conexión y aviso de disponibilidad',
+    )
   } finally {
-    await context.close()
-    await server.close()
+    try {
+      await context?.close()
+    } finally {
+      await server.close()
+    }
   }
 }

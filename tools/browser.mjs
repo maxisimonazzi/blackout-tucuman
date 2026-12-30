@@ -2,12 +2,13 @@ import { chromium } from 'playwright'
 import { check45 } from './ui45.mjs'
 import { checkPress } from './press.mjs'
 import { checkPages } from './pages.mjs'
+import { checkCover, watchPolicy } from './cover.mjs'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
-import { scenario, newRun, key, starsKey } from '../src/campaign.ts'
+import { scenario, newRun, key, starsKey, bestKey, recordKey } from '../src/campaign.ts'
 
 const chrome =
   process.env.BLACKOUT_CHROME ||
@@ -26,6 +27,7 @@ const start = async (width) => {
     offline: true,
   })
   context.setDefaultTimeout(45000)
+  watchPolicy(context, errors)
   context.on('page', (p) => p.on('pageerror', (e) => errors.push(e.message)))
   const page = await context.newPage()
   await page.goto(url)
@@ -48,11 +50,7 @@ const shot = async (p, name) => {
 }
 async function playAndExport() {
   const p = await start(390)
-  assert.equal(await p.locator('.offline-ready').innerText(), 'Disponible sin conexión')
-  const signature = p.getByRole('link', { name: 'Desarrollado por Maxi Simonazzi' })
-  assert.equal(await signature.getAttribute('href'), 'https://maxisimonazzi.com.ar/')
-  assert.equal(await signature.getAttribute('target'), '_blank')
-  await signature.click({ trial: true })
+  await checkCover(p)
   await p.locator('.fiction-note').click()
   await p.getByText(/sus respectivos titulares/).waitFor()
   await p.keyboard.press('Escape')
@@ -131,8 +129,8 @@ async function closing() {
     else g = engine.step(g)
   }
   const saved = JSON.stringify({ run, raw: engine.save(g), readId: 0 })
-  const prefill = async () => {
-    await p.evaluate(
+  const finishTurn = async (page) => {
+    await page.evaluate(
       ([slot, save, run]) => {
         localStorage.setItem('blackout.recent', JSON.stringify(run))
         localStorage.setItem('blackout.' + slot, save)
@@ -140,12 +138,12 @@ async function closing() {
       },
       [key(0), saved, run],
     )
-    await p.reload()
-    await p.locator('.begin:enabled').click()
-    await p.locator('[aria-label="Reanudar"]').click()
-    await p.locator('dialog.bo-report[open]').waitFor()
+    await page.reload()
+    await page.locator('.begin:enabled').click()
+    await page.locator('[aria-label="Reanudar"]').click()
+    await page.locator('dialog.bo-report[open]').waitFor()
   }
-  await prefill()
+  await finishTurn(p)
   await p.locator('[data-assignment]').waitFor()
   await shot(p, 'v44-cierre')
   assert.equal(await p.evaluate((k) => localStorage.getItem('blackout.' + k), starsKey(0, run)), '1')
@@ -154,21 +152,28 @@ async function closing() {
   assert.equal((await progress(p)).run.seed, run.seed)
   await p.context().close()
   const q = await start(1366)
-  await q.evaluate(
-    ([slot, save, run]) => {
-      localStorage.setItem('blackout.recent', JSON.stringify(run))
-      localStorage.setItem('blackout.' + slot, save)
-    },
-    [key(0), saved, run],
-  )
-  await q.reload()
-  await q.locator('.begin:enabled').click()
-  await q.locator('[aria-label="Reanudar"]').click()
-  await q.locator('dialog.bo-report[open]').waitFor()
+  await finishTurn(q)
   await q.locator('[data-variant]').click()
   await active(q)
   assert.notEqual((await progress(q)).run.seed, run.seed)
   await q.context().close()
+
+  const limited = await start(1366)
+  await limited.addInitScript(
+    (scoreKey) => {
+      const write = Storage.prototype.setItem
+      Storage.prototype.setItem = function (name, value) {
+        if (name === scoreKey) throw new DOMException('Sin espacio', 'QuotaExceededError')
+        write.call(this, name, value)
+      }
+    },
+    'blackout.' + bestKey(run),
+  )
+  await finishTurn(limited)
+  assert.equal((await progress(limited))?.raw, engine.save(g), 'Se perdió el guardado al fallar el cierre')
+  assert.equal(await limited.evaluate((k) => localStorage.getItem('blackout.' + k), recordKey(0)), null)
+  await limited.locator('dialog.bo-report [role="alert"]').waitFor()
+  await limited.context().close()
 }
 try {
   const copy = await playAndExport()

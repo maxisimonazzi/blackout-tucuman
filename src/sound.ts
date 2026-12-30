@@ -1,5 +1,5 @@
 import {resource} from './geo/atlas'
-import {storageRead,storageWrite} from './ui'
+import {storageRead,storageWrite} from './saves/storage'
 import {ref} from 'vue'
 import {isCue,sequence,type Cue} from './coach/narration'
 

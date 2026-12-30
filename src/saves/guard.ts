@@ -1,14 +1,19 @@
 import type { Saved } from '../campaign'
-import { storageRead, storageWrite } from '../ui'
+import { storageKey, storageRead, storageWrite } from './storage'
+
+export const importKey = 'imported'
+export const revision = () => globalThis.crypto?.randomUUID?.() ?? Date.now() + '-' + Math.random()
 
 // Comparar contra la última copia observada en esta pestaña, incluso en pagehide.
 // Un cambio ajeno bloquea esta sesión hasta recargar, sin bloquear otras guardias.
 export function createSaveGuard(key: string, onConflict: () => void) {
   let expected = storageRead(key)
   let stale = false
-  const tab = globalThis.crypto?.randomUUID?.() ?? Date.now() + '-' + Math.random()
+  const tab = revision()
+  const imported = storageRead(importKey)
   function check() {
-    if (!stale && storageRead(key) !== expected) {
+    // El evento de otra pestaña puede llegar después de pagehide o del siguiente guardado.
+    if (!stale && (storageRead(importKey) !== imported || storageRead(key) !== expected)) {
       stale = true
       onConflict()
     }
@@ -23,12 +28,7 @@ export function createSaveGuard(key: string, onConflict: () => void) {
     return check()
   }
   function changed(event: StorageEvent) {
-    if (event.key === null || event.key === 'blackout.' + key || event.key === 'blackout.imported') {
-      if (!stale && event.key === 'blackout.imported') {
-        stale = true
-        onConflict()
-      } else check()
-    }
+    if (event.key === null || event.key === storageKey(key) || event.key === storageKey(importKey)) check()
   }
   return {
     write,

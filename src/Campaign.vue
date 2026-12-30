@@ -6,12 +6,11 @@ import {
 } from 'lucide-vue-next'
 import {episodes,type Difficulty} from './content'
 import {formatTime} from './core'
-import {bestKey,bestStars,labels,numberOf,legacy,effectText,newRun,readSaved,randomSeed,scenario,type Playback,type Run} from './campaign'
+import {bestScore,bestStars,labels,numberOf,legacy,effectText,newRun,readSaved,randomSeed,scenario,type Playback,type Run} from './campaign'
 import type {session} from './session'
 import Postcard from './Postcard.vue'
 import {notebook} from './content/tucuman/cuaderno'
 import {goals} from './missions'
-import {storageRead} from './ui'
 import Stars from './Stars.vue'
 
 const props=defineProps<{s:ReturnType<typeof session>;initial:number}>()
@@ -29,10 +28,7 @@ const advanced=ref(drafts[chapter.value].advanced)
 const division=computed(()=>({difficulty:diff.value,advanced:advanced.value}))
 const marks=computed(()=>episodes.map((_,i)=>bestStars(i,division.value)))
 const total=computed(()=>marks.value.reduce((sum,n)=>sum+n,0))
-const scores=computed(()=>episodes.map((_,chapter)=>{
- const score=storageRead(bestKey({...division.value,chapter,seed:1}))
- return score===null?null:Number(score)
-}))
+const scores=computed(()=>episodes.map((_,chapter)=>bestScore({...division.value,chapter})))
 const seed=ref<number|string>(drafts[chapter.value].seed)
 const keepHistory=ref(true)
 const ask=ref(false)

@@ -26,7 +26,7 @@ defineProps<{s:StreetState;ink:InkSet;mini:boolean}>()
     <path stroke="#6e3c40" fill="none" stroke-width="6" d="M366 188V266M530 186V265M630 189V268M287 238H685"/>
     <path d="M545 249H663V337H545Z" fill="#0b2336"/>
     <path d="M552 248H656V308H552Z" fill="#66b8bd"/>
-    <path v-for="(y,i) in [255,280]" :key="y" :d="'M560 '+y+'H654'" stroke="#1f4347" stroke-width="17" stroke-dasharray="9 6"/>
+    <path v-for="y in [255,280]" :key="y" :d="'M560 '+y+'H654'" stroke="#1f4347" stroke-width="17" stroke-dasharray="9 6"/>
     <path d="M560 249H650M559 274H651" stroke="#fcdb5b" stroke-width="4" stroke-dasharray="9 6"/>
     <People transform="translate(437 298) scale(-.74 .74)" :who="3" shirt="#ffd975"/>
     <path d="M296 261H555V340H296Z" fill="#51253c"/>

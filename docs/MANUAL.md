@@ -73,7 +73,7 @@ El servidor de desarrollo escucha en [127.0.0.1:5182](http://127.0.0.1:5182). En
 | --- | --- |
 | `npm run verify` | Ejecuta ESLint, comprueba el formato de los módulos seleccionados, corre pruebas, compila y juega sin conexión en un perfil aislado. |
 | `npm run lint` | Revisa TypeScript, componentes Vue y herramientas. |
-| `npm run format:check` | Comprueba el estilo de copias, diálogos extraídos y sus pruebas. `npm run format` lo aplica. |
+| `npm run format:check` | Comprueba el estilo de los módulos seleccionados de campaña, sesión, copias, diálogos, portada y empaquetado, junto con sus pruebas. `npm run format` lo aplica. |
 | `npm run test:ui` | Prueba el portátil y sirve `dist/` en una subcarpeta local. Comprueba que la web almacene todos los recursos y permita reanudar sin conexión. |
 | `npm run balance:decisions` | Compara respuestas alternativas a las llamadas. |
 | `npm run balance:vero` | Recorre las seis guardias de las dos modalidades siguiendo las pistas. |
@@ -82,13 +82,17 @@ El servidor de desarrollo escucha en [127.0.0.1:5182](http://127.0.0.1:5182). En
 | `npm run preview:card` | Recrea la tarjeta de 1200 × 630 desde la ilustración local de la sexta guardia. Volvé a compilar para incluirla en la web. |
 | `npm test` | Prueba el motor, la historia, las referencias del mapa y la ayuda de Vero. |
 | `npm run balance` | Compara dos estrategias en las seis fechas, los dos modos y las tres dificultades. Acepta semillas después de `--`. |
-| `npm run check` | Verifica tipos de TypeScript, Vue y las pruebas. |
+| `npm run check` | Verifica los tipos en TypeScript, Vue y las pruebas. También señala variables locales y parámetros sin uso. |
 | `npm run build` | Regenera `dist/` y el archivo portátil `Jugar.html`. |
 | `npm run preview` | Sirve la compilación en [127.0.0.1:4182](http://127.0.0.1:4182). |
 
 Las pruebas de interfaz usan Chrome disponible en el equipo, la ruta de `BLACKOUT_CHROME` o el Chromium instalado para Playwright. Si el equipo no tiene un navegador compatible, instalá el de pruebas con `npx playwright install chromium`. En [quality.yml](../.github/workflows/quality.yml) está el flujo de integración continua para GitHub Actions. No hace falta configurar un remoto para ejecutar los controles localmente.
 
 Para la edición web hay que servir el contenido de `dist/` en HTTP local o HTTPS. La primera carga completa instala una caché para jugar sin internet. Para uso directo desde el explorador de archivos elegí `Jugar.html`. La versión web y la portátil mantienen guardados separados. La aplicación funciona íntegramente en el navegador.
+
+La portada web muestra **Disponible sin conexión** cuando el navegador confirma que tiene todos los recursos de la versión activa. Si la consulta queda sin respuesta durante cinco segundos, el aviso se oculta. Al recuperar el foco se vuelve a comprobar la caché.
+
+El [empaquetador](../tools/package.mjs) agrega una política de seguridad de contenido a ambas ediciones. La web carga los scripts y datos desde el mismo origen. El portátil usa dos scripts incrustados autorizados por sus hashes SHA-256 y prescinde de conexiones para cargar datos. Para modificarlo, editá los fuentes y volvé a compilar. Las pruebas de navegador comprueban la política y registran los bloqueos de recursos.
 
 ## Publicar en GitHub Pages
 

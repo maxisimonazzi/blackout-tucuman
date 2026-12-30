@@ -51,6 +51,7 @@ const closing = computed(() => {
 const zoneNames = Object.fromEntries(city.zones.map((z) => [z.id, z.name]))
 </script>
 <template>
+  <p v-if="s.warning.value" class="bo-warning" role="alert">{{ s.warning.value }}</p>
   <div class="bo-replay-nav">
     <button class="bo-tab" :aria-pressed="!replay" @click="replay = false">Resumen</button>
     <button class="bo-tab" :aria-pressed="replay" @click="replay = true">Repetición por sector</button>

@@ -1,0 +1,5 @@
+{
+  "script": "sw.js",
+  "check": "blackout:check-offline",
+  "timeoutMs": 5000
+}

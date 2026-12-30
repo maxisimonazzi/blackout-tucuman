@@ -8,7 +8,9 @@ Para continuar en otro navegador, volvé a la portada, elegí **Importar campañ
 
 El [lector de copias](../src/saves/archive.ts) admite archivos de hasta 4 MiB con formato `blackout.campaign`, versión 1. Solo admite claves de campaña conocidas. Valida episodios, categorías, puntuaciones y estados con el motor antes de cambiar nada. Si otra pestaña actualizó el progreso entre la selección y la confirmación, suspende la importación. Si falla una escritura intenta restaurar la copia previa e informa si el navegador impidió completar la operación.
 
-La [protección entre pestañas](../src/saves/guard.ts) revisa los cambios de almacenamiento y contrasta el turno ante cada escritura. Si detecta un cambio ajeno, pausa la sesión y permite recargar. Funciona entre copias de la v4.4 que comparten el mismo almacenamiento local. Otra computadora, otro navegador o un origen web distinto requieren una exportación manual. Una versión anterior abierta podría seguir escribiendo sin esta protección.
+La [protección entre pestañas](../src/saves/guard.ts) contrasta el turno y la última importación antes de escribir, incluso al cerrar la pestaña. Si detecta un cambio ajeno, pausa la sesión y permite recargar. El identificador de pestaña se queda en el navegador y se descarta al importar copias antiguas. Otra computadora, otro navegador o un origen web distinto requieren una exportación manual. Una versión anterior abierta podría seguir escribiendo sin esta protección.
+
+Si el navegador impide leer parte del progreso, se cancela la exportación o el reemplazo. Al cerrar una guardia, el juego conserva el turno hasta guardar el récord, el informe y las estrellas. Si falla una escritura, [el módulo de almacenamiento](../src/saves/storage.ts) intenta deshacer los cambios en orden inverso. Si aparece un aviso en el informe, revisá el espacio y los permisos antes de reanudar desde el último guardado. El almacenamiento local no garantiza que dos escrituras simultáneas de distintas pestañas se completen como una sola operación.
 
 ## Estrellas y relevo
 

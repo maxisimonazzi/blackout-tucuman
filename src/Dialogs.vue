@@ -66,10 +66,6 @@ const symbols = {
 const landmarkIcons = { plaza: Landmark, park: Trees, nature: MountainSnow, stadium: Goal, historic: Landmark, city: House, other: MapPin }
 const label = computed(() => decision.value?.from
   ?? (view.value === 'report' ? 'Fin de turno' : view.value === 'help' ? 'Manual de guardia' : 'Blackout · ' + city.name))
-function compactTime(value: number) {
-  const minutes = Math.round(value)
-  return minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + ' h ' + String(minutes % 60).padStart(2, '0')
-}
 const services = computed(() => [
   { id: 'water', title: 'Agua', icon: Droplets, value: game.value.water,
     zone: city.zones.find(z => z.service === 'water'), info: 'Las bombas a plena potencia llenan los tanques. Con restricciones, la presión baja.' },
@@ -202,7 +198,7 @@ watch(view, sync, { flush: 'post' })
             <span><strong>{{ z.name }}</strong><small :class="{ 'bo-off': game.zones[z.id].mode === 'off', 'bo-half': game.zones[z.id].mode === 'limited' }">{{ zoneMode(game,z.id) }}</small></span>
             <span>{{ decimal(m.zones[z.id].load) }} MW</span>
             <span :aria-label="duration(game.zones[z.id].outage)">
-              <span class="bo-long">{{ duration(game.zones[z.id].outage) }}</span><span class="bo-short">{{ compactTime(game.zones[z.id].outage) }}</span>
+              <span class="bo-long">{{ duration(game.zones[z.id].outage) }}</span><span class="bo-short">{{ duration(game.zones[z.id].outage, true) }}</span>
             </span><ChevronRight :size="15" />
           </button>
         </template>
